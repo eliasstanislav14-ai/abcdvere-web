@@ -1,0 +1,29 @@
+---
+import '../styles/zaklad.css';
+import { nasadenie } from '../../nasadenie.config.mjs';
+import { cesta } from '../lib/cesta';
+
+interface Props {
+  titulok: string;
+  popis?: string;
+}
+
+const { titulok, popis } = Astro.props;
+---
+
+<!doctype html>
+<html lang="sk">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titulok}</title>
+    {popis && <meta name="description" content={popis} />}
+    {!nasadenie.indexovat && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="icon" type="image/png" sizes="32x32" href={cesta('ikona-32.png')} />
+    <link rel="apple-touch-icon" href={cesta('ikona-180.png')} />
+    <meta name="theme-color" content="#fdcc03" />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

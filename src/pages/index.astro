@@ -1,0 +1,47 @@
+---
+import { Image } from 'astro:assets';
+import Zaklad from '../layouts/Zaklad.astro';
+import logo from '../assets/logo/abc-dvere-cierne.png';
+import { firma } from '../data/firma';
+---
+
+<Zaklad titulok={`${firma.znacka} Prešov – nový web pripravujeme`}>
+  <main class="priprava">
+    <h1 class="priprava__logo">
+      <Image
+        src={logo}
+        alt={firma.znacka}
+        widths={[320, 640, 960]}
+        sizes="(max-width: 600px) 72vw, 420px"
+        loading="eager"
+        fetchpriority="high"
+      />
+    </h1>
+    <p class="priprava__text">Nový web pripravujeme.</p>
+  </main>
+</Zaklad>
+
+<style>
+  .priprava {
+    min-height: 100vh;
+    min-height: 100svh;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 1.5rem;
+    padding: 1.5rem;
+    background: var(--zlta);
+    text-align: center;
+  }
+
+  .priprava__logo {
+    margin: 0;
+    width: min(72vw, 420px);
+  }
+
+  .priprava__text {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 500;
+  }
+</style>

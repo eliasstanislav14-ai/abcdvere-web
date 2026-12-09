@@ -1,0 +1,54 @@
+/*
+ * Dizajnové hodnoty na jednom mieste (ZADANIE.md, kapitola 3.2).
+ * Písmo a rozostupy pribudnú v etape 1.
+ */
+:root {
+  --zlta: #fdcc03;
+  --cierna: #000000;
+  --papier: #ffffff;
+  --letakova-siva: #eef0f2;
+  --kovanie: #5b6066;
+  --dub: #b98a55;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: var(--cierna);
+  background: var(--papier);
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+:focus-visible {
+  outline: 3px solid var(--cierna);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
