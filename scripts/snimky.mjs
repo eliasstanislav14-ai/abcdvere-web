@@ -4,8 +4,9 @@
  * Otvorí web v prehliadači Chrome „na pozadí“ (bez okna, s prázdnym dočasným
  * profilom – vašich účtov sa nedotkne), odfotí úvod v rôznych veľkostiach
  * obrazovky a skontroluje to, čo sa má pred odovzdaním etapy overiť:
- * či sa úvod zmestí na obrazovku, či nič nepretŕča do strany, ovládanie
- * klávesnicou, vypnuté animácie a chyby v konzole.
+ * či sa úvod zmestí na obrazovku, či nič nepretŕča do strany, označenie dverí
+ * (nálepka, slovo, dovetok, kontrast písma), ovládanie klávesnicou, vypnuté
+ * animácie a chyby v konzole.
  *
  * Výstup ide do `test-vystupy/snimky/` (nezverejňuje sa).
  *
@@ -14,6 +15,7 @@
  *   node scripts/snimky.mjs https://…/abcdvere-web/  proti nasadenému webu
  */
 import puppeteer from 'puppeteer-core';
+import sharp from 'sharp';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
@@ -32,7 +34,7 @@ const PREHLIADACE = [
   'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
 ];
 
-/** Veľkosti zo zadania: počítač, dva telefóny a tablet. */
+/** Veľkosti zo zadania (počítač, dva telefóny, tablet) a pár ďalších na istotu. */
 const OBRAZOVKY = [
   { nazov: '1440x900', width: 1440, height: 900, deviceScaleFactor: 1, isMobile: false },
   { nazov: '390x844', width: 390, height: 844, deviceScaleFactor: 2, isMobile: true },
@@ -43,8 +45,21 @@ const OBRAZOVKY = [
   { nazov: '1920x1080', width: 1920, height: 1080, deviceScaleFactor: 1, isMobile: false },
 ];
 
+/**
+ * Označenie dverí presne podľa tabuľky v zadaní (kapitola 3.4):
+ * celý názov pre čítačky → slovo a dva riadky dovetku na mobile.
+ */
+const OZNACENIE = {
+  'Rezervovať návštevu showroomu': { slovo: 'Rezervácia', riadky: ['návštevy', 'showroomu'] },
+  'Najpredávanejšie modely skladom': { slovo: 'Skladom', riadky: ['dvere', 'do 7 dní'] },
+  'Katalógy na stiahnutie': { slovo: 'Katalógy', riadky: ['a letáky na', 'stiahnutie'] },
+  'Produkty a služby': { slovo: 'Sortiment', riadky: ['produkty', 'a služby'] },
+};
+const NAJMENSI_KONTRAST = 4.5;
+
 const cakaj = (ms) => new Promise((hotovo) => setTimeout(hotovo, ms));
 const subor = (nazov) => path.join(CIEL, `${PREDPONA}${nazov}.png`);
+const na1 = (cislo) => Math.round(cislo * 10) / 10;
 
 const program = PREHLIADACE.find((cesta) => existsSync(cesta));
 if (!program) {
@@ -89,29 +104,78 @@ async function novaStranka(obrazovka, { bezPohybu = false } = {}) {
   return stranka;
 }
 
-/** Zmeria to, čo má platiť na každej šírke. */
+/**
+ * Zmeria to, čo má platiť na každej šírke. Krídla pred meraním narovná
+ * (žlté je pootvorené o pár stupňov), aby boli rozmery presné, a narovnané
+ * ich nechá – nasleduje meranie kontrastu.
+ */
 function meraj(stranka) {
   return stranka.evaluate(() => {
+    const styl = document.createElement('style');
+    styl.textContent =
+      '.dvere__kridlo{transform:none!important;animation:none!important;transition:none!important}';
+    document.head.appendChild(styl);
+
     const obdlznik = (selektor) => document.querySelector(selektor)?.getBoundingClientRect();
+    /** Obdĺžnik samotného textu (nie celého riadku). */
+    const obdlznikTextu = (prvok) => {
+      const rozsah = document.createRange();
+      rozsah.selectNodeContents(prvok);
+      return rozsah.getBoundingClientRect();
+    };
+    const jednoduchy = (o) => ({ x: o.left, y: o.top, sirka: o.width, vyska: o.height });
+
     const uvod = obdlznik('.uvod');
     const dvere = [...document.querySelectorAll('[data-dvere]')].map((prvok) => {
       const o = prvok.getBoundingClientRect();
-      const napis = prvok.querySelector('.dvere__stitok').getBoundingClientRect();
-      const klucka = prvok.querySelector('.dvere__klucka').getBoundingClientRect();
       const kridlo = prvok.querySelector('.dvere__kridlo');
+      const k = kridlo.getBoundingClientRect();
+      const nalepka = prvok.querySelector('.dvere__nalepka').getBoundingClientRect();
+      const ikona = prvok.querySelector('.dvere__nalepka svg').getBoundingClientRect();
+      const slovoPrvok = prvok.querySelector('.dvere__slovo');
+      const dovetokPrvok = prvok.querySelector('.dvere__dovetok');
+      const slovo = obdlznikTextu(slovoPrvok);
+      const casti = [...dovetokPrvok.querySelectorAll('span')].map((cast) => ({
+        text: cast.textContent.replace(/\s+/g, ' ').trim(),
+        o: obdlznikTextu(cast),
+      }));
+      // Časti dovetku, ktoré sú v rovnakej výške, tvoria jeden riadok.
+      const riadky = [];
+      for (const cast of casti) {
+        const posledny = riadky.at(-1);
+        if (posledny && Math.abs(posledny.y - cast.o.top) < 3) posledny.text += ` ${cast.text}`;
+        else riadky.push({ y: cast.o.top, text: cast.text });
+      }
+      const klucka = prvok.querySelector('.dvere__klucka').getBoundingClientRect();
+      const vKridle = (r) =>
+        r.left >= k.left + 1.5 && r.right <= k.right - 1.5 && r.top >= k.top + 1.5 && r.bottom <= k.bottom - 1.5;
+      const spodokNapisu = Math.max(...casti.map((cast) => cast.o.bottom));
+      const farba = getComputedStyle(slovoPrvok).color;
+
       return {
-        // Pomer strán samotného krídla (šírka k výške); skutočné dvere majú asi 0,40.
-        pomerKridla: Math.round((kridlo.offsetWidth / kridlo.offsetHeight) * 100) / 100,
-        dlzkaNapisu: Math.round(napis.height),
-        vyskaKridla: kridlo.offsetHeight,
-        text: prvok.textContent.trim(),
+        nazov: prvok.querySelector('.len-pre-citacky').textContent.trim(),
         x: Math.round(o.left),
         y: Math.round(o.top),
         sirka: Math.round(o.width),
         vyska: Math.round(o.height),
-        pismo: parseFloat(getComputedStyle(prvok.querySelector('.dvere__napis')).fontSize),
-        napisVoDverach: napis.top >= o.top + 2 && napis.bottom <= o.bottom - 2,
-        napisMimoKlucky: napis.right <= klucka.left,
+        // Pomer strán samotného krídla (šírka k výške); skutočné dvere majú asi 0,40.
+        pomerKridla: Math.round((kridlo.offsetWidth / kridlo.offsetHeight) * 100) / 100,
+        nalepka: Math.round(nalepka.width),
+        ikona: Math.round(ikona.width),
+        slovo: slovoPrvok.textContent.trim(),
+        pismoSlova: parseFloat(getComputedStyle(slovoPrvok).fontSize),
+        pismoDovetku: parseFloat(getComputedStyle(dovetokPrvok).fontSize),
+        riadky: riadky.map((r) => r.text),
+        // Najmenšia medzera medzi textom a hranou krídla.
+        okraj: Math.min(slovo.left - k.left, k.right - slovo.right, ...casti.flatMap((c) => [c.o.left - k.left, k.right - c.o.right])),
+        vsetkoVKridle: [nalepka, slovo, ...casti.map((c) => c.o)].every(vKridle),
+        // Kde končí nápis a kde začína kľučka (v percentách výšky krídla).
+        spodokNapisu: Math.round(((spodokNapisu - k.top) / k.height) * 100),
+        vrchKlucky: Math.round(((klucka.top - k.top) / k.height) * 100),
+        bielePismo: farba === 'rgb(255, 255, 255)',
+        farba,
+        obdlznikSlova: jednoduchy(slovo),
+        obdlznikyDovetku: casti.map((c) => jednoduchy(c.o)),
       };
     });
     const telefon = obdlznik('.telefon');
@@ -125,7 +189,6 @@ function meraj(stranka) {
           document.querySelector('h1').getBoundingClientRect().height /
             parseFloat(getComputedStyle(document.querySelector('h1')).lineHeight),
         ),
-        rodina: getComputedStyle(document.querySelector('h1')).fontFamily.split(',')[0],
       },
       pismoNacitane: document.fonts.check('850 40px "Archivo Variable"'),
       telefonViditelny: telefon.width > 0 && telefon.top >= 0 && telefon.bottom <= window.innerHeight,
@@ -133,6 +196,40 @@ function meraj(stranka) {
       dvere,
     };
   });
+}
+
+/** Jas jedného bodu podľa pravidiel prístupnosti (WCAG), 0 = čierna, 1 = biela. */
+function jas(r, g, b) {
+  const kanal = (hodnota) => {
+    const c = hodnota / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * kanal(r) + 0.7152 * kanal(g) + 0.0722 * kanal(b);
+}
+
+/**
+ * Kontrast nápisu voči tomu, čo je pod ním. Nápis sa na chvíľu skryje, odfotí
+ * sa pozadie presne pod slovom a pod dovetkom a berie sa najhorší bod:
+ * pre biele písmo najsvetlejší, pre čierne najtmavší.
+ */
+async function kontrastNapisov(stranka, dvere) {
+  await stranka.addStyleTag({ content: '.dvere__slovo,.dvere__dovetok{visibility:hidden!important}' });
+  const vysledky = [];
+  for (const d of dvere) {
+    let najhorsi = d.bielePismo ? 0 : 1;
+    for (const o of [d.obdlznikSlova, ...d.obdlznikyDovetku]) {
+      const png = await stranka.screenshot({
+        clip: { x: o.x - 1, y: o.y - 1, width: o.sirka + 2, height: o.vyska + 2 },
+      });
+      const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+      for (let i = 0; i < data.length; i += info.channels) {
+        const j = jas(data[i], data[i + 1], data[i + 2]);
+        najhorsi = d.bielePismo ? Math.max(najhorsi, j) : Math.min(najhorsi, j);
+      }
+    }
+    vysledky.push(d.bielePismo ? 1.05 / (najhorsi + 0.05) : (najhorsi + 0.05) / 0.05);
+  }
+  return vysledky;
 }
 
 // --- 1. Snímky a merania na všetkých šírkach --------------------------------
@@ -143,23 +240,55 @@ for (const obrazovka of OBRAZOVKY) {
   await stranka.screenshot({ path: subor(`cela-${obrazovka.nazov}`), fullPage: true });
 
   const m = await meraj(stranka);
+  const kontrasty = await kontrastNapisov(stranka, m.dvere);
+  const mobil = obrazovka.width < 768;
+  const d0 = m.dvere[0];
+
   console.log(
-    `  úvod končí vo výške ${m.koniecUvodu} z ${m.okno.vyska} px · nadpis ${m.nadpis.pismo} px, ${m.nadpis.riadky} riadky · stav: „${m.stav}“`,
+    `  úvod končí vo výške ${m.koniecUvodu} z ${m.okno.vyska} px · nadpis ${na1(m.nadpis.pismo)} px, ${m.nadpis.riadky} riadky · stav: „${m.stav}“`,
   );
   console.log(
-    `  dvere ${m.dvere[0].sirka}×${m.dvere[0].vyska} · krídlo šírka k výške ${m.dvere[0].pomerKridla} · písmo na dverách ${m.dvere.map((d) => Math.round(d.pismo * 10) / 10).join('/')} px · nápisy ${m.dvere.map((d) => d.dlzkaNapisu).join('/')} px v krídle ${m.dvere[0].vyskaKridla} px`,
+    `  dvere ${d0.sirka}×${d0.vyska} · krídlo šírka k výške ${d0.pomerKridla} · nálepka ${d0.nalepka} px (obrázok ${d0.ikona} px) · slovo ${na1(d0.pismoSlova)} px · dovetok ${na1(d0.pismoDovetku)} px`,
   );
-  if (new Set(m.dvere.map((d) => `${d.sirka}×${d.vyska}`)).size !== 1) zaznam(`${obrazovka.nazov}: dvere nie sú rovnako veľké`);
+  console.log(
+    `  nápis končí v ${m.dvere.map((d) => d.spodokNapisu).join('/')} % výšky krídla, kľučka začína v ${d0.vrchKlucky} % · najmenší okraj textu ${na1(Math.min(...m.dvere.map((d) => d.okraj)))} px`,
+  );
+  console.log(
+    `  dovetky: ${m.dvere.map((d) => d.riadky.join(' / ')).join(' · ')}`,
+  );
+  console.log(
+    `  kontrast písma: ${m.dvere.map((d, i) => `${d.slovo} ${na1(kontrasty[i])} : 1`).join(' · ')}`,
+  );
+
   if (m.sirkaStranky > m.okno.sirka) zaznam(`${obrazovka.nazov}: stránka pretŕča do strany (${m.sirkaStranky} px)`);
   if (m.koniecUvodu > m.okno.vyska) zaznam(`${obrazovka.nazov}: úvod sa nezmestí na obrazovku`);
   if (!m.pismoNacitane) zaznam(`${obrazovka.nazov}: písmo Archivo sa nenačítalo`);
   if (!m.telefonViditelny) zaznam(`${obrazovka.nazov}: telefón nie je viditeľný`);
   if (new Set(m.dvere.map((d) => d.y)).size !== 1) zaznam(`${obrazovka.nazov}: dvere nie sú v jednom rade`);
-  for (const d of m.dvere) {
-    if (!d.napisVoDverach) zaznam(`${obrazovka.nazov}: nápis „${d.text}“ sa nezmestí do dverí`);
-    if (!d.napisMimoKlucky) zaznam(`${obrazovka.nazov}: nápis „${d.text}“ zasahuje do kľučky`);
-    if (d.pismo < 16) zaznam(`${obrazovka.nazov}: nápis „${d.text}“ je menší ako 16 px`);
-  }
+  if (new Set(m.dvere.map((d) => `${d.sirka}×${d.vyska}`)).size !== 1) zaznam(`${obrazovka.nazov}: dvere nie sú rovnako veľké`);
+  if (m.dvere.length !== 4) zaznam(`${obrazovka.nazov}: na úvode nie sú štyri dvere`);
+
+  m.dvere.forEach((d, i) => {
+    const ocakavane = OZNACENIE[d.nazov];
+    const kde = `${obrazovka.nazov}, dvere „${d.nazov}“`;
+    if (!ocakavane) return zaznam(`${kde}: názov nie je v tabuľke zo zadania`);
+    if (d.slovo !== ocakavane.slovo) zaznam(`${kde}: slovo má byť „${ocakavane.slovo}“, je „${d.slovo}“`);
+    if (!d.vsetkoVKridle) zaznam(`${kde}: nálepka alebo text presahuje krídlo`);
+    if (d.spodokNapisu >= d.vrchKlucky) zaznam(`${kde}: nápis zasahuje do výšky kľučky`);
+    if (kontrasty[i] < NAJMENSI_KONTRAST) zaznam(`${kde}: kontrast písma len ${na1(kontrasty[i])} : 1`);
+    if (d.bielePismo !== /wotan|skladom|Produkty/i.test(d.nazov)) zaznam(`${kde}: nečakaná farba písma ${d.farba}`);
+    if (mobil) {
+      if (d.pismoSlova < 16) zaznam(`${kde}: slovo je menšie ako 16 px`);
+      if (d.pismoDovetku < 12) zaznam(`${kde}: dovetok je menší ako 12 px`);
+      if (d.riadky.join('|') !== ocakavane.riadky.join('|'))
+        zaznam(`${kde}: dovetok má byť „${ocakavane.riadky.join(' / ')}“, je „${d.riadky.join(' / ')}“`);
+    } else {
+      if (obrazovka.width >= 1024 && (d.pismoSlova < 26 || d.pismoSlova > 30)) zaznam(`${kde}: slovo má mať 26 – 30 px, má ${na1(d.pismoSlova)}`);
+      if (obrazovka.width >= 1024 && (d.pismoDovetku < 13 || d.pismoDovetku > 14)) zaznam(`${kde}: dovetok má mať 13 – 14 px, má ${na1(d.pismoDovetku)}`);
+      if (d.riadky.length > 2) zaznam(`${kde}: dovetok má viac ako dva riadky`);
+      if (d.riadky.join(' ') !== ocakavane.riadky.join(' ')) zaznam(`${kde}: dovetok má iný text: „${d.riadky.join(' ')}“`);
+    }
+  });
   await stranka.close();
 }
 
@@ -182,8 +311,13 @@ for (const obrazovka of OBRAZOVKY) {
         const p = document.activeElement;
         const o = p.getBoundingClientRect();
         const styl = getComputedStyle(p);
+        // Názov tak, ako ho prečíta čítačka obrazovky.
+        const nazov =
+          p.getAttribute('aria-label') ||
+          p.querySelector(':scope > .len-pre-citacky')?.textContent ||
+          p.textContent;
         return {
-          nazov: (p.getAttribute('aria-label') || p.textContent).replace(/\s+/g, ' ').trim(),
+          nazov: nazov.replace(/\s+/g, ' ').trim(),
           viditelne: o.width > 0 && o.height > 0,
           obrys: styl.outlineStyle !== 'none' && parseFloat(styl.outlineWidth) >= 2,
           dvere: p.matches('[data-dvere]'),
@@ -200,7 +334,9 @@ for (const obrazovka of OBRAZOVKY) {
     if (!p.viditelne) zaznam(`klávesnica: „${p.nazov}“ dostane fokus, ale nie je vidieť`);
     if (!p.obrys) zaznam(`klávesnica: „${p.nazov}“ nemá viditeľný obrys fokusu`);
   }
-  if (poradie.filter((p) => p.dvere).length !== 4) zaznam('klávesnica: nedostal som sa na všetky štyri dvere');
+  const nazvyDveri = poradie.filter((p) => p.dvere).map((p) => p.nazov);
+  if (nazvyDveri.join('|') !== Object.keys(OZNACENIE).join('|'))
+    zaznam(`klávesnica: názvy dverí pre čítačky nesedia so zadaním (${nazvyDveri.join(', ')})`);
 
   // Enter na dverách: krídlo sa otvorí a stránka prejde na cieľ.
   await stranka.evaluate(() => document.querySelectorAll('[data-dvere]')[1].focus());
@@ -211,6 +347,23 @@ for (const obrazovka of OBRAZOVKY) {
   const poKliku = await stranka.evaluate(() => ({ posun: window.scrollY, kotva: window.location.hash }));
   console.log(`  po stlačení Enter: adresa ${poKliku.kotva || '(bez zmeny)'}, stránka sa posunula o ${Math.round(poKliku.posun)} px`);
   if (poKliku.kotva !== '#skladom') zaznam('klik na dvere: adresa sa nezmenila na cieľ');
+
+  // Ikonky v pätičke: majú názov pre čítačky a dá sa do nich trafiť prstom.
+  await stranka.evaluate(() => document.querySelector('.paticka__siete').scrollIntoView({ block: 'center' }));
+  await cakaj(700);
+  await stranka.screenshot({ path: subor('pocitac-paticka') });
+  const siete = await stranka.evaluate(() =>
+    [...document.querySelectorAll('.paticka__siete a')].map((a) => {
+      const o = a.getBoundingClientRect();
+      return { nazov: a.getAttribute('aria-label'), ciel: a.href, sirka: Math.round(o.width), vyska: Math.round(o.height), ikona: !!a.querySelector('svg') };
+    }),
+  );
+  console.log(`  ikonky v pätičke: ${siete.map((s) => `${s.nazov} (${s.sirka}×${s.vyska} px)`).join(', ')}`);
+  if (siete.length !== 2) zaznam('pätička: majú tam byť dve ikonky (Facebook, Instagram)');
+  for (const s of siete) {
+    if (!s.nazov || !s.ikona) zaznam(`pätička: ikonka ${s.ciel} nemá názov alebo obrázok`);
+    if (s.sirka < 44 || s.vyska < 44) zaznam(`pätička: ikonka „${s.nazov}“ je menšia ako 44 px`);
+  }
   await stranka.close();
 }
 

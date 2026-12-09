@@ -19,7 +19,8 @@ Zdrojový kód webu predajne dverí ABC DVERE v Prešove.
 ## Kde čo je
 
 - `src/data/firma.ts` – údaje firmy (adresa, telefón, hodiny, sviatky, odkazy)
-- `src/data/uvod.ts` – texty úvodnej obrazovky a štyri dvere (nápis, dekor, kam vedú)
+- `src/data/uvod.ts` – texty úvodnej obrazovky a štyri dvere (slovo, dovetok, obrázok v nálepke, dekor, kam vedú)
+- `src/lib/ikony.ts` – sada jednoduchých obrázkov (nálepky na dverách, Facebook, Instagram)
 - `src/data/navigacia.ts` – položky menu v hlavičke
 - `src/styles/hodnoty.css` – farby, písmo a rozostupy na jednom mieste
 - `src/components/` – hlavička, úvod, dvere, pätička
