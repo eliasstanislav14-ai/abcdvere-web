@@ -1,0 +1,55 @@
+# Automatické nasadenie webu na GitHub Pages.
+# Spustí sa samo pri každej zmene v hlavnej vetve (main).
+name: Nasadenie webu
+
+on:
+  push:
+    branches: [main]
+  # Umožňuje spustiť nasadenie aj ručne zo záložky Actions.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Naraz beží len jedno nasadenie; rozbehnuté sa nechá dokončiť.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  zostavenie:
+    name: Zostavenie webu
+    runs-on: ubuntu-latest
+    env:
+      # Nástroj Astro nemá odosielať anonymné údaje o používaní.
+      ASTRO_TELEMETRY_DISABLED: 1
+    steps:
+      - name: Stiahnutie kódu
+        uses: actions/checkout@v7
+      - name: Príprava Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - name: Inštalácia balíkov
+        run: npm ci
+      - name: Zostavenie
+        run: npm run build
+      - name: Odovzdanie výsledku
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  nasadenie:
+    name: Nasadenie na GitHub Pages
+    needs: zostavenie
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.nasadenie.outputs.page_url }}
+    steps:
+      - name: Nasadenie
+        id: nasadenie
+        uses: actions/deploy-pages@v5
