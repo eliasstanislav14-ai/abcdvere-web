@@ -1,7 +1,7 @@
 ---
 import Zaklad from '../layouts/Zaklad.astro';
 import Uvod from '../components/Uvod.astro';
-import { uvod } from '../data/uvod';
+import { riadokOShowroome, uvod } from '../data/uvod';
 
 /**
  * Miesta, kam vedú dvere na úvode a menu. Samotné sekcie pribudnú v etape 2
@@ -13,7 +13,7 @@ const buduceSekcie = ['skladom', 'sortiment', 'realizacie', 'katalogy', 'rezerva
 
 <Zaklad
   titulok="Interiérové dvere Prešov – skladom do 7 dní | ABC DVERE"
-  popis={`${uvod.podnadpis} ${uvod.riadok}`}
+  popis={`${uvod.podnadpis} ${riadokOShowroome()}`}
 >
   <Uvod />
   <div>

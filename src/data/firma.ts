@@ -12,6 +12,11 @@ export interface Adresa {
   mesto: string;
   /** Poloha na mape. `null` = zatiaľ nepoznáme, navigácia použije text adresy. */
   suradnice: { sirka: number; dlzka: number } | null;
+  /**
+   * Prepínač: má web pri tejto adrese písať „parkovanie zdarma pri predajni“?
+   * `false` = veta sa pri tejto adrese nikde nezobrazí.
+   */
+  parkovanieZdarma: boolean;
 }
 
 /** Čas vo formáte 'H:MM'. `null` = zatvorené. */
@@ -36,12 +41,17 @@ export const firma = {
       psc: '080 01',
       mesto: 'Prešov',
       suradnice: { sirka: 49.0026169, dlzka: 21.2362747 },
+      // Vypnuté: majiteľ ešte nepotvrdil, či je parkovanie zdarma aj pri čísle 9.
+      // Po potvrdení stačí prepísať na `true`.
+      parkovanieZdarma: false,
     } satisfies Adresa,
     nova: {
       ulica: 'Čapajevova 15',
       psc: '080 01',
       mesto: 'Prešov',
       suradnice: null,
+      // Nový showroom má vlastné parkovacie miesta zdarma priamo pri predajni.
+      parkovanieZdarma: true,
     } satisfies Adresa,
   },
   /**
