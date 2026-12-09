@@ -129,7 +129,9 @@ async function novaStranka(obrazovka, { bezPohybu = false, cesta = '', sledovat 
     });
     stranka.on('pageerror', (chyba) => zaznam(`chyba skriptu (${kde}): ${chyba.message}`));
     stranka.on('requestfailed', (poziadavka) => {
-      // Prerušené sťahovanie PDF pri kontrole odkazov nie je chyba stránky.
+      // Prerušené sťahovanie PDF pri kontrole odkazov nie je chyba stránky. Rovnako obrázok, ktorý prehliadač
+      // prestal sťahovať, lebo ho stránka medzitým vymenila za iný (rýchle listovanie v náhľade galérie).
+      if (poziadavka.failure()?.errorText === 'net::ERR_ABORTED') return;
       if (!poziadavka.url().endsWith('.pdf')) zaznam(`nenačítané (${kde}): ${poziadavka.url()}`);
     });
     stranka.on('response', (odpoved) => {
@@ -410,6 +412,8 @@ async function kontrolaHladaca() {
   const kartaSel = '[data-karta][data-model="Kleopatra"]';
   const pred = await stranka.$eval(kartaSel, (k) => ({ dekor: k.querySelector('[data-pole="dekor"]').textContent, src: k.querySelector('[data-kridlo] img')?.currentSrc }));
   await stranka.click(`${kartaSel} [data-vzorka="1"]`);
+  // Nový obrázok sa najprv stiahne a až potom zasunie – cez internet to chvíľu trvá.
+  await stranka.waitForFunction((sel, povodny) => document.querySelector(`${sel} [data-kridlo] img`)?.currentSrc !== povodny, { timeout: 10_000 }, kartaSel, pred.src).catch(() => {});
   await cakaj(700);
   const po = await stranka.$eval(kartaSel, (k) => ({
     dekor: k.querySelector('[data-pole="dekor"]').textContent,
@@ -870,7 +874,9 @@ async function kontrolaRealizacii() {
       }
       const oknove = new Set(galeria.filter((f) => f.skupina === 'okna').map((f) => f.popis));
       over(popisy.every((p) => oknove.has(p)) && popisy[0] === popisy.at(-1) && new Set(popisy).size === Math.min(pocty.okna, oknove.size), `${kde}: náhľad sa dá listovať šípkami a ostáva v zvolenej skupine`, popisy.join(' | ').slice(0, 160));
-      const nacitany = await stranka.$eval('[data-nahlad-obrazok]', (img) => img.complete && img.naturalWidth > 0);
+      const nacitany = await stranka
+        .waitForFunction(() => { const img = document.querySelector('[data-nahlad-obrazok]'); return img.complete && img.naturalWidth > 0; }, { timeout: 15_000 })
+        .then(() => true, () => false);
       over(nacitany, `${kde}: veľká fotka v náhľade sa načítala`);
       await snimka(stranka, `realizacie-${obrazovka.nazov}-nahlad`);
       await stranka.keyboard.press('Escape');
