@@ -1,157 +1,887 @@
 {
-  "_poznamka": "MODELY DVERÍ S CENAMI. Zdroj: letáky Nová akcia 1–4, Katalóg skladoviek 2026 a Akciový katalóg 2026/10 (ZADANIE.md, kapitola 5.2). Ceny sú v eurách s DPH. Po každej zmene cien prepíšte aj dátum „aktualizovane“ (RRRR-MM-DD). Prvý dekor v zozname sa ukáže ako prvý.",
+  "_poznamka": "DVERE S CENAMI – jediný zdroj cien, modelov a dekorov pre celý web (hlavná stránka aj vyhľadávač /skladom/). Každý „blok“ je jeden rámček z letáku alebo zo strany katalógu: modely, ktoré v ňom sú, a riadky s cenami. Ceny sú v eurách s DPH. „ceny“ = konštrukciu katalóg neuvádza, „falcove“ a „bezfalcove“ = katalóg ju uvádza. Každá cena je dvojica [hrúbka múru, cena]. Po každej zmene spustite „npm run kontrola-cien“ a prepíšte dátum „aktualizovane“ (RRRR-MM-DD).",
   "aktualizovane": "2026-12-09",
+  "vydanieKatalogu": "Akciový katalóg 2026/10",
   "vetaPodCenami": "Ceny sú s DPH a sú orientačné – presnú ponuku pripravíme podľa vašej zákazky. Akciové sety platia do vypredania zásob.",
-  "modely": [
+
+  "zdroje": {
+    "L1": { "nazov": "Leták Nová akcia 1", "subor": "podklady/_podklady-pre-web/letaky/NOva_akcia_1.jpg" },
+    "L2": { "nazov": "Leták Nová akcia 2", "subor": "podklady/_podklady-pre-web/letaky/NOva_akcia_2.jpg" },
+    "L3": { "nazov": "Leták Nová akcia 3", "subor": "podklady/_podklady-pre-web/letaky/NOva_akcia_3.jpg" },
+    "L4": { "nazov": "Leták Nová akcia 4", "subor": "podklady/_podklady-pre-web/letaky/NOva_akcia_4.jpg" },
+    "AK": { "nazov": "Akciový katalóg 2026/10", "subor": "podklady/katalogy + logo/Akciovy-katalog-10_26-4.pdf" }
+  },
+
+  "farebneSkupiny": [
+    { "id": "biela", "nazov": "Biela" },
+    { "id": "kasmir-siva", "nazov": "Kašmír a sivá" },
+    { "id": "svetly-dub", "nazov": "Svetlý dub" },
+    { "id": "tmave-drevo", "nazov": "Stredné a tmavé drevo" },
+    { "id": "cierna", "nazov": "Čierna a antracit" },
+    { "id": "ine", "nazov": "Iné farby" }
+  ],
+
+  "hlavnaStranka": [
+    { "model": "Negra pokoj", "velkost": "velky", "rad": "Akciový set skladom", "poznamka": "" },
+    { "model": "Enzo pokoj", "velkost": "velky", "rad": "Akciový set skladom", "poznamka": "" },
+    { "model": "Kleopatra", "velkost": "velky", "rad": "Akciový set skladom", "poznamka": "Plné dvere, výplň voština. Biela je skladom aj v šírke 90 cm." },
+    { "model": "Patras", "velkost": "maly", "rad": "Skladové dvere", "poznamka": "" },
+    { "model": "Kavala", "velkost": "maly", "rad": "Skladové dvere", "poznamka": "" },
+    { "model": "Larisa", "velkost": "maly", "rad": "Skladové dvere", "poznamka": "" },
+    { "model": "Laurencia 1", "velkost": "maly", "rad": "Vyšší rad skladom", "poznamka": "Vyšší rad dverí pre toho, kto chce odolnejší povrch – v katalógu je označený ST CPL." },
+    { "model": "Altamura 1", "velkost": "maly", "rad": "Vyšší rad skladom", "poznamka": "Vyšší rad dverí pre toho, kto chce odolnejší povrch – v katalógu je označený ST CPL." }
+  ],
+
+  "palety": {
+    "defendoor": [
+      { "nazov": "biela", "skupina": "biela" },
+      { "nazov": "dub wotan", "skupina": "tmave-drevo" },
+      { "nazov": "colum tmavý", "skupina": "tmave-drevo" },
+      { "nazov": "dub sonoma", "skupina": "svetly-dub" },
+      { "nazov": "dub halifax", "skupina": "svetly-dub" },
+      { "nazov": "kašmír premium", "skupina": "kasmir-siva" },
+      { "nazov": "dub premium (Grandson)", "skupina": "svetly-dub" },
+      { "nazov": "dub san remo", "skupina": "svetly-dub" }
+    ],
+    "dre": [
+      { "nazov": "dub evoke", "skupina": "tmave-drevo" },
+      { "nazov": "biely lak", "skupina": "biela" }
+    ],
+    "svetdveri": [
+      { "nazov": "dub Halifax", "skupina": "svetly-dub" },
+      { "nazov": "biela", "skupina": "biela" },
+      { "nazov": "kašmír", "skupina": "kasmir-siva" },
+      { "nazov": "biela s čiernou hranou", "id": "biela-cierna-hrana", "skupina": "biela" }
+    ],
+    "erkado-st-cpl": [
+      { "nazov": "čierna st", "skupina": "cierna", "bezOdtlackov": true },
+      { "nazov": "antracit st", "skupina": "cierna", "bezOdtlackov": true },
+      { "nazov": "dub sivý st", "skupina": "svetly-dub" },
+      { "nazov": "biela st", "skupina": "biela", "bezOdtlackov": true },
+      { "nazov": "dub st", "skupina": "svetly-dub" },
+      { "nazov": "kašmír st", "skupina": "kasmir-siva", "bezOdtlackov": true },
+      { "nazov": "popolavá st", "skupina": "kasmir-siva", "bezOdtlackov": true },
+      { "nazov": "šalvia st", "skupina": "ine", "bezOdtlackov": true },
+      { "nazov": "kamenno sivá st", "skupina": "kasmir-siva", "bezOdtlackov": true },
+      { "nazov": "wenge dark st", "skupina": "tmave-drevo" },
+      { "nazov": "svetlosivá st", "skupina": "kasmir-siva", "bezOdtlackov": true }
+    ],
+    "erkado-premium": [
+      { "nazov": "orech klasik", "skupina": "tmave-drevo" },
+      { "nazov": "biela premium", "skupina": "biela" },
+      { "nazov": "javor sivý", "skupina": "kasmir-siva" },
+      { "nazov": "dub prírodný", "skupina": "svetly-dub" },
+      { "nazov": "dub premium", "skupina": "svetly-dub" },
+      { "nazov": "jaseň grafit", "skupina": "cierna" },
+      { "nazov": "kôra biela", "skupina": "biela" },
+      { "nazov": "dub priečny prírodný", "skupina": "svetly-dub" },
+      { "nazov": "betón", "skupina": "kasmir-siva" }
+    ],
+    "erkado-greko": [
+      { "nazov": "orech", "skupina": "tmave-drevo" },
+      { "nazov": "dub", "skupina": "svetly-dub" },
+      { "nazov": "dub sivý", "skupina": "kasmir-siva" },
+      { "nazov": "dub stredný", "skupina": "tmave-drevo" },
+      { "nazov": "sonoma", "skupina": "svetly-dub" },
+      { "nazov": "snehobiela", "skupina": "biela" },
+      { "nazov": "biela", "skupina": "biela" },
+      { "nazov": "dub zlatý", "skupina": "tmave-drevo" }
+    ],
+    "invado-sklad": [
+      { "nazov": "dub európsky", "kod": "B639", "skupina": "svetly-dub" },
+      { "nazov": "biela", "kod": "B134", "skupina": "biela" },
+      { "nazov": "dub popolavý", "kod": "B598", "skupina": "tmave-drevo" },
+      { "nazov": "kašmír matný", "kod": "B770", "skupina": "kasmir-siva" },
+      { "nazov": "svetlosivá matná", "kod": "B753", "skupina": "kasmir-siva" }
+    ],
+    "invado-enduro": [
+      { "nazov": "dub zimný", "kod": "B707", "skupina": "svetly-dub" },
+      { "nazov": "dub naturálny", "kod": "B587", "skupina": "svetly-dub" },
+      { "nazov": "dub snežný", "kod": "B596", "skupina": "svetly-dub" },
+      { "nazov": "lindo biela", "kod": "B134", "skupina": "biela" },
+      { "nazov": "dub karlstad", "kod": "B771", "skupina": "tmave-drevo" },
+      { "nazov": "dub jarný", "kod": "B705", "skupina": "svetly-dub" },
+      { "nazov": "smrekovec sibírsky", "kod": "B708", "skupina": "svetly-dub" },
+      { "nazov": "dub jesenný", "kod": "B706", "skupina": "tmave-drevo" },
+      { "nazov": "dub európsky", "kod": "B639", "skupina": "svetly-dub" },
+      { "nazov": "dub škandinávsky", "kod": "B772", "skupina": "svetly-dub" },
+      { "nazov": "dub ušľachtilý", "kod": "B541", "skupina": "tmave-drevo" },
+      { "nazov": "orech klasický", "kod": "B597", "skupina": "tmave-drevo" },
+      { "nazov": "dub popolavý", "kod": "B598", "skupina": "tmave-drevo" },
+      { "nazov": "antracit", "kod": "B637", "skupina": "cierna" }
+    ],
+    "invado-laminolack": [
+      { "nazov": "biela matná", "kod": "B739", "skupina": "biela" },
+      { "nazov": "čierna matná", "kod": "B726", "skupina": "cierna" },
+      { "nazov": "dub Catania", "kod": "B742", "skupina": "tmave-drevo" },
+      { "nazov": "dub Flagstaff", "kod": "B744", "skupina": "svetly-dub" },
+      { "nazov": "dub Narbonne koňakový", "kod": "B743", "skupina": "tmave-drevo" },
+      { "nazov": "grafit matný", "kod": "B741", "skupina": "cierna" },
+      { "nazov": "kašmír matný", "kod": "B770", "skupina": "kasmir-siva" },
+      { "nazov": "svetlo sivá matná", "kod": "B753", "skupina": "kasmir-siva" },
+      { "nazov": "zelená matná", "kod": "B769", "skupina": "ine" },
+      { "nazov": "dub grandson", "kod": "B784", "skupina": "svetly-dub" },
+      { "nazov": "dub Narbonne slnečný", "kod": "B786", "skupina": "svetly-dub" },
+      { "nazov": "dub Narbonne pieskový", "kod": "B787", "skupina": "svetly-dub" }
+    ],
+    "porta-1-traditional": [
+      { "nazov": "wenge white", "skupina": "kasmir-siva" },
+      { "nazov": "dub klasický", "skupina": "svetly-dub" },
+      { "nazov": "dub tmavý", "skupina": "tmave-drevo" }
+    ],
+    "porta-2-traditional": [
+      { "nazov": "dub matný", "skupina": "svetly-dub" },
+      { "nazov": "dub naturálny", "skupina": "svetly-dub" },
+      { "nazov": "dub matný tmavý", "skupina": "tmave-drevo" },
+      { "nazov": "dub kalifornia", "skupina": "tmave-drevo" }
+    ],
+    "porta-1-rustic": [
+      { "nazov": "dub craft zlatý", "skupina": "svetly-dub" },
+      { "nazov": "agát strieborný", "skupina": "kasmir-siva" },
+      { "nazov": "dub catania", "skupina": "tmave-drevo" },
+      { "nazov": "agát medový", "skupina": "tmave-drevo" },
+      { "nazov": "dub šarlátový", "skupina": "tmave-drevo" },
+      { "nazov": "dub Mauvella", "skupina": "svetly-dub" }
+    ],
+    "porta-2-rustic": [
+      { "nazov": "hikora Jackson svetlý", "skupina": "svetly-dub" },
+      { "nazov": "dub Anglický Hamilton", "skupina": "svetly-dub" },
+      { "nazov": "hikora Jackson tmavý", "skupina": "tmave-drevo" }
+    ],
+    "porta-2-modern": [
+      { "nazov": "dub Salvador bielený", "skupina": "kasmir-siva" },
+      { "nazov": "dub Salvador svetlý", "skupina": "svetly-dub" },
+      { "nazov": "dub Arles prírodný", "skupina": "svetly-dub" },
+      { "nazov": "dub Arles Toffe", "skupina": "tmave-drevo" },
+      { "nazov": "dub Arles tmavý", "skupina": "tmave-drevo" },
+      { "nazov": "dub Hawana", "skupina": "tmave-drevo" }
+    ],
+    "porta-1-uni": [
+      { "nazov": "biela", "skupina": "biela" },
+      { "nazov": "sivá", "skupina": "kasmir-siva" },
+      { "nazov": "fjord", "skupina": "ine" },
+      { "nazov": "oliva", "skupina": "ine" }
+    ],
+    "porta-2-uni-soft-cpl": [
+      { "nazov": "biela", "skupina": "biela" },
+      { "nazov": "kašmír", "skupina": "kasmir-siva" },
+      { "nazov": "sivá", "skupina": "kasmir-siva" },
+      { "nazov": "fjord", "skupina": "ine" },
+      { "nazov": "oliva", "skupina": "ine" },
+      { "nazov": "grafit matný", "skupina": "cierna" }
+    ],
+    "porta-2-uni-lak": [
+      { "nazov": "biela", "skupina": "biela" }
+    ],
+    "porta-3-uni-lak-plus": [
+      { "nazov": "biela", "skupina": "biela" },
+      { "nazov": "kašmír", "skupina": "kasmir-siva" },
+      { "nazov": "sivá", "skupina": "kasmir-siva" },
+      { "nazov": "šalvia", "skupina": "ine" }
+    ],
+    "porta-sklad-laminat": [
+      { "nazov": "biela", "skupina": "biela" }
+    ],
+    "porta-3-uni-laminat": [
+      { "nazov": "biela štruktúra", "skupina": "biela" },
+      { "nazov": "antracit štruktúra", "skupina": "cierna" },
+      { "nazov": "sivá euroinvest", "skupina": "kasmir-siva" }
+    ],
+    "porta-3-traditional-laminat": [
+      { "nazov": "orech naturálny", "skupina": "tmave-drevo" },
+      { "nazov": "dub naturálny", "skupina": "svetly-dub" },
+      { "nazov": "akácia Lakeland svetlá", "skupina": "svetly-dub" },
+      { "nazov": "dub kendal naturálny", "skupina": "svetly-dub" }
+    ],
+    "porta-3-modern-laminat": [
+      { "nazov": "dub Vicenza", "skupina": "svetly-dub" },
+      { "nazov": "dub Vicenza sivý", "skupina": "kasmir-siva" },
+      { "nazov": "dub Bookmatch", "skupina": "svetly-dub" }
+    ],
+    "porta-3-rustic-laminat": [
+      { "nazov": "dub craft zlatý", "skupina": "svetly-dub" }
+    ]
+  },
+
+  "bloky": [
     {
-      "id": "negra-pokoj",
-      "nazov": "Negra pokoj",
-      "znacka": "Defendoor",
-      "rad": "Akciový set skladom",
-      "zdroj": "Leták Nová akcia 1 a 4",
-      "naHlavnej": "velky",
-      "vCene": "set: dvere, zárubňa a kľučka",
-      "sirky": "60, 70 a 80 cm",
-      "mur": "100–140 a 140–180 mm",
-      "dodanie": "do 7 pracovných dní",
-      "poznamka": "",
-      "dekory": [
-        { "id": "colum-tmavy", "nazov": "colum tmavý", "cena": 245 },
-        { "id": "dub-sonoma", "nazov": "dub sonoma", "cena": 245 },
-        { "id": "biela", "nazov": "biela", "cena": 245 },
-        { "id": "dub-wotan", "nazov": "dub wotan", "cena": 245 },
-        { "id": "kasmir-premium", "nazov": "kašmír premium", "cena": 265, "kridlo": 145, "novinka": true }
+      "zdroj": "L1", "znacka": "Defendoor", "kolekcia": "Negra", "dostupnost": "skladom",
+      "vCene": "set: dvere, zárubňa a kľučka", "sirky": "60, 70 a 80 cm", "dodanie": "do 7 pracovných dní",
+      "modely": [{ "nazov": "Negra pokoj", "typ": "presklené" }],
+      "riadky": [
+        { "dekory": [{ "paleta": "defendoor", "len": ["colum tmavý", "dub sonoma", "biela", "dub wotan"] }], "ceny": [["100–140 a 140–180 mm", 245]] }
       ]
     },
     {
-      "id": "enzo-pokoj",
-      "nazov": "Enzo pokoj",
-      "znacka": "Defendoor",
-      "rad": "Akciový set skladom",
-      "zdroj": "Leták Nová akcia 2",
-      "naHlavnej": "velky",
-      "vCene": "set: dvere, zárubňa a kľučka",
-      "sirky": "60, 70 a 80 cm",
-      "mur": "100–140 a 140–180 mm",
-      "dodanie": "do 7 pracovných dní",
-      "poznamka": "",
-      "dekory": [
-        { "id": "biela", "nazov": "biela", "cena": 245 },
-        { "id": "colum-tmavy", "nazov": "colum tmavý", "cena": 245 },
-        { "id": "dub-sonoma", "nazov": "dub sonoma", "cena": 245 },
-        { "id": "dub-wotan", "nazov": "dub wotan", "cena": 245 }
+      "zdroj": "L4", "znacka": "Defendoor", "kolekcia": "Negra", "dostupnost": "skladom",
+      "vCene": "set: dvere, zárubňa a kľučka", "sirky": "60, 70 a 80 cm", "dodanie": "do 7 pracovných dní",
+      "modely": [{ "nazov": "Negra pokoj", "typ": "presklené" }],
+      "riadky": [
+        { "dekory": [{ "paleta": "defendoor", "len": ["kašmír premium"] }], "ceny": [["100–140 a 140–180 mm", 265]], "kridlo": 145, "stitok": "Novinka" }
       ]
     },
     {
-      "id": "kleopatra",
-      "nazov": "Kleopatra",
-      "znacka": "Defendoor",
-      "rad": "Akciový set skladom",
-      "zdroj": "Leták Nová akcia 2, 3 a 4",
-      "naHlavnej": "velky",
-      "vCene": "set: dvere, zárubňa a kľučka",
-      "sirky": "60, 70 a 80 cm",
-      "mur": "100–140 a 140–180 mm",
-      "dodanie": "do 7 pracovných dní",
-      "poznamka": "Plné dvere, výplň voština. Biela je skladom aj v šírke 90 cm.",
-      "dekory": [
-        { "id": "dub-sonoma", "nazov": "dub sonoma", "cena": 175 },
-        { "id": "biela", "nazov": "biela", "cena": 175 },
-        { "id": "dub-wotan", "nazov": "dub wotan", "cena": 175 },
-        { "id": "colum-tmavy", "nazov": "colum tmavý", "cena": 175 },
-        { "id": "dub-halifax", "nazov": "dub halifax", "cena": 180, "novinka": true },
-        { "id": "kasmir-premium", "nazov": "kašmír premium", "cena": 205, "kridlo": 75, "novinka": true }
+      "zdroj": "L2", "znacka": "Defendoor", "kolekcia": "Enzo", "dostupnost": "skladom",
+      "vCene": "set: dvere, zárubňa a kľučka", "sirky": "60, 70 a 80 cm", "dodanie": "do 7 pracovných dní",
+      "modely": [{ "nazov": "Enzo pokoj", "typ": "presklené" }],
+      "riadky": [
+        { "dekory": [{ "paleta": "defendoor", "len": ["dub wotan", "biela", "colum tmavý", "dub sonoma"] }], "ceny": [["100–140 a 140–180 mm", 245]] }
       ]
     },
     {
-      "id": "patras",
-      "nazov": "Patras",
-      "znacka": "Svet dverí",
-      "rad": "Skladové dvere",
-      "zdroj": "Katalóg skladoviek 2026, s. 2; Akciový katalóg 2026/10, s. 4",
-      "naHlavnej": "maly",
-      "vCene": "komplet: dvere a zárubňa pre múr 80–180 mm",
-      "sirky": "60 až 90 cm",
-      "mur": "80–180 mm",
-      "murHruby": "180–300 mm",
-      "poznamka": "",
-      "dekory": [
-        { "id": "biela", "nazov": "biela", "cena": 268, "cenaHrubyMur": 297, "kridlo": 152 },
-        { "id": "dub-halifax", "nazov": "dub halifax", "cena": 268, "cenaHrubyMur": 297, "kridlo": 152 },
-        { "id": "kasmir", "nazov": "kašmír", "cena": 268, "cenaHrubyMur": 297, "kridlo": 152 }
+      "zdroj": "L2", "znacka": "Defendoor", "kolekcia": "Kleopatra", "dostupnost": "skladom",
+      "vCene": "set: dvere, zárubňa a kľučka", "sirky": "60, 70 a 80 cm", "dodanie": "do 7 pracovných dní",
+      "poznamka": "Výplň voština. Biela je skladom aj v šírke 90 cm.",
+      "modely": [{ "nazov": "Kleopatra", "typ": "plné" }],
+      "riadky": [
+        { "dekory": [{ "paleta": "defendoor", "len": ["dub wotan", "dub sonoma", "biela", "colum tmavý"] }], "ceny": [["100–140 a 140–180 mm", 175]] }
       ]
     },
     {
-      "id": "kavala",
-      "nazov": "Kavala",
-      "znacka": "Svet dverí",
-      "rad": "Skladové dvere",
-      "zdroj": "Katalóg skladoviek 2026, s. 3; Akciový katalóg 2026/10, s. 4",
-      "naHlavnej": "maly",
-      "vCene": "komplet: dvere a zárubňa pre múr 80–180 mm",
-      "sirky": "60 až 90 cm",
-      "mur": "80–180 mm",
-      "murHruby": "180–300 mm",
-      "poznamka": "",
-      "dekory": [
-        { "id": "dub-halifax", "nazov": "dub halifax", "cena": 268, "cenaHrubyMur": 297, "kridlo": 152 },
-        { "id": "kasmir", "nazov": "kašmír", "cena": 268, "cenaHrubyMur": 297, "kridlo": 152 },
-        { "id": "biela", "nazov": "biela", "cena": 268, "cenaHrubyMur": 297, "kridlo": 152 }
+      "zdroj": "L3", "znacka": "Defendoor", "kolekcia": "Kleopatra", "dostupnost": "skladom",
+      "vCene": "set: dvere, zárubňa a kľučka", "sirky": "60, 70 a 80 cm", "dodanie": "do 7 pracovných dní",
+      "poznamka": "Výplň voština.",
+      "modely": [{ "nazov": "Kleopatra", "typ": "plné" }],
+      "riadky": [
+        { "dekory": [{ "paleta": "defendoor", "len": ["dub halifax"] }], "ceny": [["100–140 a 140–180 mm", 180]], "stitok": "Novinka" }
       ]
     },
     {
-      "id": "larisa",
-      "nazov": "Larisa",
-      "znacka": "Svet dverí",
-      "rad": "Skladové dvere",
-      "zdroj": "Katalóg skladoviek 2026, s. 4; Akciový katalóg 2026/10, s. 4",
-      "naHlavnej": "maly",
-      "vCene": "komplet: dvere a zárubňa pre múr 80–180 mm",
-      "sirky": "60 až 90 cm",
-      "mur": "80–180 mm",
-      "murHruby": "180–300 mm",
-      "poznamka": "",
-      "dekory": [
-        { "id": "kasmir", "nazov": "kašmír", "cena": 207, "cenaHrubyMur": 237, "kridlo": 92 },
-        { "id": "dub-halifax", "nazov": "dub halifax", "cena": 207, "cenaHrubyMur": 237, "kridlo": 92 },
-        { "id": "biela", "nazov": "biela", "cena": 207, "cenaHrubyMur": 237, "kridlo": 92 },
-        { "id": "biela-cierna-hrana", "nazov": "biela s čiernou hranou", "cena": 220, "cenaHrubyMur": 250, "kridlo": 100 }
+      "zdroj": "L4", "znacka": "Defendoor", "kolekcia": "Kleopatra", "dostupnost": "skladom",
+      "vCene": "set: dvere, zárubňa a kľučka", "sirky": "60, 70 a 80 cm", "dodanie": "do 7 pracovných dní",
+      "poznamka": "Výplň voština.",
+      "modely": [{ "nazov": "Kleopatra", "typ": "plné" }],
+      "riadky": [
+        { "dekory": [{ "paleta": "defendoor", "len": ["kašmír premium"] }], "ceny": [["100–140 a 140–180 mm", 205]], "kridlo": 75, "stitok": "Novinka" }
       ]
     },
     {
-      "id": "laurencia-1",
-      "nazov": "Laurencia 1",
-      "znacka": "Erkado",
-      "rad": "Vyšší rad skladom",
-      "zdroj": "Akciový katalóg 2026/10, s. 8",
-      "naHlavnej": "maly",
-      "vCene": "komplet: dvere a zárubňa pre múr 80–180 mm",
-      "sirky": "60 až 90 cm",
-      "mur": "80–180 mm",
-      "murHruby": "180–300 mm",
-      "poznamka": "Keď chcete odolnejší povrch. Povrch ST CPL.",
-      "dekory": [
-        { "id": "dub-st", "nazov": "dub st", "cena": 340, "cenaHrubyMur": 365, "kridlo": 210 },
-        { "id": "biela-st", "nazov": "biela st", "cena": 340, "cenaHrubyMur": 365, "kridlo": 210, "bezOdtlackov": true },
-        { "id": "kasmir-st", "nazov": "kašmír st", "cena": 340, "cenaHrubyMur": 365, "kridlo": 210, "bezOdtlackov": true }
+      "zdroj": "L1", "znacka": "Defendoor", "kolekcia": "Iza", "dostupnost": "skladom",
+      "vCene": "set: dvere, zárubňa a kľučka", "sirky": "60, 70 a 80 cm", "dodanie": "do 7 pracovných dní",
+      "poznamka": "Výplň voština.",
+      "modely": [{ "nazov": "Iza pokoj", "typ": "presklené" }],
+      "riadky": [
+        { "dekory": [{ "paleta": "defendoor", "len": ["dub wotan", "biela", "colum tmavý", "dub sonoma"] }], "ceny": [["100–140 a 140–180 mm", 215]] }
       ]
     },
     {
-      "id": "altamura-1",
-      "nazov": "Altamura 1",
-      "znacka": "Erkado",
-      "rad": "Vyšší rad skladom",
-      "zdroj": "Akciový katalóg 2026/10, s. 8",
-      "naHlavnej": "maly",
-      "vCene": "komplet: dvere a zárubňa pre múr 80–180 mm",
-      "sirky": "60 až 90 cm",
-      "mur": "80–180 mm",
-      "murHruby": "180–300 mm",
-      "poznamka": "Keď chcete odolnejší povrch. Povrch ST CPL.",
-      "dekory": [
-        { "id": "biela-st", "nazov": "biela st", "cena": 240, "cenaHrubyMur": 270, "kridlo": 115, "bezOdtlackov": true },
-        { "id": "kasmir-st", "nazov": "kašmír st", "cena": 240, "cenaHrubyMur": 270, "kridlo": 115, "bezOdtlackov": true },
-        { "id": "dub-st", "nazov": "dub st", "cena": 240, "cenaHrubyMur": 270, "kridlo": 115 }
+      "zdroj": "L3", "znacka": "Defendoor", "kolekcia": "Negra", "dostupnost": "skladom",
+      "vCene": "set: dvere, zárubňa a kľučka", "sirky": "60, 70 a 80 cm", "dodanie": "do 7 pracovných dní",
+      "modely": [{ "nazov": "Negra PP", "typ": "presklené" }],
+      "riadky": [
+        { "povrch": "polypropylén (PP)", "dekory": [{ "paleta": "defendoor", "len": ["dub premium (Grandson)"] }], "ceny": [["100–140 a 140–180 mm", 265]], "stitok": "Novinka" }
+      ]
+    },
+    {
+      "zdroj": "L3", "znacka": "Defendoor", "kolekcia": "Classic", "dostupnost": "skladom", "druh": "vstupné",
+      "vCene": "set: dvere a zárubňa", "dodanie": "do 7 pracovných dní",
+      "poznamka": "Vchodové dvere do bytu. Kľučka Nero za 35 € alebo Favorit za 45 €. Krídlo sa dá zavesiť aj na pôvodnú zárubňu.",
+      "modely": [{ "nazov": "Classic 1", "typ": "plné" }],
+      "riadky": [
+        { "dekory": [{ "paleta": "defendoor", "len": ["dub san remo", "colum tmavý"] }], "ceny": [["140–180 mm", 305]], "kridlo": 180 }
+      ]
+    },
+    {
+      "zdroj": "L4", "znacka": "DRE", "kolekcia": "Auri", "dostupnost": "skladom",
+      "vCene": "set: dvere, zárubňa a kľučka", "sirky": "60, 70 a 80 cm", "dodanie": "do 7 pracovných dní",
+      "modely": [{ "nazov": "Auri", "typ": null }],
+      "riadky": [
+        { "dekory": [{ "paleta": "dre", "len": ["dub evoke"] }], "ceny": [["95–114, 120–139, 140–159 a 160–179 mm", 285]], "kridlo": 165 }
+      ]
+    },
+    {
+      "zdroj": "L4", "znacka": "DRE", "kolekcia": "Binito", "dostupnost": "skladom",
+      "vCene": "set: dvere, zárubňa a kľučka", "sirky": "60, 70 a 80 cm", "dodanie": "do 7 pracovných dní",
+      "poznamka": "Výplň dutinková drevotrieska.",
+      "modely": [{ "nazov": "Binito 20", "typ": "plné" }],
+      "riadky": [
+        { "dekory": [{ "paleta": "dre", "len": ["biely lak"] }], "ceny": [["95–114, 120–139, 140–159 a 160–179 mm", 355]], "kridlo": 175 }
+      ]
+    },
+
+    {
+      "zdroj": "AK", "strana": 4, "znacka": "Svet dverí", "kolekcia": "Patras", "dostupnost": "skladom",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Patras", "typ": "presklené" }],
+      "riadky": [
+        { "povrch": "fólia", "dekory": [{ "paleta": "svetdveri", "len": ["biela", "dub Halifax", "kašmír"] }], "falcove": [["80–180 mm", 268], ["180–300 mm", 297]], "kridlo": 152 }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 4, "znacka": "Svet dverí", "kolekcia": "Kavala", "dostupnost": "skladom",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Kavala", "typ": "plné" }],
+      "riadky": [
+        { "povrch": "fólia", "dekory": [{ "paleta": "svetdveri", "len": ["dub Halifax", "kašmír", "biela"] }], "falcove": [["80–180 mm", 268], ["180–300 mm", 297]], "kridlo": 152 }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 4, "znacka": "Svet dverí", "kolekcia": "Larisa", "dostupnost": "skladom",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Larisa", "typ": "plné" }],
+      "riadky": [
+        { "povrch": "fólia", "dekory": [{ "paleta": "svetdveri", "len": ["kašmír", "dub Halifax", "biela"] }], "falcove": [["80–180 mm", 207], ["180–300 mm", 237]], "kridlo": 92 },
+        { "povrch": "fólia", "dekory": [{ "paleta": "svetdveri", "len": ["biela s čiernou hranou"] }], "falcove": [["80–180 mm", 220], ["180–300 mm", 250]], "kridlo": 100 }
+      ]
+    },
+
+    {
+      "zdroj": "AK", "strana": 7, "znacka": "Invado", "kolekcia": "Linea Forte", "dostupnost": "skladom",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Linea Forte 5", "typ": "presklené" }],
+      "riadky": [
+        { "povrch": "Enduro / Enduro 3D", "dekory": [{ "paleta": "invado-sklad", "len": ["dub európsky", "biela", "dub popolavý"] }], "ceny": [["75–179 mm", 280], ["180–299 mm", 310]], "kridlo": 170 },
+        { "povrch": "Laminolack", "dekory": [{ "paleta": "invado-sklad", "len": ["kašmír matný"] }], "ceny": [["75–179 mm", 318], ["180–299 mm", 357]], "kridlo": 188 },
+        { "povrch": "Laminolack", "dekory": [{ "paleta": "invado-sklad", "len": ["svetlosivá matná"] }], "ceny": [["75–179 mm", 240], ["180–299 mm", 272]], "kridlo": 141, "stitok": "Výhodná cena" }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 7, "znacka": "Invado", "kolekcia": "Norma Decor", "dostupnost": "skladom",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Norma Decor 1", "typ": "plné" }],
+      "riadky": [
+        { "povrch": "Enduro / Enduro 3D", "dekory": [{ "paleta": "invado-sklad", "len": ["dub európsky", "biela", "dub popolavý"] }], "ceny": [["75–179 mm", 192], ["180–299 mm", 223]], "kridlo": 77 },
+        { "povrch": "Enduro", "vyhotovenie": "výplň DTD", "dekory": [{ "paleta": "invado-sklad", "len": ["biela"] }], "ceny": [["75–179 mm", 232], ["180–299 mm", 263]], "kridlo": 115 },
+        { "povrch": "Laminolack", "dekory": [{ "paleta": "invado-sklad", "len": ["kašmír matný"] }], "ceny": [["75–179 mm", 235], ["180–299 mm", 270]], "kridlo": 103 },
+        { "povrch": "Laminolack", "dekory": [{ "paleta": "invado-sklad", "len": ["svetlosivá matná"] }], "ceny": [["75–179 mm", 192], ["180–299 mm", 218]], "kridlo": 86, "stitok": "Výhodná cena" }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 7, "znacka": "Invado", "kolekcia": "Aversa", "dostupnost": "skladom",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Aversa 1", "typ": "presklené" }],
+      "riadky": [
+        { "povrch": "Enduro / Enduro 3D", "dekory": [{ "paleta": "invado-sklad", "len": ["dub európsky", "biela", "dub popolavý"] }], "ceny": [["75–179 mm", 280], ["180–299 mm", 310]], "kridlo": 170 },
+        { "povrch": "Laminolack", "dekory": [{ "paleta": "invado-sklad", "len": ["kašmír matný"] }], "ceny": [["75–179 mm", 318], ["180–299 mm", 357]], "kridlo": 188 },
+        { "povrch": "Laminolack", "dekory": [{ "paleta": "invado-sklad", "len": ["svetlosivá matná"] }], "ceny": [["75–179 mm", 240], ["180–299 mm", 272]], "kridlo": 141, "stitok": "Výhodná cena" }
+      ]
+    },
+
+    {
+      "zdroj": "AK", "strana": 8, "znacka": "Erkado", "kolekcia": "Laurencia", "dostupnost": "skladom",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Laurencia 1", "typ": "presklené" }],
+      "riadky": [
+        { "povrch": "ST CPL", "dekory": [{ "paleta": "erkado-st-cpl", "len": ["dub st", "biela st", "kašmír st"] }], "ceny": [["80–180 mm", 340], ["180–300 mm", 365]], "kridlo": 210 }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 8, "znacka": "Erkado", "kolekcia": "Altamura", "dostupnost": "skladom",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Altamura 1", "typ": "plné" }],
+      "riadky": [
+        { "povrch": "ST CPL", "dekory": [{ "paleta": "erkado-st-cpl", "len": ["biela st", "kašmír st", "dub st"] }], "ceny": [["80–180 mm", 240], ["180–300 mm", 270]], "kridlo": 115 },
+        { "povrch": "ST CPL", "vyhotovenie": "výplň plná doska", "dekory": [{ "paleta": "erkado-st-cpl", "len": ["biela st", "kašmír st", "dub st"] }], "ceny": [["80–180 mm", 285], ["180–300 mm", 310]], "kridlo": 155 },
+        { "povrch": "ST CPL", "vyhotovenie": "výplň plná doska, so spodnou rozetou alebo bez nej", "dekory": [{ "paleta": "erkado-st-cpl", "len": ["biela st"] }], "bezfalcove": [["80–195 mm", 400], ["195–315 mm", 420]], "kridlo": 150 }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 9, "znacka": "Erkado", "kolekcia": "Frézia", "dostupnost": "skladom",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Frézia 1", "typ": "presklené" }],
+      "riadky": [
+        { "povrch": "ST CPL", "dekory": [{ "paleta": "erkado-st-cpl", "len": ["dub st", "biela st", "kašmír st"] }], "falcove": [["80–180 mm", 350], ["180–300 mm", 375]], "kridlo": 220 }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 9, "znacka": "Erkado", "kolekcia": "Frézia", "dostupnost": "skladom",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "poznamka": "Vnútorná hrana pri skle je čiernej farby.",
+      "modely": [{ "nazov": "Frézia 9", "typ": "presklené" }],
+      "riadky": [
+        { "povrch": "ST CPL", "dekory": [{ "paleta": "erkado-st-cpl", "len": ["biela st", "kašmír st"] }], "falcove": [["80–180 mm", 435], ["180–300 mm", 460]], "kridlo": 305, "stitok": "Novinka" }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 9, "znacka": "Erkado", "kolekcia": "Nemézia", "dostupnost": "skladom",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Nemézia 14", "typ": "plné" }],
+      "riadky": [
+        { "povrch": "ST CPL", "dekory": [{ "paleta": "erkado-st-cpl", "len": ["biela st", "kašmír st"] }], "falcove": [["80–180 mm", 350], ["180–300 mm", 375]], "kridlo": 220, "stitok": "Novinka" }
+      ]
+    },
+
+    {
+      "zdroj": "AK", "strana": 10, "znacka": "Porta", "kolekcia": "Verte Home G", "dostupnost": "skladom",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Verte Home G.4", "typ": "presklené" }],
+      "riadky": [
+        { "povrch": "Soft CPL", "dekory": [{ "paleta": "porta-2-uni-soft-cpl", "len": ["biela"] }], "ceny": [["75–180 mm", 310], ["180–300 mm", 340]], "kridlo": 180 }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 10, "znacka": "Porta", "kolekcia": "Porta Decor", "dostupnost": "skladom",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Porta Decor P", "typ": "plné" }],
+      "riadky": [
+        { "povrch": "Soft CPL", "dekory": [{ "paleta": "porta-2-uni-soft-cpl", "len": ["biela"] }], "ceny": [["75–180 mm", 235], ["180–300 mm", 260]], "kridlo": 110, "stitok": "Uvádzacia cena" },
+        { "povrch": "Soft CPL", "vyhotovenie": "výplň DTD", "dekory": [{ "paleta": "porta-2-uni-soft-cpl", "len": ["biela"] }], "ceny": [["75–180 mm", 265], ["180–300 mm", 290]], "kridlo": 145 }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 10, "znacka": "Porta", "kolekcia": "Porta CPL", "dostupnost": "skladom",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Porta CPL 1.1", "naStrane": "CPL 1.1", "typ": "plné" }],
+      "riadky": [
+        { "povrch": "laminát CPL", "dekory": [{ "paleta": "porta-sklad-laminat" }], "ceny": [["75–180 mm", 280], ["180–300 mm", 295]], "kridlo": 125, "stitok": "Výhodná cena" }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 10, "znacka": "Porta", "kolekcia": "Extreme", "dostupnost": "skladom", "druh": "vstupné",
+      "vCene": "komplet: dvere, zárubňa (profil 150 mm) a nerezový prah 120 mm", "sirky": "80 cm",
+      "poznamka": "Vstupné dvere, bezpečnostná trieda RC3, požiarna odolnosť EI 30.",
+      "modely": [{ "nazov": "Extreme RC3", "typ": "plné" }],
+      "riadky": [
+        { "povrch": "laminát CPL", "dekory": [{ "paleta": "porta-3-traditional-laminat", "len": ["dub naturálny", "orech naturálny"] }], "ceny": [["150 mm", 805]] }
+      ]
+    },
+
+    {
+      "zdroj": "AK", "strana": 11, "znacka": "Erkado", "kolekcia": "Laurencia", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [
+        { "nazov": "Laurencia 1", "typ": "presklené" }, { "nazov": "Laurencia 2", "typ": "presklené" }, { "nazov": "Laurencia 3", "typ": "presklené" },
+        { "nazov": "Laurencia 4", "typ": "presklené" }, { "nazov": "Laurencia 5", "typ": "presklené" }, { "nazov": "Laurencia 6", "typ": "plné" }
+      ],
+      "riadky": [
+        { "povrch": "Premium / ST CPL", "dekory": [{ "paleta": "erkado-premium", "okrem": ["betón", "dub priečny prírodný"] }, { "paleta": "erkado-st-cpl" }],
+          "falcove": [["65–180 mm", 330], ["180–300 mm", 355]], "bezfalcove": [["80–195 mm", 445], ["195–315 mm", 460]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 11, "znacka": "Erkado", "kolekcia": "Baldur", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "poznamka": "Tvrdené mliečne sklo 8 mm.",
+      "modely": [{ "nazov": "Baldur 1", "typ": "presklené" }, { "nazov": "Baldur 3", "typ": "presklené" }],
+      "riadky": [
+        { "povrch": "Premium / ST CPL", "dekory": [{ "paleta": "erkado-premium" }, { "paleta": "erkado-st-cpl" }],
+          "falcove": [["65–180 mm", 385], ["180–300 mm", 410]], "bezfalcove": [["80–195 mm", 500], ["195–315 mm", 520]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 11, "znacka": "Erkado", "kolekcia": "Baldur", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "poznamka": "Pás z čierneho skla Lacobel 4 mm, vlepený do krídla z oboch strán. V štandarde s výplňou DTD.",
+      "modely": [{ "nazov": "Baldur 9", "typ": "plné" }],
+      "riadky": [
+        { "povrch": "Premium / ST CPL", "dekory": [{ "paleta": "erkado-premium" }, { "paleta": "erkado-st-cpl" }],
+          "falcove": [["65–180 mm", 420], ["180–300 mm", 450]], "bezfalcove": [["80–195 mm", 535], ["195–315 mm", 560]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 12, "znacka": "Erkado", "kolekcia": "Daglézia", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [
+        { "nazov": "Daglézia 1", "typ": "presklené" }, { "nazov": "Daglézia 2", "typ": "presklené" }, { "nazov": "Daglézia 3", "typ": "presklené" },
+        { "nazov": "Daglézia 4", "typ": "presklené" }, { "nazov": "Daglézia 5", "typ": "presklené" }, { "nazov": "Daglézia 6", "typ": "presklené" },
+        { "nazov": "Daglézia 7", "typ": "presklené" }, { "nazov": "Daglézia 8", "typ": "plné" }
+      ],
+      "riadky": [
+        { "povrch": "Premium / ST CPL", "dekory": [{ "paleta": "erkado-premium", "okrem": ["betón", "dub priečny prírodný"] }, { "paleta": "erkado-st-cpl" }],
+          "falcove": [["65–180 mm", 330], ["180–300 mm", 355]], "bezfalcove": [["80–195 mm", 445], ["195–315 mm", 460]] },
+        { "povrch": "Greko", "dekory": [{ "paleta": "erkado-greko", "okrem": ["dub zlatý"] }],
+          "falcove": [["65–180 mm", 305], ["180–300 mm", 325]], "bezfalcove": [["80–195 mm", 415], ["195–315 mm", 435]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 12, "znacka": "Erkado", "kolekcia": "Magnólia", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [
+        { "nazov": "Magnólia 1", "typ": "presklené" }, { "nazov": "Magnólia 2", "typ": "presklené" }, { "nazov": "Magnólia 3", "typ": "presklené" },
+        { "nazov": "Magnólia 4", "typ": "presklené" }, { "nazov": "Magnólia 5", "typ": "presklené" }, { "nazov": "Magnólia 6", "typ": "presklené" },
+        { "nazov": "Magnólia 7", "typ": "presklené" }, { "nazov": "Magnólia 8", "typ": "plné" }
+      ],
+      "riadky": [
+        { "povrch": "Premium / ST CPL", "dekory": [{ "paleta": "erkado-premium", "okrem": ["betón", "dub priečny prírodný"] }, { "paleta": "erkado-st-cpl" }],
+          "falcove": [["65–180 mm", 320], ["180–300 mm", 345]], "bezfalcove": [["80–195 mm", 435], ["195–315 mm", 455]] },
+        { "povrch": "Greko", "dekory": [{ "paleta": "erkado-greko" }],
+          "falcove": [["65–180 mm", 285], ["180–300 mm", 310]], "bezfalcove": [["80–195 mm", 395], ["195–315 mm", 415]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 13, "znacka": "Erkado", "kolekcia": "Frézia", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [
+        { "nazov": "Frézia 1", "typ": "presklené" }, { "nazov": "Frézia 2", "typ": "plné" }, { "nazov": "Frézia 3", "typ": "presklené" },
+        { "nazov": "Frézia 4", "typ": "plné" }, { "nazov": "Frézia 5", "typ": "presklené" }, { "nazov": "Frézia 6", "typ": "plné" },
+        { "nazov": "Frézia 7", "typ": "plné", "poznamka": "Model so zrkadlom: predná strana zrkadlo zo strany pántov, zadná strana doska v danom dekore." }
+      ],
+      "riadky": [
+        { "povrch": "Premium / ST CPL", "dekory": [{ "paleta": "erkado-premium", "okrem": ["betón", "dub priečny prírodný"] }, { "paleta": "erkado-st-cpl" }],
+          "falcove": [["65–180 mm", 340], ["180–300 mm", 360]], "bezfalcove": [["80–195 mm", 450], ["195–315 mm", 470]] },
+        { "povrch": "Greko", "dekory": [{ "paleta": "erkado-greko", "okrem": ["dub zlatý"] }],
+          "falcove": [["65–180 mm", 305], ["180–300 mm", 330]], "bezfalcove": [["80–195 mm", 420], ["195–315 mm", 435]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 13, "znacka": "Erkado", "kolekcia": "Frézia", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "poznamka": "Hrana panelu v hrúbke 3 mm je vždy čiernej farby.",
+      "modely": [{ "nazov": "Frézia 9", "typ": "presklené" }],
+      "riadky": [
+        { "povrch": "Premium / ST CPL", "dekory": [{ "paleta": "erkado-premium", "okrem": ["betón", "dub priečny prírodný"] }, { "paleta": "erkado-st-cpl" }],
+          "falcove": [["65–180 mm", 415], ["180–300 mm", 445]], "bezfalcove": [["80–195 mm", 535], ["195–315 mm", 550]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 14, "znacka": "Erkado", "kolekcia": "Altamura Lux", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "poznamka": "S farebnou intarziou.",
+      "modely": [
+        { "nazov": "Altamura Lux 204", "typ": "plné" }, { "nazov": "Altamura Lux 213", "typ": "plné" }, { "nazov": "Altamura Lux 214", "typ": "plné" },
+        { "nazov": "Altamura Lux 216", "typ": "plné" }, { "nazov": "Altamura Lux 219", "typ": "plné" }, { "nazov": "Altamura Lux 220", "typ": "plné" }
+      ],
+      "riadky": [
+        { "povrch": "Premium / ST CPL", "dekory": [{ "paleta": "erkado-premium" }, { "paleta": "erkado-st-cpl" }],
+          "falcove": [["65–180 mm", 300], ["180–300 mm", 325]], "bezfalcove": [["80–195 mm", 415], ["195–315 mm", 435]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 14, "znacka": "Erkado", "kolekcia": "Altamura", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Altamura 1", "typ": "plné" }],
+      "riadky": [
+        { "povrch": "Premium / ST CPL", "dekory": [{ "paleta": "erkado-premium" }, { "paleta": "erkado-st-cpl" }],
+          "falcove": [["65–180 mm", 240], ["180–300 mm", 265]], "bezfalcove": [["80–195 mm", 350], ["195–315 mm", 370]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 15, "znacka": "Erkado", "kolekcia": "Nemézia", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [
+        { "nazov": "Nemézia 4", "typ": "presklené" }, { "nazov": "Nemézia 6", "typ": "plné" }, { "nazov": "Nemézia 7", "typ": "presklené" },
+        { "nazov": "Nemézia 8", "typ": "plné" }, { "nazov": "Nemézia 9", "typ": "presklené" }, { "nazov": "Nemézia 10", "typ": "presklené" },
+        { "nazov": "Nemézia 11", "typ": "presklené" }, { "nazov": "Nemézia 12", "typ": "plné" }, { "nazov": "Nemézia 14", "typ": "plné" },
+        { "nazov": "Nemézia 15", "typ": "presklené" }, { "nazov": "Nemézia 16", "typ": "plné" }
+      ],
+      "riadky": [
+        { "povrch": "Premium / ST CPL", "dekory": [{ "paleta": "erkado-premium", "okrem": ["betón", "dub priečny prírodný"] }, { "paleta": "erkado-st-cpl" }],
+          "falcove": [["65–180 mm", 345], ["180–300 mm", 370]], "bezfalcove": [["80–195 mm", 460], ["195–315 mm", 480]] },
+        { "povrch": "Greko", "dekory": [{ "paleta": "erkado-greko", "okrem": ["dub zlatý"] }],
+          "falcove": [["65–180 mm", 310], ["180–300 mm", 335]], "bezfalcove": [["80–195 mm", 420], ["195–315 mm", 440]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 16, "znacka": "Erkado", "kolekcia": "Miskant", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [
+        { "nazov": "Miskant 1", "typ": "presklené" }, { "nazov": "Miskant 2", "typ": "presklené" }, { "nazov": "Miskant 3", "typ": "presklené" },
+        { "nazov": "Miskant 4", "typ": "presklené" }, { "nazov": "Miskant 5", "typ": "presklené" }, { "nazov": "Miskant 6", "typ": "presklené" }
+      ],
+      "riadky": [
+        { "povrch": "Premium / ST CPL", "dekory": [{ "paleta": "erkado-premium", "okrem": ["betón", "dub priečny prírodný"] }, { "paleta": "erkado-st-cpl" }],
+          "falcove": [["65–180 mm", 375], ["180–300 mm", 395]], "bezfalcove": [["80–195 mm", 485], ["195–315 mm", 505]] },
+        { "povrch": "Greko", "dekory": [{ "paleta": "erkado-greko" }],
+          "falcove": [["65–180 mm", 335], ["180–300 mm", 360]], "bezfalcove": [["80–195 mm", 450], ["195–315 mm", 465]] }
+      ]
+    },
+
+    {
+      "zdroj": "AK", "strana": 18, "znacka": "Invado", "kolekcia": "Decorato", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "poznamka": "Drážky v tvare V široké 3 mm.",
+      "modely": [
+        { "nazov": "Decorato 1", "typ": "plné" }, { "nazov": "Decorato 2", "typ": "plné" }, { "nazov": "Decorato 4", "typ": "plné" },
+        { "nazov": "Decorato 5", "typ": "plné" }, { "nazov": "Decorato 7", "typ": "plné" }, { "nazov": "Decorato 8", "typ": "plné" },
+        { "nazov": "Decorato 9", "typ": "plné" }, { "nazov": "Decorato 10", "typ": "plné" }, { "nazov": "Decorato 12", "typ": "plné" },
+        { "nazov": "Decorato 13", "typ": "plné" }, { "nazov": "Decorato 14", "typ": "plné" }, { "nazov": "Decorato 19", "typ": "plné" },
+        { "nazov": "Decorato 20", "typ": "plné" }, { "nazov": "Decorato 21", "typ": "plné" }, { "nazov": "Decorato 22", "typ": "plné" }
+      ],
+      "riadky": [
+        { "povrch": "Enduro / Enduro 3D / Enduro Plus", "dekory": [{ "paleta": "invado-enduro", "okrem": ["dub ušľachtilý", "orech klasický", "dub popolavý", "antracit"] }], "falcove": [["75–179 mm", 295], ["180–299 mm", 325]] },
+        { "povrch": "Laminolack", "dekory": [{ "paleta": "invado-laminolack" }], "falcove": [["75–179 mm", 345], ["180–299 mm", 380]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 18, "znacka": "Invado", "kolekcia": "Belgatto", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "poznamka": "Drážky v tvare U široké 8 mm.",
+      "modely": [
+        { "nazov": "Belgatto 1", "typ": "plné" }, { "nazov": "Belgatto 2", "typ": "plné" }, { "nazov": "Belgatto 4", "typ": "plné" },
+        { "nazov": "Belgatto 5", "typ": "plné" }, { "nazov": "Belgatto 7", "typ": "plné" }, { "nazov": "Belgatto 8", "typ": "plné" },
+        { "nazov": "Belgatto 9", "typ": "plné" }, { "nazov": "Belgatto 10", "typ": "plné" }, { "nazov": "Belgatto 12", "typ": "plné" },
+        { "nazov": "Belgatto 13", "typ": "plné" }, { "nazov": "Belgatto 14", "typ": "plné" }
+      ],
+      "riadky": [
+        { "povrch": "Enduro / Enduro 3D / Enduro Plus", "dekory": [{ "paleta": "invado-enduro", "okrem": ["dub ušľachtilý", "orech klasický", "dub popolavý", "antracit"] }], "falcove": [["75–179 mm", 295], ["180–299 mm", 325]] },
+        { "povrch": "Laminolack", "dekory": [{ "paleta": "invado-laminolack" }], "falcove": [["75–179 mm", 345], ["180–299 mm", 380]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 19, "znacka": "Invado", "kolekcia": "Linea Forte", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Linea Forte 1", "typ": "plné" }, { "nazov": "Linea Forte 5", "typ": "presklené" }, { "nazov": "Linea Forte 6", "typ": "presklené" }],
+      "riadky": [
+        { "povrch": "Enduro / Enduro 3D / Enduro Plus", "dekory": [{ "paleta": "invado-enduro" }], "falcove": [["75–179 mm", 285], ["180–299 mm", 315]] },
+        { "povrch": "Laminolack", "dekory": [{ "paleta": "invado-laminolack" }], "falcove": [["75–179 mm", 325], ["180–299 mm", 360]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 19, "znacka": "Invado", "kolekcia": "Aversa", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Aversa 1", "typ": "presklené" }, { "nazov": "Aversa 2", "typ": "plné" }],
+      "riadky": [
+        { "povrch": "Enduro / Enduro 3D / Enduro Plus", "dekory": [{ "paleta": "invado-enduro" }], "falcove": [["75–179 mm", 285], ["180–299 mm", 315]] },
+        { "povrch": "Laminolack", "dekory": [{ "paleta": "invado-laminolack" }], "falcove": [["75–179 mm", 325], ["180–299 mm", 360]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 19, "znacka": "Invado", "kolekcia": "Siena", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Siena 1", "typ": "presklené" }, { "nazov": "Siena 2", "typ": "plné" }, { "nazov": "Siena 3", "typ": "presklené" }, { "nazov": "Siena 4", "typ": "presklené" }],
+      "riadky": [
+        { "povrch": "Enduro / Enduro 3D / Enduro Plus", "dekory": [{ "paleta": "invado-enduro", "okrem": ["dub karlstad", "dub škandinávsky"] }], "falcove": [["75–179 mm", 255], ["180–299 mm", 285]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 20, "znacka": "Invado", "kolekcia": "Nogaro", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Nogaro 1", "typ": "plné" }, { "nazov": "Nogaro 2", "typ": "presklené" }, { "nazov": "Nogaro 3", "typ": "presklené" }],
+      "riadky": [
+        { "povrch": "Enduro / Enduro 3D / Enduro Plus", "dekory": [{ "paleta": "invado-enduro" }], "falcove": [["75–179 mm", 280], ["180–299 mm", 310]] },
+        { "povrch": "Laminolack", "dekory": [{ "paleta": "invado-laminolack" }], "falcove": [["75–179 mm", 320], ["180–299 mm", 355]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 20, "znacka": "Invado", "kolekcia": "Tamparo", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Tamparo 1", "typ": "plné" }, { "nazov": "Tamparo 2", "typ": "presklené" }, { "nazov": "Tamparo 3", "typ": "presklené" }],
+      "riadky": [
+        { "povrch": "Enduro / Enduro 3D / Enduro Plus", "dekory": [{ "paleta": "invado-enduro" }], "falcove": [["75–179 mm", 280], ["180–299 mm", 310]] },
+        { "povrch": "Laminolack", "dekory": [{ "paleta": "invado-laminolack" }], "falcove": [["75–179 mm", 320], ["180–299 mm", 355]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 21, "znacka": "Invado", "kolekcia": "Norma Decor", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Norma Decor 1", "typ": "plné" }],
+      "riadky": [
+        { "povrch": "Enduro / Enduro 3D / Enduro Plus", "dekory": [{ "paleta": "invado-enduro" }], "falcove": [["75–179 mm", 190], ["180–299 mm", 225]] },
+        { "povrch": "Laminolack", "dekory": [{ "paleta": "invado-laminolack" }], "falcove": [["75–179 mm", 230], ["180–299 mm", 265]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 21, "znacka": "Invado", "kolekcia": "Libra", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Libra 1", "typ": "presklené" }, { "nazov": "Libra 2", "typ": "plné" }, { "nazov": "Libra 3", "typ": "presklené" }, { "nazov": "Libra 4", "typ": "plné" }],
+      "riadky": [
+        { "povrch": "Enduro / Enduro 3D / Enduro Plus", "dekory": [{ "paleta": "invado-enduro" }], "falcove": [["65–180 mm", 250], ["180–300 mm", 280]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 22, "znacka": "Invado", "kolekcia": "Caprio", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Caprio 1", "typ": "presklené" }, { "nazov": "Caprio 3", "typ": "plné" }],
+      "riadky": [
+        { "povrch": "Enduro / Enduro 3D / Enduro Plus", "dekory": [{ "paleta": "invado-enduro", "okrem": ["dub karlstad", "dub škandinávsky"] }], "falcove": [["75–179 mm", 240], ["180–299 mm", 270]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 22, "znacka": "Invado", "kolekcia": "Nida", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Nida 1", "typ": "plné" }, { "nazov": "Nida 2", "typ": "presklené" }],
+      "riadky": [
+        { "povrch": "Enduro / Enduro 3D / Enduro Plus", "dekory": [{ "paleta": "invado-enduro", "okrem": ["dub karlstad", "dub škandinávsky"] }], "falcove": [["75–179 mm", 240], ["180–299 mm", 270]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 22, "znacka": "Invado", "kolekcia": "Roma", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Roma 1", "typ": "plné" }, { "nazov": "Roma 4", "typ": "presklené" }],
+      "riadky": [
+        { "povrch": "Enduro / Enduro 3D / Enduro Plus", "dekory": [{ "paleta": "invado-enduro", "okrem": ["dub karlstad", "dub škandinávsky"] }], "falcove": [["75–179 mm", 245], ["180–299 mm", 275]] }
+      ]
+    },
+
+    {
+      "zdroj": "AK", "strana": 24, "znacka": "Porta", "kolekcia": "Vector Premium", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Vector T", "typ": "plné" }],
+      "riadky": [
+        { "povrch": "lak UV Premium", "dekory": [{ "paleta": "porta-2-uni-lak" }], "falcove": [["75–180 mm", 395], ["180–300 mm", 425]], "bezfalcove": [["95–180 mm", 490], ["180–300 mm", 515]] },
+        { "povrch": "lak UV Premium Plus", "dekory": [{ "paleta": "porta-3-uni-lak-plus" }], "falcove": [["75–180 mm", 490], ["180–300 mm", 530]], "bezfalcove": [["95–180 mm", 590], ["180–300 mm", 615]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 24, "znacka": "Porta", "kolekcia": "Vector Premium", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Vector E", "typ": "plné" }, { "nazov": "Vector U", "typ": "plné" }],
+      "riadky": [
+        { "povrch": "lak UV Premium", "dekory": [{ "paleta": "porta-2-uni-lak" }], "falcove": [["75–180 mm", 400], ["180–300 mm", 430]], "bezfalcove": [["95–180 mm", 500], ["180–300 mm", 520]] },
+        { "povrch": "lak UV Premium Plus", "dekory": [{ "paleta": "porta-3-uni-lak-plus" }], "falcove": [["75–180 mm", 505], ["180–300 mm", 545]], "bezfalcove": [["95–180 mm", 605], ["180–300 mm", 635]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 25, "znacka": "Porta", "kolekcia": "Verte Home G", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [
+        { "nazov": "Verte Home G.0", "naStrane": "HOME G0", "typ": "plné" }, { "nazov": "Verte Home G.1", "naStrane": "HOME G1", "typ": "presklené" },
+        { "nazov": "Verte Home G.2", "naStrane": "HOME G2", "typ": "presklené" }, { "nazov": "Verte Home G.3", "naStrane": "HOME G3", "typ": "presklené" },
+        { "nazov": "Verte Home G.4", "naStrane": "HOME G4", "typ": "presklené" }
+      ],
+      "riadky": [
+        { "povrch": "fólia", "dekory": [{ "paleta": "porta-1-traditional" }, { "paleta": "porta-1-rustic" }, { "paleta": "porta-1-uni" }],
+          "falcove": [["75–180 mm", 370], ["180–300 mm", 400]], "bezfalcove": [["95–180 mm", 465], ["180–300 mm", 490]] },
+        { "povrch": "fólia / Soft CPL", "dekory": [{ "paleta": "porta-2-traditional", "okrem": ["dub kalifornia"] }, { "paleta": "porta-2-uni-soft-cpl", "len": ["sivá", "kašmír", "biela"] }],
+          "falcove": [["75–180 mm", 400], ["180–300 mm", 430]], "bezfalcove": [["95–180 mm", 510], ["180–300 mm", 535]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 25, "znacka": "Porta", "kolekcia": "Verte Home H", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [
+        { "nazov": "Verte Home H.0", "naStrane": "HOME H0", "typ": "plné" }, { "nazov": "Verte Home H.1", "naStrane": "HOME H1", "typ": "presklené" },
+        { "nazov": "Verte Home H.2", "naStrane": "HOME H2", "typ": "presklené" }, { "nazov": "Verte Home H.3", "naStrane": "HOME H3", "typ": "presklené" },
+        { "nazov": "Verte Home H.4", "naStrane": "HOME H4", "typ": "presklené" }, { "nazov": "Verte Home H.5", "naStrane": "HOME H5", "typ": "presklené" }
+      ],
+      "riadky": [
+        { "povrch": "fólia", "dekory": [{ "paleta": "porta-1-traditional" }, { "paleta": "porta-1-rustic" }, { "paleta": "porta-1-uni", "okrem": ["fjord", "oliva"] }],
+          "falcove": [["75–180 mm", 370], ["180–300 mm", 400]], "bezfalcove": [["95–180 mm", 465], ["180–300 mm", 490]] },
+        { "povrch": "fólia / Soft CPL", "dekory": [{ "paleta": "porta-2-traditional", "okrem": ["dub kalifornia"] }, { "paleta": "porta-2-uni-soft-cpl", "len": ["sivá", "kašmír", "biela"] }],
+          "falcove": [["75–180 mm", 400], ["180–300 mm", 430]], "bezfalcove": [["95–180 mm", 510], ["180–300 mm", 535]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 26, "znacka": "Porta", "kolekcia": "Verte Premium E", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [
+        { "nazov": "Verte Premium E0", "typ": "plné" }, { "nazov": "Verte Premium E1", "typ": "presklené" }, { "nazov": "Verte Premium E2", "typ": "presklené" },
+        { "nazov": "Verte Premium E3", "typ": "presklené" }, { "nazov": "Verte Premium E4", "typ": "presklené" }, { "nazov": "Verte Premium E5", "typ": "presklené" }
+      ],
+      "riadky": [
+        { "povrch": "fólia", "dekory": [{ "paleta": "porta-1-traditional" }, { "paleta": "porta-1-rustic" }, { "paleta": "porta-1-uni", "okrem": ["fjord", "oliva"] }],
+          "falcove": [["75–180 mm", 420], ["180–300 mm", 455]], "bezfalcove": [["95–180 mm", 520], ["180–300 mm", 545]] },
+        { "povrch": "fólia", "dekory": [{ "paleta": "porta-2-traditional" }, { "paleta": "porta-2-modern", "okrem": ["dub Hawana"] }, { "paleta": "porta-2-rustic" }],
+          "falcove": [["75–180 mm", 450], ["180–300 mm", 485]], "bezfalcove": [["95–180 mm", 565], ["180–300 mm", 590]] },
+        { "povrch": "Soft CPL", "dekory": [{ "paleta": "porta-2-uni-soft-cpl", "okrem": ["grafit matný"] }],
+          "falcove": [["75–180 mm", 365], ["180–300 mm", 390]], "bezfalcove": [["95–180 mm", 455], ["180–300 mm", 470]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 27, "znacka": "Porta", "kolekcia": "Verte Premium A", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [
+        { "nazov": "Verte Premium A0", "typ": "plné" }, { "nazov": "Verte Premium A1", "typ": "presklené" }, { "nazov": "Verte Premium A2", "typ": "presklené" },
+        { "nazov": "Verte Premium A3", "typ": "presklené" }, { "nazov": "Verte Premium A4", "typ": "presklené" }
+      ],
+      "riadky": [
+        { "povrch": "fólia", "dekory": [{ "paleta": "porta-1-rustic" }, { "paleta": "porta-1-uni", "okrem": ["fjord", "oliva"] }],
+          "falcove": [["75–180 mm", 440], ["180–300 mm", 475]], "bezfalcove": [["95–180 mm", 540], ["180–300 mm", 560]] },
+        { "povrch": "fólia", "dekory": [{ "paleta": "porta-2-traditional" }, { "paleta": "porta-2-rustic" }],
+          "falcove": [["75–180 mm", 475], ["180–300 mm", 505]], "bezfalcove": [["95–180 mm", 585], ["180–300 mm", 610]] },
+        { "povrch": "Soft CPL", "dekory": [{ "paleta": "porta-2-uni-soft-cpl", "len": ["sivá", "kašmír", "biela"] }],
+          "falcove": [["75–180 mm", 375], ["180–300 mm", 405]], "bezfalcove": [["95–180 mm", 470], ["180–300 mm", 490]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 28, "znacka": "Porta", "kolekcia": "Harmony", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [
+        { "nazov": "Harmony A.0", "typ": "plné" }, { "nazov": "Harmony A.1", "typ": "presklené" }, { "nazov": "Harmony B.0", "typ": "plné" },
+        { "nazov": "Harmony B.1", "typ": "presklené" }, { "nazov": "Harmony B.2", "typ": "presklené" }
+      ],
+      "riadky": [
+        { "povrch": "fólia", "dekory": [{ "paleta": "porta-1-traditional" }, { "paleta": "porta-1-uni" }],
+          "falcove": [["75–180 mm", 430], ["180–300 mm", 465]], "bezfalcove": [["95–180 mm", 525], ["180–300 mm", 550]] },
+        { "povrch": "fólia", "dekory": [{ "paleta": "porta-2-modern" }],
+          "falcove": [["75–180 mm", 460], ["180–300 mm", 495]], "bezfalcove": [["95–180 mm", 570], ["180–300 mm", 595]] },
+        { "povrch": "Soft CPL", "dekory": [{ "paleta": "porta-2-uni-soft-cpl", "okrem": ["grafit matný"] }],
+          "falcove": [["75–180 mm", 380], ["180–300 mm", 410]], "bezfalcove": [["95–180 mm", 475], ["180–300 mm", 495]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 29, "znacka": "Porta", "kolekcia": "Balance", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Balance A.0", "typ": "plné" }, { "nazov": "Balance B.0", "typ": "plné" }, { "nazov": "Balance B.1", "typ": "presklené" }],
+      "riadky": [
+        { "povrch": "fólia", "dekory": [{ "paleta": "porta-1-traditional" }, { "paleta": "porta-1-uni" }],
+          "falcove": [["75–180 mm", 425], ["180–300 mm", 460]], "bezfalcove": [["95–180 mm", 520], ["180–300 mm", 545]] },
+        { "povrch": "fólia / Soft CPL", "dekory": [{ "paleta": "porta-2-modern" }, { "paleta": "porta-2-uni-soft-cpl", "okrem": ["grafit matný"] }],
+          "falcove": [["75–180 mm", 455], ["180–300 mm", 490]], "bezfalcove": [["95–180 mm", 565], ["180–300 mm", 590]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 29, "znacka": "Porta", "kolekcia": "Balance", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Balance D.0", "typ": "plné" }, { "nazov": "Balance D.1", "typ": "presklené" }, { "nazov": "Balance D.3", "typ": "presklené" }],
+      "riadky": [
+        { "povrch": "fólia", "dekory": [{ "paleta": "porta-1-traditional" }, { "paleta": "porta-1-uni" }],
+          "falcove": [["75–180 mm", 425], ["180–300 mm", 460]], "bezfalcove": [["95–180 mm", 520], ["180–300 mm", 545]] },
+        { "povrch": "fólia / Soft CPL", "dekory": [{ "paleta": "porta-2-traditional" }, { "paleta": "porta-2-uni-soft-cpl", "okrem": ["grafit matný"] }],
+          "falcove": [["75–180 mm", 455], ["180–300 mm", 490]], "bezfalcove": [["95–180 mm", 565], ["180–300 mm", 590]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 30, "znacka": "Porta", "kolekcia": "Porta CPL", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Porta CPL 1.1", "naStrane": "CPL 1.1", "typ": "plné" }],
+      "riadky": [
+        { "povrch": "laminát CPL", "dekory": [{ "paleta": "porta-3-uni-laminat", "okrem": ["sivá euroinvest"] }, { "paleta": "porta-3-traditional-laminat", "len": ["orech naturálny"] }, { "paleta": "porta-3-rustic-laminat" }],
+          "falcove": [["75–180 mm", 335], ["180–300 mm", 370]], "bezfalcove": [["95–180 mm", 440], ["180–300 mm", 465]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 30, "znacka": "Porta", "kolekcia": "Porta CPL", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "poznamka": "V cene sklo činčila.",
+      "modely": [{ "nazov": "Porta CPL 1.3", "naStrane": "CPL 1.3", "typ": "presklené" }, { "nazov": "Porta CPL 1.5", "naStrane": "CPL 1.5", "typ": "presklené" }],
+      "riadky": [
+        { "povrch": "laminát CPL", "dekory": [{ "paleta": "porta-3-uni-laminat", "okrem": ["sivá euroinvest"] }, { "paleta": "porta-3-traditional-laminat", "len": ["orech naturálny"] }, { "paleta": "porta-3-rustic-laminat" }],
+          "falcove": [["75–180 mm", 360], ["180–300 mm", 400]], "bezfalcove": [["95–180 mm", 470], ["180–300 mm", 500]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 30, "znacka": "Porta", "kolekcia": "Porta CPL", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "poznamka": "V cene sklo činčila.",
+      "modely": [{ "nazov": "Porta CPL 1.4", "naStrane": "CPL 1.4", "typ": "presklené" }],
+      "riadky": [
+        { "povrch": "laminát CPL", "dekory": [{ "paleta": "porta-3-uni-laminat", "okrem": ["sivá euroinvest"] }, { "paleta": "porta-3-traditional-laminat", "len": ["orech naturálny"] }, { "paleta": "porta-3-rustic-laminat" }],
+          "falcove": [["75–180 mm", 380], ["180–300 mm", 410]], "bezfalcove": [["95–180 mm", 485], ["180–300 mm", 515]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 31, "znacka": "Porta", "kolekcia": "Porta Decor", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "poznamka": "V cene sklo činčila.",
+      "modely": [{ "nazov": "Porta Decor D", "naStrane": "Model D", "typ": "presklené" }, { "nazov": "Porta Decor L", "naStrane": "Model L", "typ": "presklené" }],
+      "riadky": [
+        { "povrch": "fólia", "dekory": [{ "paleta": "porta-1-traditional" }, { "paleta": "porta-1-rustic" }],
+          "falcove": [["75–180 mm", 330], ["180–300 mm", 365]], "bezfalcove": [["95–180 mm", 430], ["180–300 mm", 450]] },
+        { "povrch": "Soft CPL", "dekory": [{ "paleta": "porta-2-uni-soft-cpl" }],
+          "falcove": [["75–180 mm", 355], ["180–300 mm", 390]], "bezfalcove": [["95–180 mm", 465], ["180–300 mm", 490]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 31, "znacka": "Porta", "kolekcia": "Porta Decor", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "poznamka": "V cene sklo činčila.",
+      "modely": [{ "nazov": "Porta Decor M", "naStrane": "Model M", "typ": "presklené" }],
+      "riadky": [
+        { "povrch": "fólia", "dekory": [{ "paleta": "porta-1-traditional" }, { "paleta": "porta-1-rustic" }],
+          "falcove": [["75–180 mm", 325], ["180–300 mm", 355]], "bezfalcove": [["95–180 mm", 420], ["180–300 mm", 445]] },
+        { "povrch": "Soft CPL", "dekory": [{ "paleta": "porta-2-uni-soft-cpl" }],
+          "falcove": [["75–180 mm", 345], ["180–300 mm", 380]], "bezfalcove": [["95–180 mm", 460], ["180–300 mm", 480]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 31, "znacka": "Porta", "kolekcia": "Porta Decor", "dostupnost": "objednavka",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "modely": [{ "nazov": "Porta Decor P", "naStrane": "Model P", "typ": "plné" }],
+      "riadky": [
+        { "povrch": "fólia", "dekory": [{ "paleta": "porta-1-traditional" }, { "paleta": "porta-1-rustic" }],
+          "falcove": [["75–180 mm", 300], ["180–300 mm", 335]], "bezfalcove": [["95–180 mm", 395], ["180–300 mm", 420]] },
+        { "povrch": "Soft CPL", "dekory": [{ "paleta": "porta-2-uni-soft-cpl" }],
+          "falcove": [["75–180 mm", 325], ["180–300 mm", 355]], "bezfalcove": [["95–180 mm", 435], ["180–300 mm", 460]] }
+      ]
+    },
+    {
+      "zdroj": "AK", "strana": 32, "znacka": "Porta", "kolekcia": "Extreme", "dostupnost": "objednavka", "druh": "vstupné",
+      "vCene": "komplet: dvere, kovová zárubňa (profil 100 mm) a nerezový prah 120 mm", "sirky": "80 až 90 cm",
+      "poznamka": "Vstupné dvere, bezpečnostná trieda RC3, požiarna odolnosť 30 min, akustická izolácia, dymotesnosť.",
+      "modely": [{ "nazov": "Extreme RC3", "naStrane": "EXTREME RC 3", "typ": "plné" }],
+      "riadky": [
+        { "povrch": "laminát CPL", "dekory": [{ "paleta": "porta-3-uni-laminat" }, { "paleta": "porta-3-traditional-laminat" }, { "paleta": "porta-3-modern-laminat" }, { "paleta": "porta-3-rustic-laminat" }], "ceny": [["100 mm", 785]] }
       ]
     }
   ]

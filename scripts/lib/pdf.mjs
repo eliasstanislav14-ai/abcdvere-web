@@ -43,3 +43,26 @@ export async function vykresliStranu(pdf, cisloStrany, mierka = 2) {
   strana.cleanup();
   return png;
 }
+
+/** Text strany po riadkoch (zhora nadol, zľava doprava). */
+export async function textStrany(pdf, cislo) {
+  const strana = await pdf.getPage(cislo);
+  const obsah = await strana.getTextContent();
+  const riadky = new Map();
+  for (const polozka of obsah.items) {
+    if (!polozka.str?.trim()) continue;
+    const y = Math.round(polozka.transform[5] / 3) * 3;
+    if (!riadky.has(y)) riadky.set(y, []);
+    riadky.get(y).push({ x: polozka.transform[4], text: polozka.str });
+  }
+  return [...riadky.entries()]
+    .sort((a, b) => b[0] - a[0])
+    .map(([, polozky]) =>
+      polozky
+        .sort((a, b) => a.x - b.x)
+        .map((p) => p.text)
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    );
+}
