@@ -1,0 +1,33 @@
+---
+/**
+ * SEKCIA S DOPYTOVÝM FORMULÁROM na konci podstránok /skladom/ a /katalogy/
+ * (ZADANIE.md, kapitola 6.2). Na stránke má kotvu #dopyt.
+ */
+import Dopyt from './Dopyt.astro';
+import { viazat } from '../lib/typografia';
+
+interface Props {
+  nadpis: string;
+  uvod: string;
+  /** Sivé pozadie so šikmými pruhmi (predvolené) – vypnite, ak je sivá sekcia tesne nad formulárom. */
+  siva?: boolean;
+}
+
+const { nadpis, uvod, siva = true } = Astro.props;
+---
+
+<section class:list={['sekcia', { 'sekcia--siva': siva }]} aria-labelledby="dopyt-nadpis">
+  <div class="sekcia__vnutro" id="dopyt" tabindex="-1">
+    <div class="sekcia__hlava">
+      <h2 class="sekcia__nadpis" id="dopyt-nadpis">{nadpis}</h2>
+      <p class="sekcia__uvod">{viazat(uvod)}</p>
+    </div>
+    <Dopyt id="stranka" />
+  </div>
+</section>
+
+<style>
+  #dopyt:focus {
+    outline: none;
+  }
+</style>

@@ -4,9 +4,6 @@
  *
  * Kalendár na online rezerváciu pribudne v etape 4 (čaká sa na účet majiteľa).
  * Dovtedy sekcia ukazuje telefón, e-mail, adresu a hodiny.
- *
- * Kým nie je dopytový formulár (etapa 3), tlačidlá „Mám záujem o tento model“
- * vedú sem: sekcia si zapamätá model a dekor a vloží ich do predmetu e-mailu.
  */
 import { firma } from '../data/firma';
 import { NAZOV_DNA, zoskupHodiny } from '../lib/otvorene';
@@ -35,16 +32,11 @@ const hodiny = zoskupHodiny(firma.otvaracieHodiny).map((skupina) => ({
         Termín návštevy si dohodnite telefonicky. Online rezervácia termínu tu pribudne čoskoro.
       </p>
 
-      <p class="kontakt__zaujem" data-zaujem-sprava hidden>
-        Máte záujem o: <strong data-zaujem-text></strong>. Zavolajte nám alebo napíšte e-mail – model už bude
-        v predmete správy.
-      </p>
-
       <div class="kontakt__tlacidla">
         <a class="tlacidlo tlacidlo--zlte kontakt__volat" href={firma.telefon.odkaz}>
           Zavolať {firma.telefon.text}
         </a>
-        <a class="tlacidlo" href={`mailto:${firma.email}`} data-zaujem-email data-email={firma.email}>
+        <a class="tlacidlo" href={`mailto:${firma.email}`}>
           Napísať e-mail
         </a>
       </div>
@@ -109,12 +101,6 @@ const hodiny = zoskupHodiny(firma.otvaracieHodiny).map((skupina) => ({
     gap: var(--r-4);
     justify-items: start;
     max-width: 40rem;
-  }
-
-  .kontakt__zaujem {
-    padding: var(--r-3) var(--r-4);
-    border-left: 6px solid var(--zlta);
-    background: var(--letakova-siva);
   }
 
   .kontakt__tlacidla {
@@ -202,25 +188,3 @@ const hodiny = zoskupHodiny(firma.otvaracieHodiny).map((skupina) => ({
     }
   }
 </style>
-
-<script>
-  /**
-   * „Mám záujem o tento model“ – dočasne, kým nie je dopytový formulár:
-   * model a dekor sa ukážu v kontakte a vložia sa do predmetu e-mailu.
-   */
-  const sprava = document.querySelector<HTMLElement>('[data-zaujem-sprava]');
-  const text = sprava?.querySelector<HTMLElement>('[data-zaujem-text]');
-  const email = document.querySelector<HTMLAnchorElement>('[data-zaujem-email]');
-
-  document.addEventListener('click', (udalost) => {
-    const odkaz = (udalost.target as Element).closest<HTMLElement>('[data-zaujem]');
-    if (!odkaz || !sprava || !text || !email) return;
-    const model = odkaz.dataset.model ?? odkaz.closest<HTMLElement>('[data-model]')?.dataset.model ?? '';
-    if (!model) return;
-    const dekor = odkaz.dataset.dekor;
-    const zaujem = dekor ? `${model}, dekor ${dekor}` : model;
-    text.textContent = zaujem;
-    sprava.hidden = false;
-    email.href = `mailto:${email.dataset.email}?subject=${encodeURIComponent(`Dopyt z webu – ${zaujem}`)}`;
-  });
-</script>

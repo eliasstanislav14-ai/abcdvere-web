@@ -21,7 +21,7 @@ import { viazat } from '../lib/typografia';
         <ul>
           {
             hlavnySortiment.map((polozka) => (
-              <li id={polozka.kotva}>
+              <li>
                 <strong>{polozka.nazov}</strong>
                 {polozka.popis && <span>{viazat(polozka.popis)}</span>}
               </li>

@@ -1,0 +1,453 @@
+---
+/**
+ * RÝCHLY DOPYTOVÝ FORMULÁR (ZADANIE.md, kapitola 6.2)
+ *
+ * Používa sa na stránkach /skladom/ a /katalogy/ a v okne, ktoré sa otvorí
+ * tlačidlom „Mám záujem“ pri modeli (komponent DopytOkno). Na jednej stránke
+ * môže byť viackrát, preto má každý kus vlastnú predponu `id`.
+ *
+ * Odosielanie je v src/lib/dopyt.ts. Kým nie je v src/data/firma.ts vyplnený
+ * kľúč formulára, beží skúšobný režim: nič sa neodošle a formulár to jasne povie.
+ */
+import { firma } from '../data/firma';
+
+interface Props {
+  /** Predpona pre id polí – na stránke musí byť jedinečná. */
+  id: string;
+}
+
+const { id } = Astro.props;
+const skuska = firma.formular.kluc === '';
+const pole = (nazov: string) => `${id}-${nazov}`;
+---
+
+<form class="dopyt" novalidate data-dopyt data-kluc={firma.formular.kluc} data-telefon={firma.telefon.text}>
+  {
+    skuska && (
+      <p class="dopyt__skuska" data-dopyt-skuska>
+        Formulár je zatiaľ v skúšobnom režime a dopyt neodošle. Zavolajte nám na{' '}
+        <a href={firma.telefon.odkaz}>{firma.telefon.text}</a> alebo napíšte na{' '}
+        <a href={`mailto:${firma.email}`}>{firma.email}</a>.
+      </p>
+    )
+  }
+
+  <div class="dopyt__polia" data-dopyt-polia>
+    <div class="pole pole--siroke">
+      <label for={pole('model')}>Model alebo typ dverí</label>
+      <input id={pole('model')} name="model" type="text" required autocomplete="off" aria-describedby={pole('model-chyba')} />
+      <p class="pole__chyba" id={pole('model-chyba')} data-chyba="model" hidden></p>
+    </div>
+
+    <div class="pole">
+      <label for={pole('dekor')}>Farba alebo dekor <span class="pole__nepovinne">(nepovinné)</span></label>
+      <input id={pole('dekor')} name="dekor" type="text" autocomplete="off" />
+    </div>
+
+    <div class="pole">
+      <label for={pole('pocet')}>Približný počet kusov</label>
+      <input
+        id={pole('pocet')}
+        name="pocet"
+        type="text"
+        inputmode="numeric"
+        required
+        autocomplete="off"
+        aria-describedby={pole('pocet-chyba')}
+      />
+      <p class="pole__chyba" id={pole('pocet-chyba')} data-chyba="pocet" hidden></p>
+    </div>
+
+    <div class="pole">
+      <label for={pole('mesto')}>Mesto alebo obec</label>
+      <input id={pole('mesto')} name="mesto" type="text" required autocomplete="address-level2" aria-describedby={pole('mesto-chyba')} />
+      <p class="pole__chyba" id={pole('mesto-chyba')} data-chyba="mesto" hidden></p>
+    </div>
+
+    <fieldset class="pole pole--volby" aria-describedby={pole('montaz-chyba')}>
+      <legend>Chcete aj montáž?</legend>
+      <div class="pole__volby">
+        {
+          ['áno', 'nie', 'ešte neviem'].map((volba, i) => (
+            <label class="volba">
+              <input type="radio" name="montaz" value={volba} required id={pole(`montaz-${i}`)} />
+              <span>{volba.charAt(0).toUpperCase() + volba.slice(1)}</span>
+            </label>
+          ))
+        }
+      </div>
+      <p class="pole__chyba" id={pole('montaz-chyba')} data-chyba="montaz" hidden></p>
+    </fieldset>
+
+    <div class="pole pole--siroke">
+      <label for={pole('meno')}>Meno</label>
+      <input id={pole('meno')} name="meno" type="text" required autocomplete="name" aria-describedby={pole('meno-chyba')} />
+      <p class="pole__chyba" id={pole('meno-chyba')} data-chyba="meno" hidden></p>
+    </div>
+
+    <fieldset class="pole pole--siroke pole--kontakt" aria-describedby={`${pole('kontakt-popis')} ${pole('kontakt-chyba')}`}>
+      <legend>Ako sa vám ozveme</legend>
+      <p class="pole__popis" id={pole('kontakt-popis')}>Stačí telefón alebo e-mail.</p>
+      <div class="dopyt__dvojica">
+        <div class="pole">
+          <label for={pole('telefon')}>Telefón</label>
+          <input id={pole('telefon')} name="telefon" type="tel" autocomplete="tel" />
+        </div>
+        <div class="pole">
+          <label for={pole('email')}>E-mail</label>
+          <input id={pole('email')} name="email" type="email" autocomplete="email" />
+        </div>
+      </div>
+      <p class="pole__chyba" id={pole('kontakt-chyba')} data-chyba="kontakt" hidden></p>
+    </fieldset>
+
+    <div class="pole pole--siroke">
+      <label for={pole('poznamka')}>Poznámka <span class="pole__nepovinne">(nepovinné)</span></label>
+      <textarea id={pole('poznamka')} name="poznamka" rows="3"></textarea>
+    </div>
+
+    <!-- Pasca na roboty: človek toto pole nevidí a nevyplní. -->
+    <div class="dopyt__pasca" aria-hidden="true">
+      <label for={pole('web')}>Toto pole nechajte prázdne</label>
+      <input id={pole('web')} name="web" type="text" tabindex="-1" autocomplete="off" />
+    </div>
+
+    <div class="pole pole--siroke">
+      <label class="volba volba--suhlas">
+        <input type="checkbox" name="suhlas" required id={pole('suhlas')} aria-describedby={pole('suhlas-chyba')} />
+        <span>Súhlasím so spracovaním uvedených údajov na účel vybavenia tohto dopytu.</span>
+      </label>
+      <p class="pole__chyba" id={pole('suhlas-chyba')} data-chyba="suhlas" hidden></p>
+    </div>
+
+    <div class="pole pole--siroke dopyt__odoslat">
+      <button type="submit" class="tlacidlo tlacidlo--zlte" data-dopyt-odoslat>Poslať dopyt</button>
+      <p class="dopyt__alebo">
+        Radšej zavoláte? <a href={firma.telefon.odkaz}>{firma.telefon.text}</a>
+      </p>
+    </div>
+  </div>
+
+  <p class="dopyt__sprava" role="status" tabindex="-1" data-dopyt-sprava hidden></p>
+  <p class="dopyt__znova" data-dopyt-znova hidden>
+    <button type="button" class="tlacidlo" data-dopyt-novy>Poslať ďalší dopyt</button>
+  </p>
+</form>
+
+<style is:global>
+  /* Štýly formulára sú spoločné pre všetky jeho kusy na stránke. */
+  .dopyt {
+    display: grid;
+    gap: var(--r-4);
+    max-width: 44rem;
+  }
+
+  .dopyt__skuska,
+  .dopyt__sprava {
+    padding: var(--r-3) var(--r-4);
+    border-left: 6px solid var(--zlta);
+    background: var(--papier);
+    outline: 1px solid var(--ciara);
+  }
+
+  .dopyt__sprava {
+    font-size: var(--text-velky);
+    font-weight: 650;
+  }
+
+  .dopyt__sprava[data-druh='chyba'] {
+    border-left-color: #b3261e;
+  }
+
+  .dopyt__polia {
+    display: grid;
+    gap: var(--r-4);
+  }
+
+  .dopyt .pole {
+    display: grid;
+    gap: var(--r-1);
+    align-content: start;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .dopyt label,
+  .dopyt legend {
+    padding: 0;
+    font-weight: 650;
+  }
+
+  .dopyt .pole__nepovinne,
+  .dopyt .pole__popis {
+    font-weight: 420;
+    color: var(--kovanie);
+  }
+
+  .dopyt .pole__popis {
+    font-size: var(--text-maly);
+  }
+
+  .dopyt input[type='text'],
+  .dopyt input[type='tel'],
+  .dopyt input[type='email'],
+  .dopyt textarea {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.6em 0.75em;
+    border: 1px solid #70757b;
+    border-radius: 0;
+    background: var(--papier);
+    font: inherit;
+    color: inherit;
+  }
+
+  .dopyt textarea {
+    resize: vertical;
+  }
+
+  .dopyt [aria-invalid='true'] {
+    border-color: #b3261e;
+    box-shadow: inset 0 0 0 1px #b3261e;
+  }
+
+  .dopyt .pole__chyba {
+    font-size: var(--text-maly);
+    font-weight: 650;
+    color: #8c1d18;
+  }
+
+  .dopyt .pole__volby {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--r-2) var(--r-5);
+    margin-top: var(--r-1);
+  }
+
+  .dopyt .volba {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    min-height: 2.75rem;
+    font-weight: 420;
+    cursor: pointer;
+  }
+
+  .dopyt .volba input {
+    flex: none;
+    width: 1.375rem;
+    height: 1.375rem;
+    margin: 0;
+    accent-color: var(--cierna);
+  }
+
+  .dopyt .volba--suhlas {
+    align-items: start;
+  }
+
+  .dopyt .volba--suhlas input {
+    margin-top: 0.15em;
+  }
+
+  .dopyt__dvojica {
+    display: grid;
+    gap: var(--r-4);
+    margin-top: var(--r-2);
+  }
+
+  .dopyt__dvojica label {
+    font-weight: 420;
+  }
+
+  /* Pasca na roboty je mimo obrazovky – nie cez display: none, ten roboty poznajú. */
+  .dopyt__pasca {
+    position: absolute;
+    left: -200vw;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .dopyt__odoslat {
+    grid-auto-flow: row;
+    justify-items: start;
+    gap: var(--r-3);
+  }
+
+  .dopyt__odoslat .tlacidlo {
+    min-height: 3.25rem;
+    padding-inline: 1.75em;
+    font-size: 1.125rem;
+  }
+
+  .dopyt__odoslat .tlacidlo[disabled] {
+    opacity: 0.6;
+    cursor: progress;
+  }
+
+  .dopyt a {
+    font-weight: 700;
+    text-underline-offset: 0.2em;
+  }
+
+  @media (min-width: 40rem) {
+    .dopyt__polia,
+    .dopyt__dvojica {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .dopyt .pole--siroke,
+    .dopyt .pole--volby {
+      grid-column: 1 / -1;
+    }
+  }
+</style>
+
+<script>
+  /**
+   * Kontrola polí, odoslanie a hlásenia. Jedna obsluha pre všetky formuláre
+   * na stránke. Vyplnené údaje sa pri chybe nikdy nestratia.
+   */
+  import { odosliDopyt, predmetDopytu, type Dopyt } from '../lib/dopyt';
+
+  /** Robot vyplní formulár okamžite – človek to za pár sekúnd nestihne. */
+  const NAJKRATSI_CAS_MS = 3000;
+  const nacitane = Date.now();
+
+  const text = (formular: HTMLFormElement, nazov: string) =>
+    ((formular.elements.namedItem(nazov) as HTMLInputElement | HTMLTextAreaElement | null)?.value ?? '').trim();
+
+  function skontroluj(formular: HTMLFormElement): Record<string, string> {
+    const chyby: Record<string, string> = {};
+    if (!text(formular, 'model')) chyby.model = 'Napíšte model alebo aspoň typ dverí, napríklad „biele plné dvere“.';
+    if (!/\d/.test(text(formular, 'pocet'))) chyby.pocet = 'Napíšte približný počet kusov, napríklad 5.';
+    if (!text(formular, 'mesto')) chyby.mesto = 'Napíšte mesto alebo obec, kde budú dvere.';
+    if (!formular.querySelector<HTMLInputElement>('[name="montaz"]:checked')) chyby.montaz = 'Vyberte jednu z možností.';
+    if (!text(formular, 'meno')) chyby.meno = 'Napíšte svoje meno.';
+    const telefon = text(formular, 'telefon');
+    const email = text(formular, 'email');
+    if (!telefon && !email) chyby.kontakt = 'Napíšte telefón alebo e-mail, aby sme sa vám mohli ozvať.';
+    else if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) chyby.kontakt = 'E-mail nie je celý. Skontrolujte ho, prosím.';
+    else if (telefon && (telefon.match(/\d/g) ?? []).length < 9) chyby.kontakt = 'Telefónne číslo je príliš krátke. Skontrolujte ho, prosím.';
+    if (!formular.querySelector<HTMLInputElement>('[name="suhlas"]')?.checked) chyby.suhlas = 'Bez súhlasu vám nemôžeme odpovedať.';
+    return chyby;
+  }
+
+  /** Polia, ktoré patria k chybe (na označenie a na fokus). */
+  const poliaChyby = (formular: HTMLFormElement, kluc: string) =>
+    [...formular.querySelectorAll<HTMLInputElement>(kluc === 'kontakt' ? '[name="telefon"], [name="email"]' : `[name="${kluc}"]`)];
+
+  function ukazChyby(formular: HTMLFormElement, chyby: Record<string, string>) {
+    for (const prvok of formular.querySelectorAll<HTMLElement>('[data-chyba]')) {
+      const kluc = prvok.dataset.chyba!;
+      const chyba = chyby[kluc] ?? '';
+      prvok.textContent = chyba;
+      prvok.hidden = chyba === '';
+      for (const policko of poliaChyby(formular, kluc)) {
+        if (chyba) policko.setAttribute('aria-invalid', 'true');
+        else policko.removeAttribute('aria-invalid');
+      }
+    }
+  }
+
+  function sprava(formular: HTMLFormElement, druh: 'ok' | 'chyba' | '', obsah: string) {
+    const prvok = formular.querySelector<HTMLElement>('[data-dopyt-sprava]');
+    if (!prvok) return;
+    prvok.hidden = obsah === '';
+    prvok.dataset.druh = druh;
+    prvok.textContent = obsah;
+    if (obsah) prvok.focus({ preventScroll: false });
+  }
+
+  /** Po úspechu sa polia schovajú a ostane len potvrdenie; „Poslať ďalší dopyt“ ich vráti. */
+  function prepniPolia(formular: HTMLFormElement, ukazat: boolean) {
+    const polia = formular.querySelector<HTMLElement>('[data-dopyt-polia]');
+    const znova = formular.querySelector<HTMLElement>('[data-dopyt-znova]');
+    if (polia) polia.hidden = !ukazat;
+    if (znova) znova.hidden = ukazat;
+  }
+
+  document.addEventListener('submit', async (udalost) => {
+    const formular = (udalost.target as Element).closest<HTMLFormElement>('[data-dopyt]');
+    if (!formular) return;
+    udalost.preventDefault();
+
+    const chyby = skontroluj(formular);
+    ukazChyby(formular, chyby);
+    const prvaChyba = Object.keys(chyby)[0];
+    if (prvaChyba) {
+      sprava(formular, '', '');
+      poliaChyby(formular, prvaChyba)[0]?.focus();
+      return;
+    }
+
+    const dopyt: Dopyt = {
+      model: text(formular, 'model'),
+      dekor: text(formular, 'dekor'),
+      pocet: text(formular, 'pocet'),
+      mesto: text(formular, 'mesto'),
+      montaz: formular.querySelector<HTMLInputElement>('[name="montaz"]:checked')?.value ?? '',
+      meno: text(formular, 'meno'),
+      telefon: text(formular, 'telefon'),
+      email: text(formular, 'email'),
+      poznamka: text(formular, 'poznamka'),
+      stranka: window.location.href,
+    };
+
+    // Robot: vyplnená pasca alebo odoslanie hneď po načítaní. Tvárime sa, že je odoslané, a nič neposielame.
+    const robot = text(formular, 'web') !== '' || Date.now() - nacitane < NAJKRATSI_CAS_MS;
+
+    const tlacidlo = formular.querySelector<HTMLButtonElement>('[data-dopyt-odoslat]');
+    const povodnyText = tlacidlo?.textContent ?? '';
+    if (tlacidlo) {
+      tlacidlo.disabled = true;
+      tlacidlo.textContent = 'Odosielam…';
+    }
+    const vysledok = robot ? 'odoslane' : await odosliDopyt(dopyt, formular.dataset.kluc ?? '');
+    if (tlacidlo) {
+      tlacidlo.disabled = false;
+      tlacidlo.textContent = povodnyText;
+    }
+
+    if (vysledok === 'chyba') {
+      // Polia ostávajú vyplnené – človek to môže skúsiť znova.
+      sprava(formular, 'chyba', `Dopyt sa nepodarilo odoslať. Skúste to znova alebo zavolajte ${formular.dataset.telefon}.`);
+      return;
+    }
+    prepniPolia(formular, false);
+    if (vysledok === 'skuska') {
+      sprava(
+        formular,
+        'ok',
+        `Skúšobný režim: dopyt sa neodoslal, formulár ešte nie je napojený na e-mail. Predmet správy by bol „${predmetDopytu(dopyt)}“. Zavolajte, prosím, ${formular.dataset.telefon}.`,
+      );
+    } else {
+      sprava(formular, 'ok', 'Dopyt je odoslaný. Ozveme sa vám najneskôr nasledujúci pracovný deň.');
+      formular.reset();
+    }
+    formular.dispatchEvent(new CustomEvent('dopyt-vybaveny', { bubbles: true, detail: { vysledok } }));
+  });
+
+  document.addEventListener('click', (udalost) => {
+    const tlacidlo = (udalost.target as Element).closest('[data-dopyt-novy]');
+    const formular = tlacidlo?.closest<HTMLFormElement>('[data-dopyt]');
+    if (!formular) return;
+    sprava(formular, '', '');
+    prepniPolia(formular, true);
+    formular.querySelector<HTMLInputElement>('[name="model"]')?.focus();
+  });
+
+  // Chyba pri poli zmizne, len čo ho človek opraví.
+  document.addEventListener('input', (udalost) => {
+    const policko = udalost.target as HTMLInputElement;
+    const formular = policko.closest?.<HTMLFormElement>('[data-dopyt]');
+    if (!formular || !formular.querySelector('[aria-invalid="true"]')) return;
+    const chyby = skontroluj(formular);
+    const viditelne = Object.fromEntries(
+      [...formular.querySelectorAll<HTMLElement>('[data-chyba]:not([hidden])')].map((p) => [p.dataset.chyba!, chyby[p.dataset.chyba!] ?? '']),
+    );
+    ukazChyby(formular, Object.fromEntries(Object.entries(viditelne).filter(([, chyba]) => chyba)));
+  });
+</script>

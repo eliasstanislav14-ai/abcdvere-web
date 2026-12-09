@@ -1,11 +1,9 @@
 /**
  * ČO PREDÁVAME (ZADANIE.md, kapitola 5.3). Texty sú prevzaté zo zadania.
- * `kotva` = miesto, na ktoré vedie odkaz z menu (kým nie je podstránka).
  */
 export interface PolozkaSortimentu {
   nazov: string;
   popis: string;
-  kotva?: string;
   /** Pri položke je tlačidlo „Poslať dopyt“ s predvyplneným názvom. */
   dopyt?: string;
 }
@@ -22,7 +20,6 @@ export const hlavnySortiment: PolozkaSortimentu[] = [
   {
     nazov: 'Dvere na objednávku',
     popis: 'Od výrobcov Erkado, Invado, Porta, DRE a Defendoor – stovky modelov a dekorov, falcové aj bezfalcové.',
-    kotva: 'katalogy',
   },
   {
     nazov: 'Dvere na mieru a atypické krídla',

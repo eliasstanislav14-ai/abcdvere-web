@@ -1,0 +1,127 @@
+---
+/**
+ * OKNO S DOPYTOM – otvorí sa tlačidlom „Mám záujem“ pri modeli (ZADANIE.md, 6.2).
+ *
+ * Tlačidlo má značku `data-zaujem`. Model sa berie z `data-model` na tlačidle
+ * alebo na karte okolo neho, dekor z `data-dekor`. Formulár sa otvorí
+ * s predvyplneným modelom a dekorom a človek nepríde o miesto v zozname.
+ * Bez skriptu tlačidlo ostáva obyčajným odkazom (vedie na formulár alebo kontakt).
+ */
+import Dopyt from './Dopyt.astro';
+---
+
+<dialog class="dopyt-okno" aria-labelledby="dopyt-okno-nadpis" data-dopyt-okno>
+  <div class="dopyt-okno__hlava">
+    <h2 id="dopyt-okno-nadpis">Poslať dopyt</h2>
+    <button type="button" class="dopyt-okno__zavriet" aria-label="Zavrieť" data-dopyt-zavriet>×</button>
+  </div>
+  <div class="dopyt-okno__telo">
+    <p class="dopyt-okno__uvod">Napíšte nám, o čo máte záujem. Pripravíme vám nezáväznú orientačnú kalkuláciu.</p>
+    <Dopyt id="okno" />
+  </div>
+</dialog>
+
+<style>
+  .dopyt-okno {
+    width: min(46rem, 100%);
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+    background: var(--letakova-siva);
+    color: inherit;
+  }
+
+  .dopyt-okno[open] {
+    display: grid;
+    grid-template-rows: auto 1fr;
+  }
+
+  .dopyt-okno::backdrop {
+    background: rgb(0 0 0 / 0.6);
+  }
+
+  .dopyt-okno__hlava {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--r-2) var(--okraj);
+    border-bottom: 3px solid var(--cierna);
+    background: var(--papier);
+  }
+
+  .dopyt-okno__hlava h2 {
+    font-size: 1.75rem;
+  }
+
+  .dopyt-okno__zavriet {
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-right: -0.5rem;
+    border: 0;
+    background: none;
+    font-size: 2.25rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .dopyt-okno__telo {
+    display: grid;
+    align-content: start;
+    gap: var(--r-4);
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: var(--r-4) var(--okraj) var(--r-6);
+  }
+
+  @media (min-width: 48rem) {
+    .dopyt-okno {
+      height: auto;
+      max-height: calc(100vh - 2 * var(--r-5));
+      margin: var(--r-5) auto;
+    }
+
+    .dopyt-okno__hlava,
+    .dopyt-okno__telo {
+      padding-inline: var(--r-6);
+    }
+  }
+</style>
+
+<script>
+  const okno = document.querySelector<HTMLDialogElement>('[data-dopyt-okno]');
+  const formular = okno?.querySelector<HTMLFormElement>('[data-dopyt]');
+
+  if (okno && formular) {
+    const policko = (nazov: string) => formular.elements.namedItem(nazov) as HTMLInputElement | null;
+    let otvoriloHo: HTMLElement | null = null;
+
+    document.addEventListener('click', (udalost) => {
+      const ciel = udalost.target as Element;
+
+      const tlacidlo = ciel.closest<HTMLElement>('[data-zaujem]');
+      if (tlacidlo) {
+        udalost.preventDefault();
+        otvoriloHo = tlacidlo;
+        const model = tlacidlo.dataset.model ?? tlacidlo.closest<HTMLElement>('[data-model]')?.dataset.model ?? '';
+        // Po odoslanom dopyte sa formulár ukáže znova čistý.
+        formular.querySelector<HTMLButtonElement>('[data-dopyt-znova]:not([hidden]) [data-dopyt-novy]')?.click();
+        const poleModel = policko('model');
+        const poleDekor = policko('dekor');
+        if (poleModel) poleModel.value = model;
+        if (poleDekor) poleDekor.value = tlacidlo.dataset.dekor ?? '';
+        okno.showModal();
+        // Fokus na prvé pole, ktoré treba vyplniť.
+        (model ? policko('pocet') : poleModel)?.focus();
+        return;
+      }
+
+      // Zavretie krížikom alebo klikom na tmavú plochu mimo okna.
+      if (ciel.closest('[data-dopyt-zavriet]') || ciel === okno) okno.close();
+    });
+
+    okno.addEventListener('close', () => otvoriloHo?.focus({ preventScroll: true }));
+  }
+</script>

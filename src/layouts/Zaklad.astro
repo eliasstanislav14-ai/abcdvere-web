@@ -9,6 +9,7 @@ import pismoZakladne from '@fontsource-variable/archivo/files/archivo-latin-wdth
 import pismoDiakritika from '@fontsource-variable/archivo/files/archivo-latin-ext-wdth-normal.woff2?url';
 import Hlavicka from '../components/Hlavicka.astro';
 import Paticka from '../components/Paticka.astro';
+import DopytOkno from '../components/DopytOkno.astro';
 import { firma } from '../data/firma';
 import { nasadenie } from '../../nasadenie.config.mjs';
 import { cesta } from '../lib/cesta';
@@ -42,6 +43,7 @@ const { titulok, popis } = Astro.props;
       <slot />
     </main>
     <Paticka />
+    <DopytOkno />
   </body>
 </html>
 
