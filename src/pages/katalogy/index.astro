@@ -192,8 +192,13 @@ const [najpredavanejsie, ...ostatne] = skupinyKatalogov;
     gap: var(--r-6) var(--r-4);
   }
 
+  /*
+   * Malé katalógy: na telefóne pod sebou (dva stĺpce by zlomili tlačidlo „Stiahnuť katalóg
+   * (PDF, 12 MB)“), od tabletu toľko stĺpcov, koľko sa ich zmestí s nezlomeným tlačidlom.
+   */
   .skupina__male {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--r-6);
   }
 
   .skupina__velke > li,
@@ -202,14 +207,21 @@ const [najpredavanejsie, ...ostatne] = skupinyKatalogov;
     min-width: 0;
   }
 
+  /* Veľká karta sa rozloží podľa svojej šírky (obálka vedľa textu, keď je dosť miesta). */
+  .skupina__velke > li {
+    container: katalog / inline-size;
+  }
+
   @media (min-width: 40rem) {
     .letaky__zoznam {
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: var(--r-4);
     }
+  }
 
+  @media (min-width: 48rem) {
     .skupina__male {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 19.75rem), 1fr));
       gap: var(--r-7) var(--r-5);
     }
   }
@@ -218,10 +230,6 @@ const [najpredavanejsie, ...ostatne] = skupinyKatalogov;
     .skupina__velke {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: var(--r-7);
-    }
-
-    .skupina__male {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
 </style>

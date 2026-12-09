@@ -2,6 +2,13 @@
 /**
  * KARTA KATALÓGU (ZADANIE.md, kapitola 6.3): obálka, názov, rok, počet strán
  * a tlačidlo na stiahnutie s veľkosťou súboru.
+ *
+ * Rozloženie nesmie závisieť od veľkosti obrázka obálky – Safari (iPhone) inak
+ * roztiahne stĺpec podľa obrázka a texty aj tlačidlá susedných kariet sa prekryjú.
+ * Preto má karta pevné stĺpce a obálka je vložená do rámčeka s pevným pomerom strán.
+ *
+ * Malá karta na telefóne: obálka vľavo, text vpravo, tlačidlo pod nimi na celú šírku
+ * (tlačidlo „Stiahnuť katalóg (PDF, 12 MB)“ sa tak nikdy nezalomí).
  */
 import { Image } from 'astro:assets';
 import type { Katalog } from '../lib/katalogy';
@@ -17,13 +24,13 @@ const { katalog, velka = false } = Astro.props;
 const udaje = [katalog.rok, katalog.strany].filter(Boolean).join(' · ');
 ---
 
-<article class:list={['katalog', { 'katalog--velky': velka }]}>
+<article class:list={['katalog', velka ? 'katalog--velky' : 'katalog--maly']}>
   <a class="katalog__obalka" href={katalog.odkaz} download tabindex="-1" aria-hidden="true">
     <Image
       src={katalog.obalka}
       alt=""
       widths={[240, 360, 480, 720, 900]}
-      sizes={velka ? '(min-width: 64rem) 22rem, (min-width: 40rem) 40vw, 92vw' : '(min-width: 64rem) 17rem, (min-width: 40rem) 30vw, 46vw'}
+      sizes={velka ? '(min-width: 64rem) 22rem, (min-width: 40rem) 40vw, 92vw' : '(min-width: 48rem) 17rem, 7.5rem'}
       quality={80}
     />
   </a>
@@ -31,38 +38,49 @@ const udaje = [katalog.rok, katalog.strany].filter(Boolean).join(' · ');
     <p class="popisok katalog__udaje">{udaje}</p>
     <h3>{katalog.nazov}</h3>
     {katalog.popis && <p class="katalog__popis">{viazat(katalog.popis)}</p>}
-    <a class:list={['tlacidlo', velka ? 'tlacidlo--zlte' : 'tlacidlo--cierne', 'katalog__stiahnut']} href={katalog.odkaz} download>
-      Stiahnuť katalóg <span class="katalog__velkost">(PDF, {katalog.velkost})</span>
-      <span class="len-pre-citacky"> – {katalog.nazov} {katalog.rok}</span>
-    </a>
   </div>
+  <a class:list={['tlacidlo', velka ? 'tlacidlo--zlte' : 'tlacidlo--cierne', 'katalog__stiahnut']} href={katalog.odkaz} download>
+    Stiahnuť katalóg <span class="katalog__velkost">(PDF, {katalog.velkost})</span>
+    <span class="len-pre-citacky"> – {katalog.nazov} {katalog.rok}</span>
+  </a>
 </article>
 
 <style>
+  /* Základ (aj veľká karta na telefóne): obálka, pod ňou text, pod ním tlačidlo. */
   .katalog {
     display: grid;
-    grid-template-rows: auto 1fr;
-    gap: var(--r-4);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      'obalka'
+      'text'
+      'tlacidlo';
+    row-gap: var(--r-4);
+    align-items: start;
     min-width: 0;
   }
 
-  /* Obálka leží na sivej ploche ako vytlačený katalóg na stole – ostré rohy, tieň. */
+  /*
+   * Obálka leží na sivej ploche ako vytlačený katalóg na stole – ostré rohy, tieň.
+   * Plocha má pevný pomer strán a obrázok je v nej vložený pevne (nie podľa svojej
+   * veľkosti), takže nikdy nepretečie cez text pod sebou. Tieň kopíruje obálku.
+   */
   .katalog__obalka {
-    display: grid;
-    place-items: center;
+    grid-area: obalka;
+    position: relative;
+    display: block;
     aspect-ratio: 1 / 1.18;
-    padding: clamp(0.75rem, 6%, 1.5rem);
     background: var(--letakova-siva);
   }
 
   .katalog__obalka img {
-    width: auto;
-    max-width: 100%;
-    height: auto;
-    max-height: 100%;
-    box-shadow:
-      0 1px 0 rgb(0 0 0 / 0.25),
-      0.5rem 0.75rem 1.25rem rgb(0 0 0 / 0.22);
+    position: absolute;
+    inset: 0;
+    width: 86%;
+    height: 86%;
+    margin: auto;
+    object-fit: contain;
+    filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.25)) drop-shadow(0.5rem 0.75rem 0.75rem rgb(0 0 0 / 0.2));
     transition: transform 240ms var(--plynulo);
   }
 
@@ -71,6 +89,7 @@ const udaje = [katalog.rok, katalog.strany].filter(Boolean).join(' · ');
   }
 
   .katalog__text {
+    grid-area: text;
     display: grid;
     align-content: start;
     justify-items: start;
@@ -83,16 +102,20 @@ const udaje = [katalog.rok, katalog.strany].filter(Boolean).join(' · ');
   }
 
   .katalog h3 {
+    max-width: 100%;
     font-size: 1.5rem;
     line-height: 1.05;
+    overflow-wrap: break-word;
   }
 
   .katalog__popis {
+    max-width: 100%;
     color: #33373b;
   }
 
   .katalog__stiahnut {
-    margin-top: var(--r-2);
+    grid-area: tlacidlo;
+    justify-self: start;
     max-width: 100%;
     white-space: normal;
     text-align: center;
@@ -102,17 +125,47 @@ const udaje = [katalog.rok, katalog.strany].filter(Boolean).join(' · ');
     white-space: nowrap;
   }
 
-  /* --- veľká karta: na širšej obrazovke obálka vľavo, text vpravo ------------- */
+  /* --- malá karta na telefóne: obálka vľavo, text vpravo, tlačidlo pod nimi ---- */
+  @media (max-width: 47.99rem) {
+    .katalog--maly {
+      grid-template-columns: 7.5rem minmax(0, 1fr);
+      grid-template-rows: auto auto;
+      grid-template-areas:
+        'obalka text'
+        'tlacidlo tlacidlo';
+      column-gap: var(--r-4);
+      row-gap: var(--r-3);
+    }
+
+    .katalog--maly h3 {
+      font-size: 1.3125rem;
+    }
+  }
+
+  /* --- veľká karta: keď je dosť miesta, obálka vľavo a text s tlačidlom vpravo -- */
   .katalog--velky h3 {
     font-size: clamp(1.75rem, 3vw, 2.5rem);
   }
 
-  @media (min-width: 40rem) {
+  /* Pod sebou nesmie byť veľká obálka obrovská (úzke okno tabletu). */
+  .katalog--velky .katalog__obalka {
+    width: min(100%, 30rem);
+  }
+
+  @container katalog (min-width: 39rem) {
     .katalog--velky {
       grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
-      grid-template-rows: none;
-      align-items: center;
-      gap: var(--r-5);
+      grid-template-rows: 1fr auto auto 1fr;
+      grid-template-areas:
+        'obalka .'
+        'obalka text'
+        'obalka tlacidlo'
+        'obalka .';
+      column-gap: var(--r-5);
+    }
+
+    .katalog--velky .katalog__obalka {
+      width: 100%;
     }
 
     .katalog--velky .katalog__popis {
