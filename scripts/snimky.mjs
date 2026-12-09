@@ -39,6 +39,8 @@ const OBRAZOVKY = [
   { nazov: '360x640', width: 360, height: 640, deviceScaleFactor: 2, isMobile: true },
   { nazov: '768x1024', width: 768, height: 1024, deviceScaleFactor: 1, isMobile: true },
   { nazov: '1366x768', width: 1366, height: 768, deviceScaleFactor: 1, isMobile: false },
+  { nazov: '1024x768', width: 1024, height: 768, deviceScaleFactor: 1, isMobile: false },
+  { nazov: '1920x1080', width: 1920, height: 1080, deviceScaleFactor: 1, isMobile: false },
 ];
 
 const cakaj = (ms) => new Promise((hotovo) => setTimeout(hotovo, ms));
@@ -96,7 +98,12 @@ function meraj(stranka) {
       const o = prvok.getBoundingClientRect();
       const napis = prvok.querySelector('.dvere__stitok').getBoundingClientRect();
       const klucka = prvok.querySelector('.dvere__klucka').getBoundingClientRect();
+      const kridlo = prvok.querySelector('.dvere__kridlo');
       return {
+        // Pomer strán samotného krídla (šírka k výške); skutočné dvere majú asi 0,40.
+        pomerKridla: Math.round((kridlo.offsetWidth / kridlo.offsetHeight) * 100) / 100,
+        dlzkaNapisu: Math.round(napis.height),
+        vyskaKridla: kridlo.offsetHeight,
         text: prvok.textContent.trim(),
         x: Math.round(o.left),
         y: Math.round(o.top),
@@ -140,8 +147,9 @@ for (const obrazovka of OBRAZOVKY) {
     `  úvod končí vo výške ${m.koniecUvodu} z ${m.okno.vyska} px · nadpis ${m.nadpis.pismo} px, ${m.nadpis.riadky} riadky · stav: „${m.stav}“`,
   );
   console.log(
-    `  dvere ${m.dvere.map((d) => `${d.sirka}×${d.vyska}`).join(', ')} · písmo na dverách ${m.dvere.map((d) => d.pismo).join('/')} px`,
+    `  dvere ${m.dvere[0].sirka}×${m.dvere[0].vyska} · krídlo šírka k výške ${m.dvere[0].pomerKridla} · písmo na dverách ${m.dvere.map((d) => Math.round(d.pismo * 10) / 10).join('/')} px · nápisy ${m.dvere.map((d) => d.dlzkaNapisu).join('/')} px v krídle ${m.dvere[0].vyskaKridla} px`,
   );
+  if (new Set(m.dvere.map((d) => `${d.sirka}×${d.vyska}`)).size !== 1) zaznam(`${obrazovka.nazov}: dvere nie sú rovnako veľké`);
   if (m.sirkaStranky > m.okno.sirka) zaznam(`${obrazovka.nazov}: stránka pretŕča do strany (${m.sirkaStranky} px)`);
   if (m.koniecUvodu > m.okno.vyska) zaznam(`${obrazovka.nazov}: úvod sa nezmestí na obrazovku`);
   if (!m.pismoNacitane) zaznam(`${obrazovka.nazov}: písmo Archivo sa nenačítalo`);

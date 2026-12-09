@@ -8,14 +8,21 @@
  */
 const PEVNA_MEDZERA = ' ';
 
-export function viazat(text: string): string {
-  return (
-    text
-      // a, i, k, o, s, u, v, z + so, vo, zo, ku
-      .replace(/(?<=^|[\s(„])([aikosuvzAIKOSUVZ]|[SsVvZz]o|[Kk]u) /g, `$1${PEVNA_MEDZERA}`)
-      // predložka pred číslom: „do 7“
-      .replace(/(?<=^|[\s(„])(do|od|na|za|po|pri|pre|nad|pod) (?=\d)/gi, `$1${PEVNA_MEDZERA}`)
-      // číslo pred slovom: „7 pracovných“
-      .replace(/(\d) (?=\p{L})/gu, `$1${PEVNA_MEDZERA}`)
-  );
+export interface MoznostiViazania {
+  /**
+   * Má číslo ostať pri slove za ním („7 pracovných“)? Vo veľkom nadpise
+   * v úzkom stĺpci to vypíname, aby sa dal zalomiť „Skladom do 7 / pracovných dní.“
+   */
+  cisloSoSlovom?: boolean;
+}
+
+export function viazat(text: string, { cisloSoSlovom = true }: MoznostiViazania = {}): string {
+  const vysledok = text
+    // a, i, k, o, s, u, v, z + so, vo, zo, ku
+    .replace(/(?<=^|[\s(„])([aikosuvzAIKOSUVZ]|[SsVvZz]o|[Kk]u) /g, `$1${PEVNA_MEDZERA}`)
+    // predložka pred číslom: „do 7“
+    .replace(/(?<=^|[\s(„])(do|od|na|za|po|pri|pre|nad|pod) (?=\d)/gi, `$1${PEVNA_MEDZERA}`);
+  if (!cisloSoSlovom) return vysledok;
+  // číslo pred slovom: „7 pracovných“
+  return vysledok.replace(/(\d) (?=\p{L})/gu, `$1${PEVNA_MEDZERA}`);
 }

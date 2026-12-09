@@ -5,7 +5,7 @@
  */
 import type { ImageMetadata } from 'astro';
 import Dvere from './Dvere.astro';
-import { uvod, type Dekor } from '../data/uvod';
+import { riadokOShowroome, uvod, type Dekor } from '../data/uvod';
 import { cesta } from '../lib/cesta';
 import { viazat } from '../lib/typografia';
 import dubWotan from '../assets/dekory/dub-wotan.webp';
@@ -25,10 +25,12 @@ const obrazky: Record<Dekor, ImageMetadata | undefined> = {
     <div class="uvod__text">
       <h1 id="uvod-nadpis">
         <span class="uvod__veta">{viazat(uvod.nadpis.prvaVeta)}</span>{' '}
-        <span class="uvod__veta"><span class="zvyraznovac">{viazat(uvod.nadpis.zvyraznene)}</span></span>
+        <span class="uvod__veta"
+          ><span class="zvyraznovac">{viazat(uvod.nadpis.zvyraznene, { cisloSoSlovom: false })}</span></span
+        >
       </h1>
       <p class="uvod__podnadpis">{viazat(uvod.podnadpis)}</p>
-      <p class="uvod__riadok">{viazat(uvod.riadok)}</p>
+      <p class="uvod__riadok">{viazat(riadokOShowroome())}</p>
     </div>
 
     <ul class="uvod__dvere" aria-label="Kam ďalej">
@@ -102,11 +104,14 @@ const obrazky: Record<Dekor, ImageMetadata | undefined> = {
 
   .uvod__dvere {
     --medzera: clamp(0.5rem, 2.2cqw, 1.125rem);
-    /* Pomer výšky a šírky jedných dverí; na nízkej obrazovke sa dvere skrátia. */
-    --pomer: 4.3;
+    /* Koľkokrát sú dvere (aj so zárubňou) vyššie než širšie.
+       2,28 = krídlo má šírku k výške 0,40, ako skutočné dvere.
+       Na telefóne sa štyri dvere v rade zmestia len užšie: 3,23 = krídlo 0,28. */
+    --pomer: 3.23;
 
     flex: 0 1 calc((100cqw - 3 * var(--medzera)) / 4 * var(--pomer));
-    min-height: 15rem;
+    /* Nižšie dvere už nejdú – zvislý nápis by sa do nich nezmestil. */
+    min-height: 15.5rem;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-template-rows: minmax(0, 1fr);
@@ -125,6 +130,13 @@ const obrazky: Record<Dekor, ImageMetadata | undefined> = {
     }
   }
 
+  /* Širší telefón naležato a tablet: dvere už majú miesto na skutočný pomer. */
+  @media (min-width: 30rem) {
+    .uvod__dvere {
+      --pomer: 2.28;
+    }
+  }
+
   @media (min-width: 48rem) {
     .uvod__vnutro {
       padding-block: var(--r-5) var(--r-6);
@@ -134,53 +146,62 @@ const obrazky: Record<Dekor, ImageMetadata | undefined> = {
     .uvod__text {
       gap: var(--r-3);
     }
-
-    .uvod__dvere {
-      --pomer: 3.3;
-    }
   }
 
   /* Počítač: text vľavo, dvere vpravo – ako náčrt v zadaní. */
   @media (min-width: 64rem) {
     .uvod__vnutro {
+      /* Šírka stĺpca s textom a medzera medzi textom a dverami. Text má len
+         toľko miesta, koľko naozaj potrebuje – zvyšok patrí dverám. */
+      --text-s: clamp(18.5rem, 28cqw, 23rem);
+      --stlpce-medzera: clamp(2rem, 3.6cqw, 3rem);
+
       flex-direction: row;
       align-items: center;
       justify-content: space-between;
-      gap: var(--r-7);
+      gap: var(--stlpce-medzera);
       /* Na bežnom notebooku vyplní úvod celú obrazovku, na veľkom monitore
          ostane pod ním vidieť začiatok ďalšej časti. */
-      min-height: min(calc(100svh - var(--hlavicka-vyska)), 56rem);
+      min-height: min(calc(100svh - var(--hlavicka-vyska)), 52rem);
       max-height: none;
       padding-block: var(--r-6);
     }
 
     .uvod__text {
+      container-type: inline-size;
       flex: 1 1 0;
       min-width: 0;
       gap: var(--r-4);
     }
 
-    /* Každá veta nadpisu na vlastnom riadku, druhá celá pod zvýrazňovačom. */
+    /* Nadpis sa veľkosťou riadi šírkou stĺpca, aby sa najdlhší riadok
+       („dvere v Prešove.“) vždy zmestil. */
+    h1 {
+      font-size: min(var(--nadpis-1), 16.2cqi);
+    }
+
+    /* Každá veta nadpisu začína na vlastnom riadku. */
     .uvod__veta {
       display: block;
     }
 
     .uvod__dvere {
       --medzera: 1.125rem;
-      /* Šírka jedných dverí: podľa výšky obrazovky, podľa miesta vedľa textu
-         a najviac 13 rem. */
+      --pomer: 2.28;
+      /* Šírka jedných dverí: podľa miesta vedľa textu, podľa výšky obrazovky
+         a najviac 15 rem. */
       --dvere-s: max(
-        6.5rem,
+        7.5rem,
         min(
-          calc((100svh - var(--hlavicka-vyska) - 2 * var(--r-6)) / 3.3),
-          calc(100cqw * 0.58 / 4 - var(--medzera)),
-          13rem
+          calc((100cqw - var(--text-s) - var(--stlpce-medzera) - 3 * var(--medzera)) / 4),
+          calc((100svh - var(--hlavicka-vyska) - 2 * var(--r-6)) / var(--pomer)),
+          15rem
         )
       );
 
       flex: none;
       width: calc(4 * var(--dvere-s) + 3 * var(--medzera));
-      height: calc(var(--dvere-s) * 3.3);
+      height: calc(var(--dvere-s) * var(--pomer));
       min-height: 0;
       grid-template-columns: repeat(4, var(--dvere-s));
     }

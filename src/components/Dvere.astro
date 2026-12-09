@@ -22,7 +22,7 @@ interface Props {
 
 const { text, ciel, dekor, obrazok, poradie } = Astro.props;
 const sirky = obrazok ? [160, obrazok.width] : [];
-const velkosti = '(min-width: 64rem) 12rem, 23vw';
+const velkosti = '(min-width: 64rem) 14rem, 23vw';
 ---
 
 <a class:list={['dvere', `dvere--${dekor}`]} href={ciel} style={`--poradie: ${poradie}`} data-dvere>
@@ -67,7 +67,8 @@ const velkosti = '(min-width: 64rem) 12rem, 23vw';
     position: absolute;
     inset: 0;
     display: block;
-    container-type: inline-size;
+    /* Rozmery vo vnútri dverí sa počítajú z ich šírky (cqw) aj výšky (cqh). */
+    container-type: size;
     color: var(--cierna);
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
@@ -105,7 +106,9 @@ const velkosti = '(min-width: 64rem) 12rem, 23vw';
   /* --- Krídlo ------------------------------------------------------------- */
   .dvere__kridlo {
     position: absolute;
-    inset: 0;
+    /* O 1 px presahuje cez pravú hranu zárubne, aby pri zatvorených dverách
+       nepresvitala tenká čiarka svetla. */
+    inset: 0 -1px 0 0;
     overflow: hidden;
     background: var(--zlta);
     box-shadow: 0 0 0 1px rgb(0 0 0 / 0.32);
@@ -150,7 +153,8 @@ const velkosti = '(min-width: 64rem) 12rem, 23vw';
     translate: -50% -50%;
     writing-mode: vertical-rl;
     white-space: nowrap;
-    font-size: clamp(1rem, 16cqw, 1.875rem);
+    /* Podľa šírky aj výšky dverí, aby sa najdlhší nápis vždy zmestil. */
+    font-size: clamp(1rem, min(16cqw, 6.3cqh), 1.875rem);
     font-stretch: 70%;
     font-weight: 800;
     line-height: 1;
@@ -167,7 +171,7 @@ const velkosti = '(min-width: 64rem) 12rem, 23vw';
   }
 
   .dvere--zlty-lak .dvere__napis {
-    font-size: clamp(1.0625rem, 18.5cqw, 2.125rem);
+    font-size: clamp(1.0625rem, min(18.5cqw, 6.9cqh), 2.125rem);
     font-weight: 850;
   }
 
@@ -181,7 +185,9 @@ const velkosti = '(min-width: 64rem) 12rem, 23vw';
     position: absolute;
     right: 4.5cqw;
     top: 49%;
-    width: 29cqw;
+    /* Na širokých dverách má kľučka skutočnú veľkosť (asi pätina krídla),
+       na úzkych mobilných ostáva väčšia, aby ju bolo vidno. */
+    width: max(1.375rem, 20cqw);
     height: auto;
     fill: #161616;
     filter: drop-shadow(0 0.7cqw 0.5cqw rgb(0 0 0 / 0.35));
