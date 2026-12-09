@@ -1,7 +1,7 @@
 /**
- * ODOSLANIE DOPYTU (ZADANIE.md, kapitola 6.2)
+ * ODOSLANIE DOPYTU (ZADANIE.md, kapitola 6.2) A ŽIADOSTI „ZAVOLAJTE MI SPÄŤ“ (6.1)
  *
- * Jediné miesto, cez ktoré formulár odosiela dopyt. Teraz ide cez službu
+ * Jediné miesto, cez ktoré formuláre webu odosielajú správu majiteľovi. Teraz ide cez službu
  * Web3Forms (pošle e-mail na adresu, na ktorú je zaregistrovaný kľúč); keď sa
  * to bude meniť (napr. na Supabase), stačí prepísať túto funkciu.
  *
@@ -52,7 +52,35 @@ export async function odosliDopyt(dopyt: Dopyt, kluc: string): Promise<VysledokD
   };
   // Odpoveď na e-mail pôjde rovno zákazníkovi, ak e-mail uviedol.
   if (dopyt.email) telo.replyto = dopyt.email;
+  return odosli(telo);
+}
 
+/** Žiadosť o zavolanie späť – náhradný stav rezervácie, kým nie je kalendár (6.1). */
+export interface SpatneVolanie {
+  meno: string;
+  telefon: string;
+  /** Nepovinné „O čo máte záujem?“ */
+  zaujem: string;
+  stranka: string;
+}
+
+/** „Zavolajte mi späť – Ján Novák“ */
+export const predmetVolania = (volanie: Pick<SpatneVolanie, 'meno'>) => `Zavolajte mi späť – ${volanie.meno}`;
+
+export async function odosliSpatneVolanie(volanie: SpatneVolanie, kluc: string): Promise<VysledokDopytu> {
+  if (!kluc) return 'skuska';
+  return odosli({
+    access_key: kluc,
+    subject: predmetVolania(volanie),
+    from_name: 'Web ABC DVERE',
+    Meno: volanie.meno,
+    Telefón: volanie.telefon,
+    'O čo má záujem': volanie.zaujem || '–',
+    'Odoslané zo stránky': volanie.stranka,
+  });
+}
+
+async function odosli(telo: Record<string, string>): Promise<VysledokDopytu> {
   const prerusenie = new AbortController();
   const casovac = window.setTimeout(() => prerusenie.abort(), CAKAT_NAJVIAC_MS);
   try {

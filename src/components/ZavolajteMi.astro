@@ -1,0 +1,196 @@
+---
+/**
+ * „ZAVOLAJTE MI SPÄŤ“ – náhradný stav rezervácie (ZADANIE.md, kapitola 6.1).
+ *
+ * Ukáže sa, kým v src/data/firma.ts nie je odkaz na rezervačný kalendár.
+ * Odosiela sa tou istou cestou ako dopyt (src/lib/dopyt.ts); bez kľúča
+ * formulára beží skúšobný režim a formulár to jasne povie.
+ * Vzhľad polí je spoločný s dopytovým formulárom (triedy .dopyt, .pole).
+ */
+import { firma } from '../data/firma';
+import { formularKluc } from '../lib/nastavenia';
+
+interface Props {
+  /** Predpona pre id polí – na stránke musí byť jedinečná. */
+  id: string;
+}
+
+const { id } = Astro.props;
+const skuska = formularKluc === '';
+const pole = (nazov: string) => `${id}-${nazov}`;
+---
+
+<form
+  class="dopyt spatne"
+  novalidate
+  aria-labelledby={pole('nadpis')}
+  data-spatne
+  data-kluc={formularKluc}
+  data-telefon={firma.telefon.text}
+>
+  <h3 class="spatne__nadpis" id={pole('nadpis')}>Zavolajte mi späť</h3>
+  <p class="spatne__uvod">Nechajte nám číslo a dohodneme sa na termíne návštevy, ktorý vám vyhovuje.</p>
+  {
+    skuska && (
+      <p class="dopyt__skuska" data-spatne-skuska>
+        Formulár je zatiaľ v skúšobnom režime a nič neodošle. Zavolajte nám, prosím, na{' '}
+        <a href={firma.telefon.odkaz}>{firma.telefon.text}</a>.
+      </p>
+    )
+  }
+
+  <div class="dopyt__polia" data-spatne-polia>
+    <div class="pole pole--siroke">
+      <label for={pole('meno')}>Meno</label>
+      <input id={pole('meno')} name="meno" type="text" required autocomplete="name" aria-describedby={pole('meno-chyba')} />
+      <p class="pole__chyba" id={pole('meno-chyba')} data-chyba="meno" hidden></p>
+    </div>
+
+    <div class="pole pole--siroke">
+      <label for={pole('telefon')}>Telefón</label>
+      <input id={pole('telefon')} name="telefon" type="tel" required autocomplete="tel" aria-describedby={pole('telefon-chyba')} />
+      <p class="pole__chyba" id={pole('telefon-chyba')} data-chyba="telefon" hidden></p>
+    </div>
+
+    <div class="pole pole--siroke">
+      <label for={pole('zaujem')}>O čo máte záujem? <span class="pole__nepovinne">(nepovinné)</span></label>
+      <textarea id={pole('zaujem')} name="zaujem" rows="2"></textarea>
+    </div>
+
+    <!-- Pasca na roboty: človek toto pole nevidí a nevyplní. -->
+    <div class="dopyt__pasca" aria-hidden="true">
+      <label for={pole('web')}>Toto pole nechajte prázdne</label>
+      <input id={pole('web')} name="web" type="text" tabindex="-1" autocomplete="off" />
+    </div>
+
+    <div class="pole pole--siroke">
+      <label class="volba volba--suhlas">
+        <input type="checkbox" name="suhlas" required id={pole('suhlas')} aria-describedby={pole('suhlas-chyba')} />
+        <span>Súhlasím so spracovaním mena a telefónu na účel tohto hovoru.</span>
+      </label>
+      <p class="pole__chyba" id={pole('suhlas-chyba')} data-chyba="suhlas" hidden></p>
+    </div>
+
+    <div class="pole pole--siroke dopyt__odoslat">
+      <button type="submit" class="tlacidlo tlacidlo--zlte" data-spatne-odoslat>Zavolajte mi späť</button>
+    </div>
+  </div>
+
+  <p class="dopyt__sprava" role="status" tabindex="-1" data-spatne-sprava hidden></p>
+</form>
+
+<script>
+  import { odosliSpatneVolanie, predmetVolania } from '../lib/dopyt';
+
+  /** Robot vyplní formulár okamžite – človek to za pár sekúnd nestihne. */
+  const NAJKRATSI_CAS_MS = 3000;
+  const nacitane = Date.now();
+
+  const text = (formular: HTMLFormElement, nazov: string) =>
+    ((formular.elements.namedItem(nazov) as HTMLInputElement | HTMLTextAreaElement | null)?.value ?? '').trim();
+
+  function skontroluj(formular: HTMLFormElement): Record<string, string> {
+    const chyby: Record<string, string> = {};
+    if (!text(formular, 'meno')) chyby.meno = 'Napíšte svoje meno.';
+    const cislice = (text(formular, 'telefon').match(/\d/g) ?? []).length;
+    if (cislice === 0) chyby.telefon = 'Napíšte telefónne číslo, na ktoré vám zavoláme.';
+    else if (cislice < 9) chyby.telefon = 'Telefónne číslo je príliš krátke. Skontrolujte ho, prosím.';
+    if (!formular.querySelector<HTMLInputElement>('[name="suhlas"]')?.checked) chyby.suhlas = 'Bez súhlasu vám nemôžeme zavolať.';
+    return chyby;
+  }
+
+  function ukazChyby(formular: HTMLFormElement, chyby: Record<string, string>) {
+    for (const prvok of formular.querySelectorAll<HTMLElement>('[data-chyba]')) {
+      const kluc = prvok.dataset.chyba!;
+      const chyba = chyby[kluc] ?? '';
+      prvok.textContent = chyba;
+      prvok.hidden = chyba === '';
+      const policko = formular.querySelector(`[name="${kluc}"]`);
+      if (chyba) policko?.setAttribute('aria-invalid', 'true');
+      else policko?.removeAttribute('aria-invalid');
+    }
+  }
+
+  function sprava(formular: HTMLFormElement, druh: 'ok' | 'chyba' | '', obsah: string) {
+    const prvok = formular.querySelector<HTMLElement>('[data-spatne-sprava]');
+    if (!prvok) return;
+    prvok.hidden = obsah === '';
+    prvok.dataset.druh = druh;
+    prvok.textContent = obsah;
+    if (obsah) prvok.focus();
+  }
+
+  for (const formular of document.querySelectorAll<HTMLFormElement>('[data-spatne]')) {
+    formular.addEventListener('submit', async (udalost) => {
+      udalost.preventDefault();
+      const chyby = skontroluj(formular);
+      ukazChyby(formular, chyby);
+      const prvaChyba = Object.keys(chyby)[0];
+      if (prvaChyba) {
+        sprava(formular, '', '');
+        const policko = formular.querySelector<HTMLElement>(`[name="${prvaChyba}"]`);
+        (policko?.closest('.pole') ?? policko)?.scrollIntoView({ block: 'start' });
+        policko?.focus({ preventScroll: true });
+        return;
+      }
+
+      const volanie = {
+        meno: text(formular, 'meno'),
+        telefon: text(formular, 'telefon'),
+        zaujem: text(formular, 'zaujem'),
+        stranka: window.location.href,
+      };
+      const robot = text(formular, 'web') !== '' || Date.now() - nacitane < NAJKRATSI_CAS_MS;
+
+      const tlacidlo = formular.querySelector<HTMLButtonElement>('[data-spatne-odoslat]');
+      const povodnyText = tlacidlo?.textContent ?? '';
+      if (tlacidlo) {
+        tlacidlo.disabled = true;
+        tlacidlo.textContent = 'Odosielam…';
+      }
+      const vysledok = robot ? 'odoslane' : await odosliSpatneVolanie(volanie, formular.dataset.kluc ?? '');
+      if (tlacidlo) {
+        tlacidlo.disabled = false;
+        tlacidlo.textContent = povodnyText;
+      }
+
+      if (vysledok === 'chyba') {
+        sprava(formular, 'chyba', `Žiadosť sa nepodarilo odoslať. Skúste to znova alebo zavolajte ${formular.dataset.telefon}.`);
+        return;
+      }
+      formular.querySelector<HTMLElement>('[data-spatne-polia]')!.hidden = true;
+      if (vysledok === 'skuska') {
+        sprava(
+          formular,
+          'ok',
+          `Skúšobný režim: žiadosť sa neodoslala, formulár ešte nie je napojený na e-mail. Predmet správy by bol „${predmetVolania(volanie)}“. Zavolajte, prosím, ${formular.dataset.telefon}.`,
+        );
+      } else {
+        sprava(formular, 'ok', `Ďakujeme. Zavoláme vám na číslo ${volanie.telefon} najneskôr nasledujúci pracovný deň.`);
+        formular.reset();
+      }
+    });
+
+    // Chyba pri poli zmizne, len čo ho človek opraví.
+    formular.addEventListener('input', () => {
+      if (!formular.querySelector('[aria-invalid="true"]')) return;
+      const chyby = skontroluj(formular);
+      const viditelne = [...formular.querySelectorAll<HTMLElement>('[data-chyba]:not([hidden])')].map((p) => p.dataset.chyba!);
+      ukazChyby(formular, Object.fromEntries(viditelne.filter((k) => chyby[k]).map((k) => [k, chyby[k]!])));
+    });
+  }
+</script>
+
+<style>
+  .spatne {
+    gap: var(--r-4);
+  }
+
+  .spatne__nadpis {
+    font-size: clamp(1.5rem, 2.4vw, 2rem);
+  }
+
+  .spatne__uvod {
+    max-width: 34rem;
+  }
+</style>
