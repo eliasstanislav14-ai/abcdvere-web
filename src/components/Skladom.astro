@@ -2,11 +2,12 @@
 /**
  * NAJPREDÁVANEJŠIE MODELY SKLADOM (ZADANIE.md, kapitola 5.2)
  *
- * Tri najpredávanejšie modely sú väčšie, za nimi ďalších päť. Modely, ceny
- * a dekory sú v src/data/dvere.json.
+ * Tri najpredávanejšie modely sú väčšie, za nimi ďalších päť a odkaz na všetky
+ * (vyhľadávač dverí na /skladom/). Modely, ceny a dekory sú v src/data/dvere.json.
  */
 import ModelKarta from './ModelKarta.astro';
 import { cenyAktualizovane, modely, vetaPodCenami } from '../lib/dvere';
+import { cesta } from '../lib/cesta';
 import { viazat } from '../lib/typografia';
 
 const velke = modely.filter((model) => model.naHlavnej === 'velky');
@@ -30,6 +31,11 @@ const male = modely.filter((model) => model.naHlavnej === 'maly');
     <ul class="skladom__male" tabindex="0" aria-label="Ďalšie dvere skladom – zoznam sa dá posúvať do strán">
       {male.map((model) => <li><ModelKarta model={model} /></li>)}
     </ul>
+
+    <p class="skladom__vsetky">
+      <a class="tlacidlo tlacidlo--cierne" href={cesta('skladom/?dostupnost=skladom')}>Všetky dvere skladom</a>
+      <a class="tlacidlo" href={cesta('skladom/')}>Dvere na objednávku</a>
+    </p>
 
     <p class="skladom__veta">
       {viazat(vetaPodCenami)}
@@ -69,6 +75,13 @@ const male = modely.filter((model) => model.naHlavnej === 'maly');
 
   .skladom__male > li {
     scroll-snap-align: start;
+  }
+
+  .skladom__vsetky {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--r-3);
+    margin-top: var(--r-6);
   }
 
   .skladom__veta {

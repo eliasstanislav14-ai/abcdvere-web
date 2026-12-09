@@ -56,7 +56,7 @@ export const uvod = {
       dovetok: ['dvere', 'do 7 dní'],
       ikona: 'balik',
       dekor: 'dub-wotan',
-      ciel: '#skladom',
+      ciel: 'skladom/?dostupnost=skladom',
     },
     {
       nazov: 'Katalógy na stiahnutie',
@@ -64,7 +64,7 @@ export const uvod = {
       dovetok: ['a letáky na', 'stiahnutie'],
       ikona: 'kniha',
       dekor: 'kasmir',
-      ciel: '#katalogy',
+      ciel: 'katalogy/',
     },
     {
       nazov: 'Produkty a služby',
