@@ -1,0 +1,419 @@
+---
+/**
+ * HLAVIČKA – logo, menu (najviac 5 položiek), živý stav otvorenia, telefón
+ * a tlačidlo Rezervovať (ZADANIE.md, kapitoly 4 a 5.7).
+ *
+ * Na mobile je telefón stále viditeľný ako tlačidlo na zavolanie; pás so
+ * stavom otvorenia pri skrolovaní odíde, lišta s logom a telefónom ostáva.
+ */
+import { Image } from 'astro:assets';
+import logo from '../assets/logo/abc-dvere-cierne.png';
+import { firma } from '../data/firma';
+import { cielRezervacie, hlavneMenu } from '../data/navigacia';
+import { cesta } from '../lib/cesta';
+import { strucneHodiny } from '../lib/otvorene';
+---
+
+<header class="hlavicka" data-hlavicka>
+  <div class="hlavicka__vnutro">
+    <p
+      class="stav"
+      data-stav
+      data-hodiny={JSON.stringify(firma.otvaracieHodiny)}
+      data-sviatky={JSON.stringify(firma.sviatky)}
+      data-pasmo={firma.casovePasmo}
+    >
+      <span class="stav__bodka" aria-hidden="true"></span>
+      <span class="stav__text">
+        <span class="stav__hlavne" data-stav-hlavne>{strucneHodiny(firma.otvaracieHodiny)}</span>{' '}
+        <span class="stav__dodatok" data-stav-dodatok></span>
+      </span>
+    </p>
+
+    <a class="logo" href={cesta()} aria-label={`${firma.znacka} – úvodná stránka`}>
+      <Image src={logo} alt="" widths={[120, 240, 360]} sizes="7rem" loading="eager" />
+    </a>
+
+    <nav class="menu" id="hlavne-menu" aria-label="Hlavné menu">
+      <ul>
+        {
+          hlavneMenu.map((polozka) => (
+            <li>
+              <a href={cesta(polozka.ciel)}>{polozka.text}</a>
+            </li>
+          ))
+        }
+        <li class="menu__rezervovat">
+          <a class="tlacidlo tlacidlo--zlte" href={cesta(cielRezervacie)}>Rezervovať návštevu</a>
+        </li>
+      </ul>
+    </nav>
+
+    <a class="telefon" href={firma.telefon.odkaz} aria-label={`Zavolať ${firma.telefon.text}`}>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path
+          d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"
+        ></path>
+      </svg>
+      <span>{firma.telefon.text}</span>
+    </a>
+
+    <a class="tlacidlo tlacidlo--zlte rezervovat" href={cesta(cielRezervacie)}>Rezervovať</a>
+
+    <button class="prepinac" type="button" aria-expanded="false" aria-controls="hlavne-menu" data-prepinac>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path class="prepinac__ciary" d="M4 7h16M4 12h16M4 17h16"></path>
+        <path class="prepinac__kriz" d="M6 6l12 12M18 6L6 18"></path>
+      </svg>
+      <span class="len-pre-citacky" data-prepinac-text>Otvoriť menu</span>
+    </button>
+  </div>
+</header>
+
+<noscript>
+  <style>
+    .hlavicka .prepinac {
+      display: none;
+    }
+    .hlavicka .menu {
+      display: block;
+      position: static;
+      grid-column: 1 / -1;
+      box-shadow: none;
+    }
+  </style>
+</noscript>
+
+<style>
+  .hlavicka {
+    position: sticky;
+    top: calc(-1 * var(--pas-stavu));
+    z-index: 30;
+    background: var(--papier);
+    /* Čiara pod hlavičkou ako tieň, aby nepridávala výšku. */
+    box-shadow: 0 1px 0 var(--ciara);
+  }
+
+  /* Mobil: hore pás so stavom otvorenia, pod ním lišta s logom a telefónom. */
+  .hlavicka__vnutro {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    grid-template-areas:
+      'stav stav stav stav'
+      'logo . telefon prepinac';
+    align-items: center;
+    column-gap: var(--r-2);
+    max-width: var(--sirka-obsahu);
+    margin-inline: auto;
+    padding-inline: var(--okraj);
+  }
+
+  /* --- Živý stav otvorenia -------------------------------------------------- */
+  .stav {
+    grid-area: stav;
+    display: flex;
+    align-items: center;
+    gap: var(--r-2);
+    height: var(--pas-stavu);
+    margin-inline: calc(-1 * var(--okraj));
+    padding-inline: var(--okraj);
+    background: var(--letakova-siva);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .stav__bodka {
+    flex: none;
+    width: 0.625rem;
+    height: 0.625rem;
+    border: 2px solid var(--kovanie);
+    border-radius: 50%;
+  }
+
+  .stav[data-otvorene='true'] .stav__bodka {
+    border-color: var(--cierna);
+    background: var(--zlta);
+  }
+
+  .stav__dodatok:empty {
+    display: none;
+  }
+
+  /* --- Logo ------------------------------------------------------------------ */
+  .logo {
+    grid-area: logo;
+    display: flex;
+    align-items: center;
+    height: var(--lista);
+  }
+
+  .logo img {
+    width: auto;
+    height: 2.125rem;
+  }
+
+  /* --- Telefón: na mobile tlačidlo na zavolanie ------------------------------ */
+  .telefon {
+    grid-area: telefon;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.5rem;
+    padding: 0 0.95rem;
+    border-radius: var(--pilulka);
+    background: var(--cierna);
+    color: var(--papier);
+    font-weight: 750;
+    font-stretch: 106%;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .telefon svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: var(--zlta);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .rezervovat {
+    display: none;
+    grid-area: rezervovat;
+  }
+
+  /* --- Tlačidlo menu ---------------------------------------------------------- */
+  .prepinac {
+    grid-area: prepinac;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 2px solid var(--cierna);
+    border-radius: 50%;
+    background: var(--papier);
+    cursor: pointer;
+  }
+
+  .prepinac svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+  }
+
+  .prepinac__kriz,
+  .hlavicka[data-menu='otvorene'] .prepinac__ciary {
+    display: none;
+  }
+
+  .hlavicka[data-menu='otvorene'] .prepinac__kriz {
+    display: inline;
+  }
+
+  /* --- Menu: na mobile a tablete rozbaľovacie --------------------------------- */
+  .menu {
+    display: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    padding: var(--r-1) var(--okraj) var(--r-5);
+    background: var(--papier);
+    border-bottom: 1px solid var(--ciara);
+    box-shadow: 0 1.5rem 2rem -1.5rem rgb(0 0 0 / 0.4);
+  }
+
+  .hlavicka[data-menu='otvorene'] .menu {
+    display: block;
+  }
+
+  .menu li:not(.menu__rezervovat) a {
+    display: block;
+    padding: 0.85rem 0;
+    border-bottom: 1px solid var(--ciara);
+    font-size: 1.1875rem;
+    font-weight: 650;
+    text-decoration: none;
+  }
+
+  .menu__rezervovat {
+    margin-top: var(--r-4);
+  }
+
+  .menu__rezervovat .tlacidlo {
+    width: 100%;
+  }
+
+  /* --- Tablet: jeden riadok, menu stále rozbaľovacie --------------------------- */
+  @media (min-width: 48rem) {
+    .hlavicka__vnutro {
+      grid-template-columns: auto 1fr auto auto auto auto;
+      grid-template-areas: 'logo . stav telefon rezervovat prepinac';
+      column-gap: var(--r-5);
+    }
+
+    .logo img {
+      height: 2.625rem;
+    }
+
+    .stav {
+      min-width: 11.5rem;
+      height: auto;
+      margin: 0;
+      padding: 0;
+      background: none;
+      font-size: var(--text-maly);
+      white-space: normal;
+    }
+
+    /* Veta sa zalomí za čiarkou: „Zatvorené,“ / „otvárame v utorok o 9:00“. */
+    .stav__text {
+      display: grid;
+    }
+
+    .stav__dodatok {
+      color: var(--kovanie);
+      font-weight: 500;
+    }
+
+    .telefon {
+      min-height: 0;
+      padding: 0;
+      background: none;
+      color: var(--cierna);
+      font-size: 1.1875rem;
+      font-stretch: 112%;
+    }
+
+    .telefon svg {
+      width: 1.125rem;
+      height: 1.125rem;
+      stroke: var(--cierna);
+    }
+
+    .telefon:hover span {
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 0.2em;
+    }
+
+    .rezervovat {
+      display: inline-flex;
+    }
+
+    .menu__rezervovat {
+      display: none;
+    }
+  }
+
+  /* --- Počítač: menu rozložené v lište ------------------------------------------ */
+  @media (min-width: 80rem) {
+    .hlavicka__vnutro {
+      grid-template-columns: auto 1fr auto auto auto;
+      grid-template-areas: 'logo menu stav telefon rezervovat';
+    }
+
+    .prepinac {
+      display: none;
+    }
+
+    .menu,
+    .hlavicka[data-menu='otvorene'] .menu {
+      grid-area: menu;
+      display: block;
+      position: static;
+      padding: 0 0 0 var(--r-4);
+      border: 0;
+      box-shadow: none;
+    }
+
+    .menu ul {
+      display: flex;
+      gap: var(--r-5);
+    }
+
+    .menu li:not(.menu__rezervovat) a {
+      padding: 0.4rem 0;
+      border: 0;
+      font-size: 1rem;
+      font-weight: 600;
+      white-space: nowrap;
+      background: linear-gradient(var(--zlta), var(--zlta)) 0 100% / 0 0.3em no-repeat;
+      transition: background-size var(--rychlo);
+    }
+
+    .menu li:not(.menu__rezervovat) a:hover {
+      background-size: 100% 0.3em;
+    }
+  }
+</style>
+
+<script>
+  import { stavOtvorenia } from '../lib/otvorene';
+
+  // --- Živý stav otvorenia: prepočíta sa v prehliadači, aby bol vždy aktuálny ---
+  const stav = document.querySelector<HTMLElement>('[data-stav]');
+  const hlavne = stav?.querySelector<HTMLElement>('[data-stav-hlavne]');
+  const dodatok = stav?.querySelector<HTMLElement>('[data-stav-dodatok]');
+
+  if (stav && hlavne && dodatok) {
+    const hodiny = JSON.parse(stav.dataset.hodiny ?? '{}');
+    const sviatky = JSON.parse(stav.dataset.sviatky ?? '{}');
+    const pasmo = stav.dataset.pasmo ?? 'Europe/Bratislava';
+
+    const obnov = () => {
+      const { otvorene, text } = stavOtvorenia(new Date(), hodiny, sviatky, pasmo);
+      const ciarka = text.indexOf(', ');
+      stav.dataset.otvorene = String(otvorene);
+      hlavne.textContent = ciarka === -1 ? text : text.slice(0, ciarka + 1);
+      dodatok.textContent = ciarka === -1 ? '' : text.slice(ciarka + 2);
+    };
+
+    obnov();
+    window.setInterval(obnov, 30_000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) obnov();
+    });
+  }
+
+  // --- Rozbaľovacie menu na mobile a tablete -------------------------------------
+  const hlavicka = document.querySelector<HTMLElement>('[data-hlavicka]');
+  const prepinac = hlavicka?.querySelector<HTMLButtonElement>('[data-prepinac]');
+  const popis = hlavicka?.querySelector<HTMLElement>('[data-prepinac-text]');
+
+  if (hlavicka && prepinac && popis) {
+    const nastav = (otvorene: boolean) => {
+      if (otvorene) hlavicka.dataset.menu = 'otvorene';
+      else delete hlavicka.dataset.menu;
+      prepinac.setAttribute('aria-expanded', String(otvorene));
+      popis.textContent = otvorene ? 'Zavrieť menu' : 'Otvoriť menu';
+    };
+    const jeOtvorene = () => hlavicka.dataset.menu === 'otvorene';
+
+    prepinac.addEventListener('click', () => nastav(!jeOtvorene()));
+
+    // Zavrie sa po výbere položky, klávesom Esc a kliknutím mimo hlavičky.
+    hlavicka.querySelector('#hlavne-menu')?.addEventListener('click', (udalost) => {
+      if ((udalost.target as HTMLElement).closest('a')) nastav(false);
+    });
+    document.addEventListener('keydown', (udalost) => {
+      if (udalost.key === 'Escape' && jeOtvorene()) {
+        nastav(false);
+        prepinac.focus();
+      }
+    });
+    document.addEventListener('click', (udalost) => {
+      if (jeOtvorene() && !hlavicka.contains(udalost.target as Node)) nastav(false);
+    });
+  }
+</script>

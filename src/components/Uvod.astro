@@ -1,0 +1,235 @@
+---
+/**
+ * ÚVODNÁ OBRAZOVKA – text a štyri dvere ako štyri tlačidlá
+ * (ZADANIE.md, kapitoly 3.4 a 5.1). Texty a ciele dverí sú v src/data/uvod.ts.
+ */
+import type { ImageMetadata } from 'astro';
+import Dvere from './Dvere.astro';
+import { uvod, type Dekor } from '../data/uvod';
+import { cesta } from '../lib/cesta';
+import { viazat } from '../lib/typografia';
+import dubWotan from '../assets/dekory/dub-wotan.webp';
+import kasmir from '../assets/dekory/kasmir.webp';
+import columTmavy from '../assets/dekory/colum-tmavy.webp';
+
+const obrazky: Record<Dekor, ImageMetadata | undefined> = {
+  'zlty-lak': undefined,
+  'dub-wotan': dubWotan,
+  kasmir,
+  'colum-tmavy': columTmavy,
+};
+---
+
+<section class="uvod" aria-labelledby="uvod-nadpis">
+  <div class="uvod__vnutro">
+    <div class="uvod__text">
+      <h1 id="uvod-nadpis">
+        <span class="uvod__veta">{viazat(uvod.nadpis.prvaVeta)}</span>{' '}
+        <span class="uvod__veta"><span class="zvyraznovac">{viazat(uvod.nadpis.zvyraznene)}</span></span>
+      </h1>
+      <p class="uvod__podnadpis">{viazat(uvod.podnadpis)}</p>
+      <p class="uvod__riadok">{viazat(uvod.riadok)}</p>
+    </div>
+
+    <ul class="uvod__dvere" aria-label="Kam ďalej">
+      {
+        uvod.dvere.map((dvere, poradie) => (
+          <li>
+            <Dvere
+              text={dvere.text}
+              ciel={cesta(dvere.ciel)}
+              dekor={dvere.dekor}
+              obrazok={obrazky[dvere.dekor]}
+              poradie={poradie}
+            />
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  /* Svetlosivé pozadie s jemnými šikmými pruhmi, ako na letákoch. */
+  .uvod {
+    background:
+      repeating-linear-gradient(
+        118deg,
+        rgb(255 255 255 / 0.5) 0 1.25rem,
+        rgb(255 255 255 / 0) 1.25rem 2.9rem
+      ),
+      var(--letakova-siva);
+    overflow: hidden;
+  }
+
+  /* Mobil a tablet: text hore, štyri dvere v jednom rade pod ním.
+     Celé sa zmestí do výšky obrazovky – dvere sa podľa potreby skrátia. */
+  .uvod__vnutro {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: var(--r-4);
+    max-width: var(--sirka-obsahu);
+    max-height: calc(100svh - var(--hlavicka-vyska));
+    margin-inline: auto;
+    padding: var(--r-4) var(--okraj) var(--r-5);
+  }
+
+  .uvod__text {
+    flex: none;
+    display: grid;
+    gap: var(--r-2);
+  }
+
+  h1 {
+    font-size: var(--nadpis-1);
+  }
+
+  .uvod__podnadpis {
+    max-width: 36ch;
+    font-size: var(--text-velky);
+    font-weight: 600;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+
+  .uvod__riadok {
+    max-width: 46ch;
+    color: var(--kovanie);
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+
+  .uvod__dvere {
+    --medzera: clamp(0.5rem, 2.2cqw, 1.125rem);
+    /* Pomer výšky a šírky jedných dverí; na nízkej obrazovke sa dvere skrátia. */
+    --pomer: 4.3;
+
+    flex: 0 1 calc((100cqw - 3 * var(--medzera)) / 4 * var(--pomer));
+    min-height: 15rem;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    gap: var(--medzera);
+  }
+
+  .uvod__dvere > li {
+    position: relative;
+  }
+
+  /* Veľmi nízka obrazovka (telefón naležato): radšej sa skroluje, než aby sa
+     dvere stlačili do nečitateľnej výšky. */
+  @media (max-height: 30rem) {
+    .uvod__vnutro {
+      max-height: none;
+    }
+  }
+
+  @media (min-width: 48rem) {
+    .uvod__vnutro {
+      padding-block: var(--r-5) var(--r-6);
+      gap: var(--r-5);
+    }
+
+    .uvod__text {
+      gap: var(--r-3);
+    }
+
+    .uvod__dvere {
+      --pomer: 3.3;
+    }
+  }
+
+  /* Počítač: text vľavo, dvere vpravo – ako náčrt v zadaní. */
+  @media (min-width: 64rem) {
+    .uvod__vnutro {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--r-7);
+      /* Na bežnom notebooku vyplní úvod celú obrazovku, na veľkom monitore
+         ostane pod ním vidieť začiatok ďalšej časti. */
+      min-height: min(calc(100svh - var(--hlavicka-vyska)), 56rem);
+      max-height: none;
+      padding-block: var(--r-6);
+    }
+
+    .uvod__text {
+      flex: 1 1 0;
+      min-width: 0;
+      gap: var(--r-4);
+    }
+
+    /* Každá veta nadpisu na vlastnom riadku, druhá celá pod zvýrazňovačom. */
+    .uvod__veta {
+      display: block;
+    }
+
+    .uvod__dvere {
+      --medzera: 1.125rem;
+      /* Šírka jedných dverí: podľa výšky obrazovky, podľa miesta vedľa textu
+         a najviac 13 rem. */
+      --dvere-s: max(
+        6.5rem,
+        min(
+          calc((100svh - var(--hlavicka-vyska) - 2 * var(--r-6)) / 3.3),
+          calc(100cqw * 0.58 / 4 - var(--medzera)),
+          13rem
+        )
+      );
+
+      flex: none;
+      width: calc(4 * var(--dvere-s) + 3 * var(--medzera));
+      height: calc(var(--dvere-s) * 3.3);
+      min-height: 0;
+      grid-template-columns: repeat(4, var(--dvere-s));
+    }
+  }
+</style>
+
+<script>
+  /**
+   * Klik na dvere: krídlo sa otvorí naplno a stránka potom plynule prejde
+   * na cieľ. Bez skriptu aj pri vypnutých animáciách sú dvere obyčajné odkazy.
+   */
+  const bezPohybu = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const dvere = document.querySelectorAll<HTMLAnchorElement>('[data-dvere]');
+  const TRVANIE_OTVORENIA = 440;
+
+  function prejdi(odkaz: HTMLAnchorElement) {
+    const ciel = new URL(odkaz.href);
+    const tuNaStranke = ciel.pathname === window.location.pathname && ciel.hash !== '';
+    if (!tuNaStranke) {
+      window.location.assign(odkaz.href);
+      return;
+    }
+    const prvok = document.getElementById(decodeURIComponent(ciel.hash.slice(1)));
+    if (prvok) {
+      prvok.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      window.history.pushState(null, '', ciel.hash);
+      if (prvok.childElementCount > 0) prvok.focus({ preventScroll: true });
+    }
+    window.setTimeout(() => odkaz.classList.remove('je-otvorene'), 900);
+  }
+
+  for (const odkaz of dvere) {
+    odkaz.addEventListener('click', (udalost) => {
+      const obycajnyKlik =
+        udalost.button === 0 &&
+        !udalost.metaKey &&
+        !udalost.ctrlKey &&
+        !udalost.shiftKey &&
+        !udalost.altKey;
+      if (!obycajnyKlik || bezPohybu.matches) return;
+      udalost.preventDefault();
+      if (odkaz.classList.contains('je-otvorene')) return;
+      odkaz.classList.add('je-otvorene');
+      window.setTimeout(() => prejdi(odkaz), TRVANIE_OTVORENIA);
+    });
+  }
+
+  // Po návrate tlačidlom Späť majú byť dvere znova zatvorené.
+  window.addEventListener('pageshow', () => {
+    for (const odkaz of dvere) odkaz.classList.remove('je-otvorene');
+  });
+</script>

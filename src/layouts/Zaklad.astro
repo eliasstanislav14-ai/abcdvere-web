@@ -1,5 +1,14 @@
 ---
+/**
+ * ZÁKLAD STRÁNKY – hlavička, obsah, pätička. Používa ho každá stránka webu.
+ */
+// Písmo Archivo je uložené priamo na webe (žiadne volania na Google Fonts).
+import '@fontsource-variable/archivo/wdth.css';
 import '../styles/zaklad.css';
+import pismoZakladne from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
+import pismoDiakritika from '@fontsource-variable/archivo/files/archivo-latin-ext-wdth-normal.woff2?url';
+import Hlavicka from '../components/Hlavicka.astro';
+import Paticka from '../components/Paticka.astro';
 import { nasadenie } from '../../nasadenie.config.mjs';
 import { cesta } from '../lib/cesta';
 
@@ -19,11 +28,24 @@ const { titulok, popis } = Astro.props;
     <title>{titulok}</title>
     {popis && <meta name="description" content={popis} />}
     {!nasadenie.indexovat && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="preload" as="font" type="font/woff2" href={pismoZakladne} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={pismoDiakritika} crossorigin />
     <link rel="icon" type="image/png" sizes="32x32" href={cesta('ikona-32.png')} />
     <link rel="apple-touch-icon" href={cesta('ikona-180.png')} />
     <meta name="theme-color" content="#fdcc03" />
   </head>
   <body>
-    <slot />
+    <a class="preskocit" href="#obsah">Preskočiť na obsah</a>
+    <Hlavicka />
+    <main id="obsah" tabindex="-1">
+      <slot />
+    </main>
+    <Paticka />
   </body>
 </html>
+
+<style>
+  main:focus {
+    outline: none;
+  }
+</style>
