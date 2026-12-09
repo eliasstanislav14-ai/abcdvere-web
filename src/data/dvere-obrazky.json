@@ -1,0 +1,629 @@
+{
+  "_poznamka": "Vyrába scripts/kroky/katalog-dvere.mjs – neupravujte ručne. „dekor“ je dekor, v ktorom sú dvere na obrázku src/assets/katalog/modely/<model>.webp; null znamená, že ho zdroj neuvádza alebo že sa v ňom model podľa dát nepredáva.",
+  "modely": {
+    "iza-pokoj": {
+      "dekor": "dub wotan",
+      "zdroj": "Leták Nová akcia 1"
+    },
+    "negra-pp": {
+      "dekor": "dub premium (Grandson)",
+      "zdroj": "Leták Nová akcia 3"
+    },
+    "auri": {
+      "dekor": "dub evoke",
+      "zdroj": "Leták Nová akcia 4"
+    },
+    "binito-20": {
+      "dekor": "biely lak",
+      "zdroj": "Leták Nová akcia 4"
+    },
+    "linea-forte-5": {
+      "dekor": "dub európsky",
+      "zdroj": "Akciový katalóg 2026/10, s. 7"
+    },
+    "norma-decor-1": {
+      "dekor": "biela",
+      "zdroj": "Akciový katalóg 2026/10, s. 7"
+    },
+    "aversa-1": {
+      "dekor": "dub európsky",
+      "zdroj": "Akciový katalóg 2026/10, s. 7"
+    },
+    "frezia-1": {
+      "dekor": "svetlosivá st",
+      "zdroj": "Akciový katalóg 2026/10, s. 13"
+    },
+    "frezia-9": {
+      "dekor": "antracit st",
+      "zdroj": "Akciový katalóg 2026/10, s. 13"
+    },
+    "nemezia-14": {
+      "dekor": "kašmír st",
+      "zdroj": "Akciový katalóg 2026/10, s. 15"
+    },
+    "verte-home-g-4": {
+      "dekor": "kašmír",
+      "zdroj": "Akciový katalóg 2026/10, s. 25"
+    },
+    "porta-decor-p": {
+      "dekor": null,
+      "zdroj": "Akciový katalóg 2026/10, s. 31"
+    },
+    "porta-cpl-1-1": {
+      "dekor": "dub craft zlatý",
+      "zdroj": "Akciový katalóg 2026/10, s. 30"
+    },
+    "extreme-rc3": {
+      "dekor": "antracit štruktúra",
+      "zdroj": "Akciový katalóg 2026/10, s. 32"
+    },
+    "laurencia-2": {
+      "dekor": "wenge dark st",
+      "zdroj": "Akciový katalóg 2026/10, s. 11"
+    },
+    "laurencia-3": {
+      "dekor": "wenge dark st",
+      "zdroj": "Akciový katalóg 2026/10, s. 11"
+    },
+    "laurencia-4": {
+      "dekor": "wenge dark st",
+      "zdroj": "Akciový katalóg 2026/10, s. 11"
+    },
+    "laurencia-5": {
+      "dekor": "wenge dark st",
+      "zdroj": "Akciový katalóg 2026/10, s. 11"
+    },
+    "laurencia-6": {
+      "dekor": "wenge dark st",
+      "zdroj": "Akciový katalóg 2026/10, s. 11"
+    },
+    "baldur-1": {
+      "dekor": "dub priečny prírodný",
+      "zdroj": "Akciový katalóg 2026/10, s. 11"
+    },
+    "baldur-3": {
+      "dekor": "dub priečny prírodný",
+      "zdroj": "Akciový katalóg 2026/10, s. 11"
+    },
+    "baldur-9": {
+      "dekor": "dub priečny prírodný",
+      "zdroj": "Akciový katalóg 2026/10, s. 11"
+    },
+    "daglezia-1": {
+      "dekor": "jaseň grafit",
+      "zdroj": "Akciový katalóg 2026/10, s. 12"
+    },
+    "daglezia-2": {
+      "dekor": "jaseň grafit",
+      "zdroj": "Akciový katalóg 2026/10, s. 12"
+    },
+    "daglezia-3": {
+      "dekor": "jaseň grafit",
+      "zdroj": "Akciový katalóg 2026/10, s. 12"
+    },
+    "daglezia-4": {
+      "dekor": "jaseň grafit",
+      "zdroj": "Akciový katalóg 2026/10, s. 12"
+    },
+    "daglezia-5": {
+      "dekor": "jaseň grafit",
+      "zdroj": "Akciový katalóg 2026/10, s. 12"
+    },
+    "daglezia-6": {
+      "dekor": "jaseň grafit",
+      "zdroj": "Akciový katalóg 2026/10, s. 12"
+    },
+    "daglezia-7": {
+      "dekor": "jaseň grafit",
+      "zdroj": "Akciový katalóg 2026/10, s. 12"
+    },
+    "daglezia-8": {
+      "dekor": "jaseň grafit",
+      "zdroj": "Akciový katalóg 2026/10, s. 12"
+    },
+    "magnolia-1": {
+      "dekor": "dub premium",
+      "zdroj": "Akciový katalóg 2026/10, s. 12"
+    },
+    "magnolia-2": {
+      "dekor": "dub premium",
+      "zdroj": "Akciový katalóg 2026/10, s. 12"
+    },
+    "magnolia-3": {
+      "dekor": "dub premium",
+      "zdroj": "Akciový katalóg 2026/10, s. 12"
+    },
+    "magnolia-4": {
+      "dekor": "dub premium",
+      "zdroj": "Akciový katalóg 2026/10, s. 12"
+    },
+    "magnolia-5": {
+      "dekor": "dub premium",
+      "zdroj": "Akciový katalóg 2026/10, s. 12"
+    },
+    "magnolia-6": {
+      "dekor": "dub premium",
+      "zdroj": "Akciový katalóg 2026/10, s. 12"
+    },
+    "magnolia-7": {
+      "dekor": "dub premium",
+      "zdroj": "Akciový katalóg 2026/10, s. 12"
+    },
+    "magnolia-8": {
+      "dekor": "dub premium",
+      "zdroj": "Akciový katalóg 2026/10, s. 12"
+    },
+    "frezia-2": {
+      "dekor": "svetlosivá st",
+      "zdroj": "Akciový katalóg 2026/10, s. 13"
+    },
+    "frezia-3": {
+      "dekor": "svetlosivá st",
+      "zdroj": "Akciový katalóg 2026/10, s. 13"
+    },
+    "frezia-4": {
+      "dekor": "svetlosivá st",
+      "zdroj": "Akciový katalóg 2026/10, s. 13"
+    },
+    "frezia-5": {
+      "dekor": "svetlosivá st",
+      "zdroj": "Akciový katalóg 2026/10, s. 13"
+    },
+    "frezia-6": {
+      "dekor": "svetlosivá st",
+      "zdroj": "Akciový katalóg 2026/10, s. 13"
+    },
+    "frezia-7": {
+      "dekor": "svetlosivá st",
+      "zdroj": "Akciový katalóg 2026/10, s. 13"
+    },
+    "altamura-lux-204": {
+      "dekor": "kašmír st",
+      "zdroj": "Akciový katalóg 2026/10, s. 14"
+    },
+    "altamura-lux-213": {
+      "dekor": "kašmír st",
+      "zdroj": "Akciový katalóg 2026/10, s. 14"
+    },
+    "altamura-lux-214": {
+      "dekor": "kašmír st",
+      "zdroj": "Akciový katalóg 2026/10, s. 14"
+    },
+    "altamura-lux-216": {
+      "dekor": "kašmír st",
+      "zdroj": "Akciový katalóg 2026/10, s. 14"
+    },
+    "altamura-lux-219": {
+      "dekor": "kašmír st",
+      "zdroj": "Akciový katalóg 2026/10, s. 14"
+    },
+    "altamura-lux-220": {
+      "dekor": "kašmír st",
+      "zdroj": "Akciový katalóg 2026/10, s. 14"
+    },
+    "nemezia-4": {
+      "dekor": "kašmír st",
+      "zdroj": "Akciový katalóg 2026/10, s. 15"
+    },
+    "nemezia-6": {
+      "dekor": "kašmír st",
+      "zdroj": "Akciový katalóg 2026/10, s. 15"
+    },
+    "nemezia-7": {
+      "dekor": "kašmír st",
+      "zdroj": "Akciový katalóg 2026/10, s. 15"
+    },
+    "nemezia-8": {
+      "dekor": "kašmír st",
+      "zdroj": "Akciový katalóg 2026/10, s. 15"
+    },
+    "nemezia-9": {
+      "dekor": "kašmír st",
+      "zdroj": "Akciový katalóg 2026/10, s. 15"
+    },
+    "nemezia-10": {
+      "dekor": "kašmír st",
+      "zdroj": "Akciový katalóg 2026/10, s. 15"
+    },
+    "nemezia-11": {
+      "dekor": "kašmír st",
+      "zdroj": "Akciový katalóg 2026/10, s. 15"
+    },
+    "nemezia-12": {
+      "dekor": "kašmír st",
+      "zdroj": "Akciový katalóg 2026/10, s. 15"
+    },
+    "nemezia-15": {
+      "dekor": "kašmír st",
+      "zdroj": "Akciový katalóg 2026/10, s. 15"
+    },
+    "nemezia-16": {
+      "dekor": "kašmír st",
+      "zdroj": "Akciový katalóg 2026/10, s. 15"
+    },
+    "miskant-1": {
+      "dekor": "dub st",
+      "zdroj": "Akciový katalóg 2026/10, s. 16"
+    },
+    "miskant-2": {
+      "dekor": "dub st",
+      "zdroj": "Akciový katalóg 2026/10, s. 16"
+    },
+    "miskant-3": {
+      "dekor": "dub st",
+      "zdroj": "Akciový katalóg 2026/10, s. 16"
+    },
+    "miskant-4": {
+      "dekor": "dub st",
+      "zdroj": "Akciový katalóg 2026/10, s. 16"
+    },
+    "miskant-5": {
+      "dekor": "dub st",
+      "zdroj": "Akciový katalóg 2026/10, s. 16"
+    },
+    "miskant-6": {
+      "dekor": "dub st",
+      "zdroj": "Akciový katalóg 2026/10, s. 16"
+    },
+    "decorato-1": {
+      "dekor": "dub jesenný",
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "decorato-2": {
+      "dekor": "dub Flagstaff",
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "decorato-4": {
+      "dekor": "dub Flagstaff",
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "decorato-5": {
+      "dekor": "dub Flagstaff",
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "decorato-7": {
+      "dekor": "lindo biela",
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "decorato-8": {
+      "dekor": null,
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "decorato-9": {
+      "dekor": "lindo biela",
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "decorato-10": {
+      "dekor": "zelená matná",
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "decorato-12": {
+      "dekor": "zelená matná",
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "decorato-13": {
+      "dekor": "zelená matná",
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "decorato-14": {
+      "dekor": "lindo biela",
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "decorato-19": {
+      "dekor": "lindo biela",
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "decorato-20": {
+      "dekor": "lindo biela",
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "decorato-21": {
+      "dekor": "lindo biela",
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "decorato-22": {
+      "dekor": "lindo biela",
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "belgatto-1": {
+      "dekor": "dub jesenný",
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "belgatto-2": {
+      "dekor": "dub Flagstaff",
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "belgatto-4": {
+      "dekor": "dub Flagstaff",
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "belgatto-5": {
+      "dekor": "dub Flagstaff",
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "belgatto-7": {
+      "dekor": "lindo biela",
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "belgatto-8": {
+      "dekor": null,
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "belgatto-9": {
+      "dekor": "lindo biela",
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "belgatto-10": {
+      "dekor": "zelená matná",
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "belgatto-12": {
+      "dekor": "zelená matná",
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "belgatto-13": {
+      "dekor": "zelená matná",
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "belgatto-14": {
+      "dekor": "lindo biela",
+      "zdroj": "Akciový katalóg 2026/10, s. 18"
+    },
+    "linea-forte-1": {
+      "dekor": null,
+      "zdroj": "Akciový katalóg 2026/10, s. 19"
+    },
+    "linea-forte-6": {
+      "dekor": null,
+      "zdroj": "Akciový katalóg 2026/10, s. 19"
+    },
+    "aversa-2": {
+      "dekor": null,
+      "zdroj": "Akciový katalóg 2026/10, s. 19"
+    },
+    "siena-1": {
+      "dekor": null,
+      "zdroj": "Akciový katalóg 2026/10, s. 19"
+    },
+    "siena-2": {
+      "dekor": null,
+      "zdroj": "Akciový katalóg 2026/10, s. 19"
+    },
+    "siena-3": {
+      "dekor": null,
+      "zdroj": "Akciový katalóg 2026/10, s. 19"
+    },
+    "siena-4": {
+      "dekor": null,
+      "zdroj": "Akciový katalóg 2026/10, s. 19"
+    },
+    "nogaro-1": {
+      "dekor": null,
+      "zdroj": "Akciový katalóg 2026/10, s. 20"
+    },
+    "nogaro-2": {
+      "dekor": null,
+      "zdroj": "Akciový katalóg 2026/10, s. 20"
+    },
+    "nogaro-3": {
+      "dekor": null,
+      "zdroj": "Akciový katalóg 2026/10, s. 20"
+    },
+    "tamparo-1": {
+      "dekor": "antracit",
+      "zdroj": "Akciový katalóg 2026/10, s. 20"
+    },
+    "tamparo-2": {
+      "dekor": "antracit",
+      "zdroj": "Akciový katalóg 2026/10, s. 20"
+    },
+    "tamparo-3": {
+      "dekor": "antracit",
+      "zdroj": "Akciový katalóg 2026/10, s. 20"
+    },
+    "libra-1": {
+      "dekor": null,
+      "zdroj": "Akciový katalóg 2026/10, s. 21"
+    },
+    "libra-2": {
+      "dekor": null,
+      "zdroj": "Akciový katalóg 2026/10, s. 21"
+    },
+    "libra-3": {
+      "dekor": null,
+      "zdroj": "Akciový katalóg 2026/10, s. 21"
+    },
+    "libra-4": {
+      "dekor": null,
+      "zdroj": "Akciový katalóg 2026/10, s. 21"
+    },
+    "caprio-1": {
+      "dekor": "dub naturálny",
+      "zdroj": "Akciový katalóg 2026/10, s. 22"
+    },
+    "caprio-3": {
+      "dekor": "dub naturálny",
+      "zdroj": "Akciový katalóg 2026/10, s. 22"
+    },
+    "nida-1": {
+      "dekor": "dub naturálny",
+      "zdroj": "Akciový katalóg 2026/10, s. 22"
+    },
+    "nida-2": {
+      "dekor": "dub naturálny",
+      "zdroj": "Akciový katalóg 2026/10, s. 22"
+    },
+    "roma-1": {
+      "dekor": "dub naturálny",
+      "zdroj": "Akciový katalóg 2026/10, s. 22"
+    },
+    "roma-4": {
+      "dekor": "dub naturálny",
+      "zdroj": "Akciový katalóg 2026/10, s. 22"
+    },
+    "vector-t": {
+      "dekor": "biela",
+      "zdroj": "Akciový katalóg 2026/10, s. 24"
+    },
+    "vector-e": {
+      "dekor": "biela",
+      "zdroj": "Akciový katalóg 2026/10, s. 24"
+    },
+    "vector-u": {
+      "dekor": "biela",
+      "zdroj": "Akciový katalóg 2026/10, s. 24"
+    },
+    "verte-home-g-0": {
+      "dekor": "kašmír",
+      "zdroj": "Akciový katalóg 2026/10, s. 25"
+    },
+    "verte-home-g-1": {
+      "dekor": "kašmír",
+      "zdroj": "Akciový katalóg 2026/10, s. 25"
+    },
+    "verte-home-g-2": {
+      "dekor": "kašmír",
+      "zdroj": "Akciový katalóg 2026/10, s. 25"
+    },
+    "verte-home-g-3": {
+      "dekor": "kašmír",
+      "zdroj": "Akciový katalóg 2026/10, s. 25"
+    },
+    "verte-home-h-0": {
+      "dekor": "dub klasický",
+      "zdroj": "Akciový katalóg 2026/10, s. 25"
+    },
+    "verte-home-h-1": {
+      "dekor": "dub klasický",
+      "zdroj": "Akciový katalóg 2026/10, s. 25"
+    },
+    "verte-home-h-2": {
+      "dekor": "dub klasický",
+      "zdroj": "Akciový katalóg 2026/10, s. 25"
+    },
+    "verte-home-h-3": {
+      "dekor": "dub klasický",
+      "zdroj": "Akciový katalóg 2026/10, s. 25"
+    },
+    "verte-home-h-4": {
+      "dekor": "dub klasický",
+      "zdroj": "Akciový katalóg 2026/10, s. 25"
+    },
+    "verte-home-h-5": {
+      "dekor": "dub klasický",
+      "zdroj": "Akciový katalóg 2026/10, s. 25"
+    },
+    "verte-premium-e0": {
+      "dekor": "fjord",
+      "zdroj": "Akciový katalóg 2026/10, s. 26"
+    },
+    "verte-premium-e1": {
+      "dekor": "fjord",
+      "zdroj": "Akciový katalóg 2026/10, s. 26"
+    },
+    "verte-premium-e2": {
+      "dekor": "fjord",
+      "zdroj": "Akciový katalóg 2026/10, s. 26"
+    },
+    "verte-premium-e3": {
+      "dekor": "fjord",
+      "zdroj": "Akciový katalóg 2026/10, s. 26"
+    },
+    "verte-premium-e4": {
+      "dekor": "fjord",
+      "zdroj": "Akciový katalóg 2026/10, s. 26"
+    },
+    "verte-premium-e5": {
+      "dekor": "fjord",
+      "zdroj": "Akciový katalóg 2026/10, s. 26"
+    },
+    "verte-premium-a0": {
+      "dekor": "dub šarlátový",
+      "zdroj": "Akciový katalóg 2026/10, s. 27"
+    },
+    "verte-premium-a1": {
+      "dekor": "dub šarlátový",
+      "zdroj": "Akciový katalóg 2026/10, s. 27"
+    },
+    "verte-premium-a2": {
+      "dekor": "dub šarlátový",
+      "zdroj": "Akciový katalóg 2026/10, s. 27"
+    },
+    "verte-premium-a3": {
+      "dekor": "dub šarlátový",
+      "zdroj": "Akciový katalóg 2026/10, s. 27"
+    },
+    "verte-premium-a4": {
+      "dekor": "dub šarlátový",
+      "zdroj": "Akciový katalóg 2026/10, s. 27"
+    },
+    "harmony-a-0": {
+      "dekor": "oliva",
+      "zdroj": "Akciový katalóg 2026/10, s. 28"
+    },
+    "harmony-a-1": {
+      "dekor": "oliva",
+      "zdroj": "Akciový katalóg 2026/10, s. 28"
+    },
+    "harmony-b-0": {
+      "dekor": "oliva",
+      "zdroj": "Akciový katalóg 2026/10, s. 28"
+    },
+    "harmony-b-1": {
+      "dekor": "oliva",
+      "zdroj": "Akciový katalóg 2026/10, s. 28"
+    },
+    "harmony-b-2": {
+      "dekor": "oliva",
+      "zdroj": "Akciový katalóg 2026/10, s. 28"
+    },
+    "balance-a-0": {
+      "dekor": "sivá",
+      "zdroj": "Akciový katalóg 2026/10, s. 29"
+    },
+    "balance-b-0": {
+      "dekor": "sivá",
+      "zdroj": "Akciový katalóg 2026/10, s. 29"
+    },
+    "balance-b-1": {
+      "dekor": "sivá",
+      "zdroj": "Akciový katalóg 2026/10, s. 29"
+    },
+    "balance-d-0": {
+      "dekor": "sivá",
+      "zdroj": "Akciový katalóg 2026/10, s. 29"
+    },
+    "balance-d-1": {
+      "dekor": "sivá",
+      "zdroj": "Akciový katalóg 2026/10, s. 29"
+    },
+    "balance-d-3": {
+      "dekor": "sivá",
+      "zdroj": "Akciový katalóg 2026/10, s. 29"
+    },
+    "porta-cpl-1-3": {
+      "dekor": "dub craft zlatý",
+      "zdroj": "Akciový katalóg 2026/10, s. 30"
+    },
+    "porta-cpl-1-5": {
+      "dekor": "dub craft zlatý",
+      "zdroj": "Akciový katalóg 2026/10, s. 30"
+    },
+    "porta-cpl-1-4": {
+      "dekor": "dub craft zlatý",
+      "zdroj": "Akciový katalóg 2026/10, s. 30"
+    },
+    "porta-decor-d": {
+      "dekor": null,
+      "zdroj": "Akciový katalóg 2026/10, s. 31"
+    },
+    "porta-decor-l": {
+      "dekor": null,
+      "zdroj": "Akciový katalóg 2026/10, s. 31"
+    },
+    "porta-decor-m": {
+      "dekor": null,
+      "zdroj": "Akciový katalóg 2026/10, s. 31"
+    }
+  }
+}

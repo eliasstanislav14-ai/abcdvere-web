@@ -5,14 +5,17 @@
  * vyrobí hotové súbory pre web do `src/assets/` a `public/`.
  *
  * Spustenie:
- *   npm run priprav-podklady                    všetko, čo je už hotové (teraz: logo a dekory)
+ *   npm run priprav-podklady                    všetko okrem katalógov (tie sú veľké, púšťajú sa zvlášť)
  *   npm run priprav-podklady -- logo            len logo a ikona stránky
  *   npm run priprav-podklady -- dekory          dekory pre štyri dvere na úvode
+ *   npm run priprav-podklady -- modely          obrázky modelov a vzorky dekorov z letákov
+ *   npm run priprav-podklady -- katalog-dvere   obrázky dverí a vzorky dekorov z Akciového katalógu pre vyhľadávač /skladom/
+ *   npm run priprav-podklady -- realizacie      8 fotiek realizácií na hlavnú stránku
+ *   npm run priprav-podklady -- galeria         celá galéria na stránku /realizacie/ (výber je v scripts/kroky/galeria.mjs)
+ *   npm run priprav-podklady -- katalogy        PDF katalógy, ich obálky a letáky podľa src/data/katalogy.json
  *   npm run priprav-podklady -- skuska-fotiek   skúška na 3 fotkách do `test-vystupy/` (nezverejňuje sa)
  *
- * Čo pribudne v ďalších etapách: výrezy modelov dverí a vzorky dekorov (etapa 2),
- * fotky realizácií podľa schváleného výberu (etapa 2 – 3), obálky katalógov
- * a zmenšené PDF (etapa 3).
+ * Väčšie kroky majú vlastný súbor v priečinku `scripts/kroky/`.
  */
 import sharp from 'sharp';
 import { existsSync } from 'node:fs';
@@ -20,6 +23,9 @@ import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { obkresli, svgSubor } from './lib/krivky.mjs';
+import { galeria } from './kroky/galeria.mjs';
+import { katalogDvere } from './kroky/katalog-dvere.mjs';
+import { katalogy } from './kroky/katalogy.mjs';
 
 const KOREN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PODKLADY = path.join(KOREN, 'podklady');
@@ -1111,8 +1117,9 @@ async function realizacie() {
 
 // ---------------------------------------------------------------------------
 
-const kroky = { logo, dekory, modely, realizacie, 'skuska-fotiek': skuskaFotiek };
-const predvolene = ['logo', 'dekory', 'modely', 'realizacie'];
+const kroky = { logo, dekory, modely, 'katalog-dvere': katalogDvere, realizacie, galeria, katalogy, 'skuska-fotiek': skuskaFotiek };
+// Poradie je dôležité: „katalog-dvere“ berie niektoré vzorky z toho, čo vyrobí krok „modely“.
+const predvolene = ['logo', 'dekory', 'modely', 'katalog-dvere', 'realizacie', 'galeria'];
 
 const zvolene = process.argv.slice(2);
 const spustit = zvolene.length > 0 ? zvolene : predvolene;
