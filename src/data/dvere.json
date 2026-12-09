@@ -2,7 +2,14 @@
   "_poznamka": "DVERE S CENAMI – jediný zdroj cien, modelov a dekorov pre celý web (hlavná stránka aj vyhľadávač /skladom/). Každý „blok“ je jeden rámček z letáku alebo zo strany katalógu: modely, ktoré v ňom sú, a riadky s cenami. Ceny sú v eurách s DPH. Dekor môže patriť do jednej farebnej skupiny („skupina“: „biela“) alebo do dvoch susedných („skupina“: [„svetly-dub“, „tmave-drevo“]) – vtedy sa ukáže pri oboch filtroch. „ceny“ = konštrukciu katalóg neuvádza, „falcove“ a „bezfalcove“ = katalóg ju uvádza. Každá cena je dvojica [hrúbka múru, cena]. Po každej zmene spustite „npm run kontrola-cien“ a prepíšte dátum „aktualizovane“ (RRRR-MM-DD).",
   "aktualizovane": "2026-12-09",
   "vydanieKatalogu": "Akciový katalóg 2026/10",
-  "lehoty": { "skladom": "do 7 pracovných dní", "skladomKratko": "do 7 dní", "objednavka": "5 až 8 týždňov" },
+  "lehoty": {
+    "_poznamka": "Texty na páse karty vo vyhľadávači. Pri dverách skladom rozhoduje pole „dodanie“ v rámčeku (každý rámček skladom ho musí mať): akciové sety z letákov „do 7 pracovných dní“, skladové dvere z Akciového katalógu „7 až 10 pracovných dní“ (rozhodnutie 9. 12. 2026, kým majiteľ nepotvrdí inak – otázka R). „dlhy“ = počítač a tablet, „kratky“ = telefón.",
+    "skladom": {
+      "do 7 pracovných dní": { "dlhy": "Skladom, do 7 pracovných dní", "kratky": "Skladom do 7 dní" },
+      "7 až 10 pracovných dní": { "dlhy": "Skladom, 7 až 10 pracovných dní", "kratky": "Skladom, 7 až 10 dní" }
+    },
+    "objednavka": "5 až 8 týždňov"
+  },
   "vetaPodCenami": "Ceny sú s DPH a sú orientačné – presnú ponuku pripravíme podľa vašej zákazky. Akciové sety platia do vypredania zásob.",
 
   "zdroje": {
@@ -302,7 +309,7 @@
 
     {
       "zdroj": "AK", "strana": 4, "znacka": "Svet dverí", "kolekcia": "Patras", "dostupnost": "skladom",
-      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm", "dodanie": "7 až 10 pracovných dní",
       "modely": [{ "nazov": "Patras", "typ": "presklené" }],
       "riadky": [
         { "povrch": "fólia", "dekory": [{ "paleta": "svetdveri", "len": ["biela", "dub Halifax", "kašmír"] }], "falcove": [["80–180 mm", 268], ["180–300 mm", 297]], "kridlo": 152 }
@@ -310,7 +317,7 @@
     },
     {
       "zdroj": "AK", "strana": 4, "znacka": "Svet dverí", "kolekcia": "Kavala", "dostupnost": "skladom",
-      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm", "dodanie": "7 až 10 pracovných dní",
       "modely": [{ "nazov": "Kavala", "typ": "plné" }],
       "riadky": [
         { "povrch": "fólia", "dekory": [{ "paleta": "svetdveri", "len": ["dub Halifax", "kašmír", "biela"] }], "falcove": [["80–180 mm", 268], ["180–300 mm", 297]], "kridlo": 152 }
@@ -318,7 +325,7 @@
     },
     {
       "zdroj": "AK", "strana": 4, "znacka": "Svet dverí", "kolekcia": "Larisa", "dostupnost": "skladom",
-      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm", "dodanie": "7 až 10 pracovných dní",
       "modely": [{ "nazov": "Larisa", "typ": "plné" }],
       "riadky": [
         { "povrch": "fólia", "dekory": [{ "paleta": "svetdveri", "len": ["kašmír", "dub Halifax", "biela"] }], "falcove": [["80–180 mm", 207], ["180–300 mm", 237]], "kridlo": 92 },
@@ -328,7 +335,7 @@
 
     {
       "zdroj": "AK", "strana": 7, "znacka": "Invado", "kolekcia": "Linea Forte", "dostupnost": "skladom",
-      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm", "dodanie": "7 až 10 pracovných dní",
       "modely": [{ "nazov": "Linea Forte 5", "typ": "presklené" }],
       "riadky": [
         { "povrch": "Enduro / Enduro 3D", "dekory": [{ "paleta": "invado-sklad", "len": ["dub európsky", "biela", "dub popolavý"] }], "ceny": [["75–179 mm", 280], ["180–299 mm", 310]], "kridlo": 170 },
@@ -338,7 +345,7 @@
     },
     {
       "zdroj": "AK", "strana": 7, "znacka": "Invado", "kolekcia": "Norma Decor", "dostupnost": "skladom",
-      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm", "dodanie": "7 až 10 pracovných dní",
       "modely": [{ "nazov": "Norma Decor 1", "typ": "plné" }],
       "riadky": [
         { "povrch": "Enduro / Enduro 3D", "dekory": [{ "paleta": "invado-sklad", "len": ["dub európsky", "biela", "dub popolavý"] }], "ceny": [["75–179 mm", 192], ["180–299 mm", 223]], "kridlo": 77 },
@@ -349,7 +356,7 @@
     },
     {
       "zdroj": "AK", "strana": 7, "znacka": "Invado", "kolekcia": "Aversa", "dostupnost": "skladom",
-      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm", "dodanie": "7 až 10 pracovných dní",
       "modely": [{ "nazov": "Aversa 1", "typ": "presklené" }],
       "riadky": [
         { "povrch": "Enduro / Enduro 3D", "dekory": [{ "paleta": "invado-sklad", "len": ["dub európsky", "biela", "dub popolavý"] }], "ceny": [["75–179 mm", 280], ["180–299 mm", 310]], "kridlo": 170 },
@@ -360,7 +367,7 @@
 
     {
       "zdroj": "AK", "strana": 8, "znacka": "Erkado", "kolekcia": "Laurencia", "dostupnost": "skladom",
-      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm", "dodanie": "7 až 10 pracovných dní",
       "modely": [{ "nazov": "Laurencia 1", "typ": "presklené" }],
       "riadky": [
         { "povrch": "ST CPL", "dekory": [{ "paleta": "erkado-st-cpl", "len": ["dub st", "biela st", "kašmír st"] }], "ceny": [["80–180 mm", 340], ["180–300 mm", 365]], "kridlo": 210 }
@@ -368,7 +375,7 @@
     },
     {
       "zdroj": "AK", "strana": 8, "znacka": "Erkado", "kolekcia": "Altamura", "dostupnost": "skladom",
-      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm", "dodanie": "7 až 10 pracovných dní",
       "modely": [{ "nazov": "Altamura 1", "typ": "plné" }],
       "riadky": [
         { "povrch": "ST CPL", "dekory": [{ "paleta": "erkado-st-cpl", "len": ["biela st", "kašmír st", "dub st"] }], "ceny": [["80–180 mm", 240], ["180–300 mm", 270]], "kridlo": 115 },
@@ -378,7 +385,7 @@
     },
     {
       "zdroj": "AK", "strana": 9, "znacka": "Erkado", "kolekcia": "Frézia", "dostupnost": "skladom",
-      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm", "dodanie": "7 až 10 pracovných dní",
       "modely": [{ "nazov": "Frézia 1", "typ": "presklené" }],
       "riadky": [
         { "povrch": "ST CPL", "dekory": [{ "paleta": "erkado-st-cpl", "len": ["dub st", "biela st", "kašmír st"] }], "falcove": [["80–180 mm", 350], ["180–300 mm", 375]], "kridlo": 220 }
@@ -386,7 +393,7 @@
     },
     {
       "zdroj": "AK", "strana": 9, "znacka": "Erkado", "kolekcia": "Frézia", "dostupnost": "skladom",
-      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm", "dodanie": "7 až 10 pracovných dní",
       "poznamka": "Vnútorná hrana pri skle je čiernej farby.",
       "modely": [{ "nazov": "Frézia 9", "typ": "presklené" }],
       "riadky": [
@@ -395,7 +402,7 @@
     },
     {
       "zdroj": "AK", "strana": 9, "znacka": "Erkado", "kolekcia": "Nemézia", "dostupnost": "skladom",
-      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm", "dodanie": "7 až 10 pracovných dní",
       "modely": [{ "nazov": "Nemézia 14", "typ": "plné" }],
       "riadky": [
         { "povrch": "ST CPL", "dekory": [{ "paleta": "erkado-st-cpl", "len": ["biela st", "kašmír st"] }], "falcove": [["80–180 mm", 350], ["180–300 mm", 375]], "kridlo": 220, "stitok": "Novinka" }
@@ -404,7 +411,7 @@
 
     {
       "zdroj": "AK", "strana": 10, "znacka": "Porta", "kolekcia": "Verte Home G", "dostupnost": "skladom",
-      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm", "dodanie": "7 až 10 pracovných dní",
       "modely": [{ "nazov": "Verte Home G.4", "typ": "presklené" }],
       "riadky": [
         { "povrch": "Soft CPL", "dekory": [{ "paleta": "porta-2-uni-soft-cpl", "len": ["biela"] }], "ceny": [["75–180 mm", 310], ["180–300 mm", 340]], "kridlo": 180 }
@@ -412,7 +419,7 @@
     },
     {
       "zdroj": "AK", "strana": 10, "znacka": "Porta", "kolekcia": "Porta Decor", "dostupnost": "skladom",
-      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm", "dodanie": "7 až 10 pracovných dní",
       "modely": [{ "nazov": "Porta Decor P", "typ": "plné" }],
       "riadky": [
         { "povrch": "Soft CPL", "dekory": [{ "paleta": "porta-2-uni-soft-cpl", "len": ["biela"] }], "ceny": [["75–180 mm", 235], ["180–300 mm", 260]], "kridlo": 110, "stitok": "Uvádzacia cena" },
@@ -421,7 +428,7 @@
     },
     {
       "zdroj": "AK", "strana": 10, "znacka": "Porta", "kolekcia": "Porta CPL", "dostupnost": "skladom",
-      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm",
+      "vCene": "komplet: dvere a zárubňa", "sirky": "60 až 90 cm", "dodanie": "7 až 10 pracovných dní",
       "modely": [{ "nazov": "Porta CPL 1.1", "naStrane": "CPL 1.1", "typ": "plné" }],
       "riadky": [
         { "povrch": "laminát CPL", "dekory": [{ "paleta": "porta-sklad-laminat" }], "ceny": [["75–180 mm", 280], ["180–300 mm", 295]], "kridlo": 125, "stitok": "Výhodná cena" }
@@ -429,7 +436,7 @@
     },
     {
       "zdroj": "AK", "strana": 10, "znacka": "Porta", "kolekcia": "Extreme", "dostupnost": "skladom", "druh": "vstupné",
-      "vCene": "komplet: dvere, zárubňa (profil 150 mm) a nerezový prah 120 mm", "sirky": "80 cm",
+      "vCene": "komplet: dvere, zárubňa (profil 150 mm) a nerezový prah 120 mm", "sirky": "80 cm", "dodanie": "7 až 10 pracovných dní",
       "poznamka": "Vstupné dvere, bezpečnostná trieda RC3, požiarna odolnosť EI 30.",
       "modely": [{ "nazov": "Extreme RC3", "typ": "plné" }],
       "riadky": [

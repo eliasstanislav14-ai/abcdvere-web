@@ -14,8 +14,11 @@
 export interface Variant {
   /** Poradie dekoru v spoločnej tabuľke dekorov. */
   d: number;
-  /** Je skladom? */
-  s: boolean;
+  /**
+   * Dostupnosť: 0 = na objednávku, 1 a viac = skladom; číslo je poradie lehoty
+   * v tabuľke lehôt + 1 (akciové sety „do 7 pracovných dní“, katalóg „7 až 10“).
+   */
+  s: number;
   /** Najnižšia cena kompletu v € s DPH. */
   c: number;
   /** Štítok z katalógu (poradie v tabuľke štítkov), -1 = žiadny. */
@@ -29,10 +32,10 @@ export interface Variant {
 }
 
 /** [d, s, c, st, t, k, o] – tak je variant zapísaný v stránke. */
-export type VariantZapis = [number, 0 | 1, number, number, number, number, number];
+export type VariantZapis = [number, number, number, number, number, number, number];
 
-export const zapis = (v: Variant): VariantZapis => [v.d, v.s ? 1 : 0, v.c, v.st, v.t, v.k, v.o];
-export const zoZapisu = ([d, s, c, st, t, k, o]: VariantZapis): Variant => ({ d, s: s === 1, c, st, t, k, o });
+export const zapis = (v: Variant): VariantZapis => [v.d, v.s, v.c, v.st, v.t, v.k, v.o];
+export const zoZapisu = ([d, s, c, st, t, k, o]: VariantZapis): Variant => ({ d, s, c, st, t, k, o });
 
 /** Dekor v spoločnej tabuľke. */
 export interface DekorTabulky {

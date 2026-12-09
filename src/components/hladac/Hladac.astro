@@ -9,7 +9,7 @@
  * Dáta: src/data/dvere.json. Pravidlá filtrovania: src/lib/hladac-vyber.ts.
  */
 import { cenyAktualizovane, farebneSkupiny, vetaPodCenami, vydanieKatalogu } from '../../lib/dvere';
-import { lehoty, nacitajHladac, SIZES_KRIDLA } from '../../lib/hladac';
+import { lehotaObjednavka, lehotySkladom, nacitajHladac, SIZES_KRIDLA } from '../../lib/hladac';
 import { CENOVE_PASMA, DOSTUPNOSTI, TYPY, cenovka, pocetViditelnych, poznamkaObrazka, slovoModel } from '../../lib/hladac-vyber';
 import { cesta } from '../../lib/cesta';
 import { viazat } from '../../lib/typografia';
@@ -30,9 +30,14 @@ const skupinyFiltrov = [
   { id: 'cena', nazov: 'Cena kompletu', moznosti: CENOVE_PASMA },
 ];
 
-const stavSkladom = { dlhy: `Skladom, ${lehoty.skladom}`, kratky: `Skladom ${lehoty.skladomKratko}` };
+/**
+ * Pás „Skladom, …“ podľa lehoty: akciové sety z letákov do 7 pracovných dní, skladové dvere
+ * z katalógu 7 až 10. Za čiarkou sú pevné medzery: úzky pás sa zalomí len za čiarkou.
+ */
+const pevne = (text: string) => text.replace(/, (.*)$/, (_, lehota: string) => `, ${lehota.replaceAll(' ', ' ')}`);
+const stavySkladom = lehotySkladom.map(({ dlhy, kratky }) => ({ dlhy: pevne(dlhy), kratky: pevne(kratky) }));
 /** Lehota je spojená pevnými medzerami: na úzkej karte sa pás zalomí za čiarkou, nie uprostred lehoty. */
-const stavObjednavka = `Na objednávku, ${lehoty.objednavka.replaceAll(' ', ' ')}`;
+const stavObjednavka = `Na objednávku, ${lehotaObjednavka.replaceAll(' ', ' ')}`;
 
 /** Tabuľky pre skript v prehliadači – varianty sa na ne odvolávajú číslom. */
 const udajePreSkript = JSON.stringify({
@@ -43,7 +48,7 @@ const udajePreSkript = JSON.stringify({
   sady: hladac.sady,
   bitySkupin: hladac.bitySkupin,
   nazvy: Object.fromEntries(skupinyFiltrov.map((skupina) => [skupina.id, Object.fromEntries(skupina.moznosti.map((m) => [m.id, m.nazov]))])),
-  stav: { skladom: stavSkladom, objednavka: stavObjednavka },
+  stav: { skladom: stavySkladom, objednavka: stavObjednavka },
 }).replace(/</g, '\\u003c');
 
 const karty = hladac.karty.map((karta) => {
@@ -138,10 +143,10 @@ const pocet = karty.length;
           >
             <div class="karta__javisko">
               <p class="karta__stav" data-pole="stav" data-skladom={karta.vybrany.s ? '1' : '0'}>
-                <span class="karta__stav-dlhy">{karta.vybrany.s ? stavSkladom.dlhy : stavObjednavka}</span>
-                <span class="karta__stav-kratky">{karta.vybrany.s ? stavSkladom.kratky : stavObjednavka}</span>
+                <span class="karta__stav-dlhy">{karta.vybrany.s ? stavySkladom[karta.vybrany.s - 1]!.dlhy : stavObjednavka}</span>
+                <span class="karta__stav-kratky">{karta.vybrany.s ? stavySkladom[karta.vybrany.s - 1]!.kratky : stavObjednavka}</span>
               </p>
-              <p class="karta__stitok" data-pole="stitok" hidden={!karta.stitok}>
+              <p class="karta__stitok" data-pole="stitok" data-na-obrazku hidden={!karta.stitok}>
                 {karta.stitok}
               </p>
               <p class="karta__zvislo" aria-hidden="true" data-pole="zvislo" data-dlhy={karta.naObrazku.length > 15 ? '' : undefined}>
@@ -163,7 +168,7 @@ const pocet = karty.length;
               ) : (
                 <div class="karta__kridlo karta__kridlo--chyba" data-kridlo data-bez-obrazka />
               )}
-              <p class="karta__cenovka">
+              <p class="karta__cenovka" data-na-obrazku>
                 <span class="karta__cenovka-popis" data-pole="druh-ceny">{karta.jeSet ? 'set od' : 'komplet od'}</span>
                 <strong aria-hidden="true" data-pole="cena">{cenovka(karta.cenaOd)}</strong>
                 <span class="len-pre-citacky" data-pole="cena-citacky">{karta.cenaOd} €</span>
@@ -582,6 +587,8 @@ const pocet = karty.length;
    * zalomí sa do dvoch zvislých riadkov.
    */
   .hladac .karta__zvislo {
+    grid-column: 1;
+    grid-row: 1;
     align-self: center;
     justify-self: center;
     max-height: var(--vyska-kridla);
@@ -604,6 +611,8 @@ const pocet = karty.length;
   }
 
   .hladac .karta__kridlo {
+    grid-column: 2;
+    grid-row: 1;
     position: relative;
     height: var(--vyska-kridla);
     overflow: hidden;
@@ -1006,7 +1015,7 @@ const pocet = karty.length;
     sady: VariantZapis[][];
     bitySkupin: Record<string, number>;
     nazvy: Record<SkupinaFiltra, Record<string, string>>;
-    stav: { skladom: { dlhy: string; kratky: string }; objednavka: string };
+    stav: { skladom: { dlhy: string; kratky: string }[]; objednavka: string };
   }
 
   interface Karta {
@@ -1204,8 +1213,8 @@ const pocet = karty.length;
       if (stav) {
         stav.dataset.skladom = variant.s ? '1' : '0';
         const [dlhy, kratky] = stav.children;
-        if (dlhy) dlhy.textContent = variant.s ? udaje.stav.skladom.dlhy : udaje.stav.objednavka;
-        if (kratky) kratky.textContent = variant.s ? udaje.stav.skladom.kratky : udaje.stav.objednavka;
+        if (dlhy) dlhy.textContent = variant.s ? udaje.stav.skladom[variant.s - 1]!.dlhy : udaje.stav.objednavka;
+        if (kratky) kratky.textContent = variant.s ? udaje.stav.skladom[variant.s - 1]!.kratky : udaje.stav.objednavka;
       }
       const stitok = pole(karta, 'stitok');
       if (stitok) {
@@ -1393,7 +1402,7 @@ const pocet = karty.length;
       if (variant && variant !== karta.vybrany) {
         vyber(karta, variant, variant.c, true);
         const dekor = udaje.dekory[variant.d]!;
-        oznam.textContent = `${karta.nazov}, dekor ${dekor.n}: ${variant.s ? udaje.stav.skladom.dlhy : udaje.stav.objednavka}, od ${variant.c} €.`;
+        oznam.textContent = `${karta.nazov}, dekor ${dekor.n}: ${variant.s ? udaje.stav.skladom[variant.s - 1]!.dlhy : udaje.stav.objednavka}, od ${variant.c} €.`;
       }
     });
 

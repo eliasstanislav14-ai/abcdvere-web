@@ -67,8 +67,11 @@ export interface SuborBlok {
 export interface Subor {
   aktualizovane: string;
   vydanieKatalogu: string;
-  /** Texty lehôt na páse karty vo vyhľadávači (ZADANIE.md, 6.7 a 5.6). */
-  lehoty: { skladom: string; skladomKratko: string; objednavka: string };
+  /**
+   * Texty lehôt na páse karty vo vyhľadávači (ZADANIE.md, 6.7 a 5.6). Pri dverách skladom
+   * rozhoduje „dodanie“ rámčeka: kľúč v `skladom` je presne text z poľa „dodanie“.
+   */
+  lehoty: { skladom: Record<string, { dlhy: string; kratky: string }>; objednavka: string };
   vetaPodCenami: string;
   zdroje: Record<string, { nazov: string; subor: string }>;
   farebneSkupiny: { id: string; nazov: string }[];

@@ -143,6 +143,11 @@ export async function nacitajHladac(): Promise<Hladac> {
 
     for (const ponuka of ponuky) {
       const skladom = ponuka.dostupnost === 'skladom';
+      // Lehota dodania skladom: 1 = prvá v tabuľke lehôt, 2 = druhá… (0 = na objednávku).
+      const lehota = skladom ? KLUCE_LEHOT.indexOf(ponuka.dodanie ?? '') + 1 : 0;
+      if (skladom && lehota === 0) {
+        throw new Error(`Model „${model.nazov}“ (${ponuka.zdroj}) je skladom, ale jeho „dodanie“ nie je v tabuľke lehôt v dvere.json: „${ponuka.dodanie ?? ''}“.`);
+      }
       const cena = Math.min(...ponuka.ceny.map((c) => c.cena));
       const konstrukcia = ponuka.konstrukcia === 'falcové' ? 1 : ponuka.konstrukcia === 'bezfalcové' ? 2 : 0;
       for (const dekor of ponuka.dekory) {
@@ -160,7 +165,7 @@ export async function nacitajHladac(): Promise<Hladac> {
           continue;
         }
         const vlastny = kridlaDekorov[`../assets/modely/${model.id}--${dekor.id}.webp`]?.default;
-        const variant: Variant = { ...novy, s: skladom, k: konstrukcia, o: vlastny ? obrazky.push(await obrazok(vlastny)) - 1 : -1 };
+        const variant: Variant = { ...novy, s: lehota, k: konstrukcia, o: vlastny ? obrazky.push(await obrazok(vlastny)) - 1 : -1 };
         if (vlastny && !prvyVlastnyObrazok) prvyVlastnyObrazok = { variant, zdroj: vlastny };
         podlaKluca.set(kluc, variant);
         varianty.push(variant);
@@ -220,4 +225,7 @@ export async function nacitajHladac(): Promise<Hladac> {
   return { karty, dekory, obrazky, texty, stitky, sady, bitySkupin, vyrobcovia, chybajuceObrazky, chybajuceVzorky: [...chybajuceVzorky] };
 }
 
-export const lehoty = subor.lehoty;
+/** Lehoty dodania skladom v poradí, na ktoré sa odvoláva `Variant.s` (1 = prvá). */
+const KLUCE_LEHOT = Object.keys(subor.lehoty.skladom);
+export const lehotySkladom = Object.values(subor.lehoty.skladom);
+export const lehotaObjednavka = subor.lehoty.objednavka;
