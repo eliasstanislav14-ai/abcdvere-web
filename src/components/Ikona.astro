@@ -1,0 +1,25 @@
+---
+/**
+ * JEDNA IKONA zo spoločnej sady (src/lib/ikony.ts). Je len ozdobná –
+ * čítačky obrazovky ju preskočia, názov má vždy odkaz alebo tlačidlo okolo nej.
+ */
+import { IKONY, type NazovIkony } from '../lib/ikony';
+
+interface Props {
+  nazov: NazovIkony;
+}
+
+const { nazov } = Astro.props;
+---
+
+<svg
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+  focusable="false"
+  set:html={IKONY[nazov]}
+/>
