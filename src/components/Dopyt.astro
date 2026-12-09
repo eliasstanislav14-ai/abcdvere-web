@@ -169,6 +169,8 @@ const pole = (nazov: string) => `${id}-${nazov}`;
     gap: var(--r-1);
     align-content: start;
     min-width: 0;
+    /* Na stránke je nad poľom lepkavá hlavička, v okne len hlavička okna (tá nič neprekrýva). */
+    scroll-margin-top: var(--odstup-pola, calc(var(--hlavicka-lepkava) + var(--r-4)));
     margin: 0;
     padding: 0;
     border: 0;
@@ -379,7 +381,11 @@ const pole = (nazov: string) => `${id}-${nazov}`;
     const prvaChyba = Object.keys(chyby)[0];
     if (prvaChyba) {
       sprava(formular, '', '');
-      poliaChyby(formular, prvaChyba)[0]?.focus();
+      // Najprv posunúť celé pole aj s nadpisom pod hlavičku (Safari pri samotnom
+      // fokuse ukáže len políčko a nadpis nechá schovaný), potom doň dať kurzor.
+      const policko = poliaChyby(formular, prvaChyba)[0];
+      (policko?.closest('.pole') ?? policko)?.scrollIntoView({ block: 'start' });
+      policko?.focus({ preventScroll: true });
       return;
     }
 
