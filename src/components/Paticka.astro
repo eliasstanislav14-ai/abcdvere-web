@@ -5,7 +5,7 @@
  */
 import { Image } from 'astro:assets';
 import Ikona from './Ikona.astro';
-import logo from '../assets/logo/abc-dvere-zlte.png';
+import logo from '../assets/logo/abc-dvere-zlte.svg';
 import { firma } from '../data/firma';
 import { cesta } from '../lib/cesta';
 import { NAZOV_DNA, zoskupHodiny } from '../lib/otvorene';
@@ -35,7 +35,7 @@ const hodiny = zoskupHodiny(firma.otvaracieHodiny).map((skupina) => ({
   <div class="paticka__vnutro">
     <div class="paticka__znacka">
       <a href={cesta()} aria-label={`${firma.znacka} – úvodná stránka`}>
-        <Image src={logo} alt="" widths={[200, 400]} sizes="12.5rem" loading="lazy" />
+        <Image src={logo} alt="" loading="lazy" />
       </a>
       <p>{viazat(`Dvere v Prešove predávame od roku ${rokVzniku}.`)}</p>
     </div>

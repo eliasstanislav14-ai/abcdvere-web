@@ -21,6 +21,7 @@
     "@astrojs/check": "^0.9.12",
     "@napi-rs/canvas": "^1.2.1",
     "pdfjs-dist": "^6.5.438",
+    "potrace": "^2.1.8",
     "puppeteer-core": "^26.1.0",
     "typescript": "^6.0.3"
   }

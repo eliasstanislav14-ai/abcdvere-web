@@ -7,7 +7,7 @@
  * stavom otvorenia pri skrolovaní odíde, lišta s logom a telefónom ostáva.
  */
 import { Image } from 'astro:assets';
-import logo from '../assets/logo/abc-dvere-cierne.png';
+import logo from '../assets/logo/abc-dvere-cierne.svg';
 import { firma } from '../data/firma';
 import { cielRezervacie, hlavneMenu } from '../data/navigacia';
 import { cesta } from '../lib/cesta';
@@ -31,7 +31,7 @@ import { strucneHodiny } from '../lib/otvorene';
     </p>
 
     <a class="logo" href={cesta()} aria-label={`${firma.znacka} – úvodná stránka`}>
-      <Image src={logo} alt="" widths={[120, 240, 360]} sizes="7rem" loading="eager" />
+      <Image src={logo} alt="" loading="eager" />
     </a>
 
     <nav class="menu" id="hlavne-menu" aria-label="Hlavné menu">

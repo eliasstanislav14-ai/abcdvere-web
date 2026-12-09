@@ -15,9 +15,10 @@
  * a zmenšené PDF (etapa 3).
  */
 import sharp from 'sharp';
-import { mkdir, readdir, stat } from 'node:fs/promises';
+import { mkdir, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { obkresli, svgSubor } from './lib/krivky.mjs';
 
 const KOREN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PODKLADY = path.join(KOREN, 'podklady');
@@ -68,19 +69,17 @@ async function logo() {
   const ciel = path.join(KOREN, 'src', 'assets', 'logo');
   await mkdir(ciel, { recursive: true });
 
-  // Žlté logo (na tmavé pozadie a na fotky) – už má priehľadné pozadie.
-  const zlte = path.join(ciel, 'abc-dvere-zlte.png');
-  await sharp(path.join(zdroje, 'abc_logo.png'))
-    .resize({ width: 1600 })
-    .png({ compressionLevel: 9 })
-    .toFile(zlte);
-  await vypis(zlte);
+  // Logo v krivkách (SVG): obkreslené zo žltého loga s priehľadným pozadím.
+  // Jeden obrys, dve farby – čierne na svetlé a žlté pozadie, žlté na tmavé.
+  const obrys = await obkresli(path.join(zdroje, 'abc_logo.png'));
+  for (const [nazov, farba] of [['abc-dvere-cierne.svg', '#000000'], ['abc-dvere-zlte.svg', ZLTA]]) {
+    const subor = path.join(ciel, nazov);
+    await writeFile(subor, svgSubor(obrys, farba));
+    await vypis(subor);
+  }
 
-  // Čierne logo (na svetlé a žlté pozadie) – biele pozadie sa mení na priehľadné.
+  // Čierne logo ako obrázok – len na výrobu ikony stránky nižšie.
   const cierneVelke = await ciernePriehladne(path.join(zdroje, 'abc_logo_2.png'));
-  const cierne = path.join(ciel, 'abc-dvere-cierne.png');
-  await sharp(cierneVelke).resize({ width: 1600 }).png({ compressionLevel: 9 }).toFile(cierne);
-  await vypis(cierne);
 
   // Ikona stránky (malý obrázok na karte prehliadača): zárubňa a pootvorené
   // dvere s písmenom B z loga na žltom štvorci.
