@@ -1,0 +1,178 @@
+---
+/**
+ * CELÁ GALÉRIA REALIZÁCIÍ s filtrom podľa troch skupín (ZADANIE.md, kapitola 6.6).
+ * Zvolená skupina je v adrese stránky (?skupina=…), aby sa dal odkaz poslať.
+ */
+import Zaklad from '../../layouts/Zaklad.astro';
+import Galeria from '../../components/Galeria.astro';
+import { fotkyGalerie, skupinyGalerie } from '../../lib/galeria';
+import { cesta } from '../../lib/cesta';
+
+const moznosti = [
+  { id: '', nazov: 'Všetky', pocet: fotkyGalerie.length },
+  ...skupinyGalerie.map((skupina) => ({
+    ...skupina,
+    pocet: fotkyGalerie.filter((fotka) => fotka.skupina === skupina.id).length,
+  })),
+];
+---
+
+<Zaklad
+  titulok="Realizácie – fotky dverí a okien u zákazníkov | ABC DVERE"
+  popis="Fotky interiérových dverí, vchodových dverí do bytov a okien, ktoré sme dodali a namontovali."
+>
+  <div class="realizacie" data-realizacie>
+    <div class="realizacie__hlava">
+      <p class="popisok">Realizácie</p>
+      <h1>Naše realizácie</h1>
+      <p class="realizacie__uvod">Fotky dverí a okien z domov a bytov našich zákazníkov.</p>
+    </div>
+
+    <div class="realizacie__filter" role="group" aria-label="Zobraziť fotky">
+      {
+        moznosti.map((moznost) => (
+          <button type="button" class="cip" aria-pressed={moznost.id === '' ? 'true' : 'false'} data-skupina={moznost.id}>
+            {moznost.nazov} <span class="cip__pocet">{moznost.pocet}</span>
+          </button>
+        ))
+      }
+    </div>
+
+    <Galeria fotky={fotkyGalerie} hned={4} />
+
+    <p class="len-pre-citacky" aria-live="polite" data-oznam></p>
+
+    <div class="realizacie__dalej">
+      <p>Páčia sa vám niektoré dvere? Napíšte nám, ktoré – pripravíme vám nezáväznú orientačnú kalkuláciu.</p>
+      <p class="realizacie__tlacidla">
+        <a class="tlacidlo tlacidlo--zlte" href={cesta('skladom/#dopyt')} data-zaujem data-model="">Poslať dopyt</a>
+        <a class="tlacidlo" href={cesta('skladom/')}>Nájsť dvere podľa farby a ceny</a>
+      </p>
+    </div>
+  </div>
+</Zaklad>
+
+<style>
+  .realizacie {
+    display: grid;
+    gap: var(--r-5);
+    max-width: var(--sirka-obsahu);
+    margin-inline: auto;
+    padding: var(--r-5) var(--okraj) var(--r-8);
+  }
+
+  .realizacie__hlava {
+    display: grid;
+    gap: var(--r-2);
+    max-width: 46rem;
+  }
+
+  .realizacie__hlava .popisok {
+    color: var(--kovanie);
+  }
+
+  .realizacie__hlava h1 {
+    font-size: var(--nadpis-2);
+  }
+
+  .realizacie__uvod {
+    font-size: var(--text-velky);
+  }
+
+  /* Filter: pokojné čipy, žltá len na zvolenom (rovnako ako vo vyhľadávači dverí). */
+  .realizacie__filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--r-2);
+  }
+
+  .cip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    min-height: 2.75rem;
+    padding: 0.4em 1em;
+    border: 1.5px solid var(--kovanie);
+    border-radius: var(--pilulka);
+    background: var(--papier);
+    font-weight: 600;
+    line-height: 1.15;
+    cursor: pointer;
+    transition:
+      background-color var(--rychlo),
+      border-color var(--rychlo);
+  }
+
+  .cip:hover {
+    border-color: var(--cierna);
+  }
+
+  .cip[aria-pressed='true'] {
+    border-color: var(--cierna);
+    background: var(--zlta);
+  }
+
+  .cip__pocet {
+    font-size: var(--text-maly);
+    font-weight: 500;
+    color: #33373b;
+  }
+
+  .realizacie__dalej {
+    display: grid;
+    gap: var(--r-4);
+    max-width: 46rem;
+    margin-top: var(--r-5);
+    padding-top: var(--r-5);
+    border-top: 3px solid var(--cierna);
+    font-size: var(--text-velky);
+  }
+
+  .realizacie__tlacidla {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--r-3);
+    font-size: var(--text);
+  }
+
+  .realizacie__tlacidla .tlacidlo {
+    white-space: normal;
+    text-align: center;
+  }
+</style>
+
+<script>
+  /** Filter podľa skupiny: skryje ostatné fotky a zapíše výber do adresy stránky. */
+  const koren = document.querySelector<HTMLElement>('[data-realizacie]');
+  if (koren) {
+    const tlacidla = [...koren.querySelectorAll<HTMLButtonElement>('button[data-skupina]')];
+    const polozky = [...koren.querySelectorAll<HTMLLIElement>('[data-galeria] > li')];
+    const oznam = koren.querySelector<HTMLElement>('[data-oznam]');
+    const platne = new Set(tlacidla.map((tlacidlo) => tlacidlo.dataset.skupina ?? ''));
+
+    function pouzi(skupina: string, { doAdresy = true, oznamit = true } = {}) {
+      let pocet = 0;
+      for (const polozka of polozky) {
+        polozka.hidden = skupina !== '' && polozka.dataset.skupina !== skupina;
+        if (!polozka.hidden) pocet += 1;
+      }
+      for (const tlacidlo of tlacidla) {
+        tlacidlo.setAttribute('aria-pressed', String((tlacidlo.dataset.skupina ?? '') === skupina));
+      }
+      if (oznamit && oznam) oznam.textContent = `Zobrazených fotiek: ${pocet}`;
+      if (doAdresy) {
+        const adresa = new URL(window.location.href);
+        if (skupina) adresa.searchParams.set('skupina', skupina);
+        else adresa.searchParams.delete('skupina');
+        window.history.replaceState(null, '', adresa);
+      }
+    }
+
+    for (const tlacidlo of tlacidla) {
+      tlacidlo.addEventListener('click', () => pouzi(tlacidlo.dataset.skupina ?? ''));
+    }
+
+    const zAdresy = new URLSearchParams(window.location.search).get('skupina') ?? '';
+    if (zAdresy && platne.has(zAdresy)) pouzi(zAdresy, { doAdresy: false, oznamit: false });
+  }
+</script>
