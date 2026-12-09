@@ -4,6 +4,7 @@
  * Všetky údaje sú v src/data/firma.ts.
  */
 import { Image } from 'astro:assets';
+import Ikona from './Ikona.astro';
 import logo from '../assets/logo/abc-dvere-zlte.png';
 import { firma } from '../data/firma';
 import { cesta } from '../lib/cesta';
@@ -71,9 +72,17 @@ const hodiny = zoskupHodiny(firma.otvaracieHodiny).map((skupina) => ({
 
       <section>
         <h2>Sledujte nás</h2>
-        <ul>
-          <li><a href={firma.odkazy.facebook} rel="noopener">Facebook</a></li>
-          <li><a href={firma.odkazy.instagram} rel="noopener">Instagram</a></li>
+        <ul class="paticka__siete">
+          <li>
+            <a href={firma.odkazy.facebook} rel="noopener" aria-label={`${firma.znacka} na Facebooku`}>
+              <Ikona nazov="facebook" />
+            </a>
+          </li>
+          <li>
+            <a href={firma.odkazy.instagram} rel="noopener" aria-label={`${firma.znacka} na Instagrame`}>
+              <Ikona nazov="instagram" />
+            </a>
+          </li>
         </ul>
       </section>
     </div>
@@ -203,6 +212,33 @@ const hodiny = zoskupHodiny(firma.otvaracieHodiny).map((skupina) => ({
 
   .paticka__poznamka {
     color: #c3c7cc;
+  }
+
+  /* --- Facebook a Instagram ako okrúhle ikonky (ako nálepky na dverách) ------ */
+  .paticka__siete {
+    display: flex;
+    gap: var(--r-3);
+  }
+
+  .paticka__siete a {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: var(--zlta);
+    color: var(--cierna);
+    transition: background-color var(--rychlo);
+  }
+
+  .paticka__siete a:hover {
+    background: var(--papier);
+    color: var(--cierna);
+  }
+
+  .paticka__siete :global(svg) {
+    width: 1.375rem;
+    height: 1.375rem;
   }
 
   /* --- Údaje firmy ------------------------------------------------------------ */
