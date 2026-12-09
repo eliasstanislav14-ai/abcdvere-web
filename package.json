@@ -13,7 +13,8 @@
     "test-otvorene": "node scripts/test-otvorene.mjs",
     "kontrola-cien": "node scripts/kontrola-cien.mjs",
     "snimky-podstranky": "node scripts/snimky-podstranky.mjs",
-    "novy-katalog": "node scripts/novy-katalog.mjs"
+    "novy-katalog": "node scripts/novy-katalog.mjs",
+    "kontrola-safari": "node scripts/kontrola-safari.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
@@ -24,6 +25,7 @@
     "@astrojs/check": "^0.9.12",
     "@napi-rs/canvas": "^1.2.1",
     "pdfjs-dist": "^6.5.438",
+    "playwright": "^1.65.2",
     "potrace": "^2.1.8",
     "puppeteer-core": "^26.1.0",
     "typescript": "^6.0.3"

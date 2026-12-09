@@ -19,12 +19,13 @@
  *             npm run snimky-podstranky -- https://…/abcdvere-web/   (nasadený web)
  */
 import sharp from 'sharp';
-import http from 'node:http';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spustPrehliadac } from './lib/prehliadac.mjs';
+import { kontrolaFokusu, kontrolaRozlozenia } from './lib/rozlozenie.mjs';
+import { spustServer } from './lib/server-dist.mjs';
 import { rozbal, slug } from '../src/lib/dvere-rozbal.ts';
 
 const KOREN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -58,55 +59,6 @@ function over(podmienka, popis, podrobnosti = '') {
   if (podmienka) ok(popis);
   else zaznam(`${popis}${podrobnosti ? ` – ${podrobnosti}` : ''}`);
   return Boolean(podmienka);
-}
-
-// ---------------------------------------------------------------------------
-// Malý server pre priečinok dist/ (aby skript nezávisel od bežiaceho náhľadu)
-// ---------------------------------------------------------------------------
-
-const TYPY = {
-  '.html': 'text/html; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.json': 'application/json',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.webp': 'image/webp',
-  '.woff2': 'font/woff2',
-  '.pdf': 'application/pdf',
-};
-
-async function spustServer() {
-  const server = http.createServer(async (poziadavka, odpoved) => {
-    try {
-      const cesta = decodeURIComponent(new URL(poziadavka.url, 'http://x').pathname);
-      if (!cesta.startsWith(ZAKLAD)) {
-        odpoved.writeHead(404).end('mimo webu');
-        return;
-      }
-      let subor = path.join(DIST, cesta.slice(ZAKLAD.length));
-      if (!subor.startsWith(DIST)) {
-        odpoved.writeHead(403).end();
-        return;
-      }
-      if (existsSync(subor) && (await stat(subor)).isDirectory()) subor = path.join(subor, 'index.html');
-      if (!existsSync(subor)) {
-        odpoved.writeHead(404).end('nenájdené');
-        return;
-      }
-      const hlavicky = { 'content-type': TYPY[path.extname(subor).toLowerCase()] ?? 'application/octet-stream' };
-      if (poziadavka.method === 'HEAD') {
-        odpoved.writeHead(200, { ...hlavicky, 'content-length': (await stat(subor)).size }).end();
-        return;
-      }
-      odpoved.writeHead(200, hlavicky).end(await readFile(subor));
-    } catch (chyba) {
-      odpoved.writeHead(500).end(String(chyba));
-    }
-  });
-  await new Promise((hotovo) => server.listen(0, '127.0.0.1', hotovo));
-  return { server, adresa: `http://127.0.0.1:${server.address().port}${ZAKLAD}` };
 }
 
 // ---------------------------------------------------------------------------
@@ -220,6 +172,10 @@ async function spolocnaKontrola(stranka, kde) {
   over(stav.bezObrazka === 0, `${kde}: každý model má obrázok krídla`, `${stav.bezObrazka} kariet bez obrázka`);
   over(stav.bezVzorky === 0, `${kde}: každý dekor má vzorku`, `${stav.bezVzorky} vzoriek bez obrázka`);
   over(stav.h1 === 1, `${kde}: jeden hlavný nadpis`, `nadpisov h1: ${stav.h1}`);
+  // Nič sa neprekrýva a nič nevyteká z karty (scripts/lib/rozlozenie.mjs).
+  await stranka.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  const rozlozenie = await stranka.evaluate(kontrolaRozlozenia, {});
+  over(rozlozenie.length === 0, `${kde}: texty, tlačidlá a obrázky sa neprekrývajú a nič nevyteká z karty`, rozlozenie.join('; '));
 }
 
 /** Čo je práve vidno vo vyhľadávači. */
@@ -295,8 +251,26 @@ async function kontrolaHladaca() {
   over(JSON.stringify(prve) === JSON.stringify(poradieHlavnej) || prve.every((m, i) => slug(m) === slug(poradieHlavnej[i])), 'prvé karty sú najpredávanejšie modely v poradí z hlavnej stránky', `${prve.join(', ')} ≠ ${poradieHlavnej.join(', ')}`);
 
   // Texty pásov.
+  // Lehota podľa rámčeka: akciové sety z letákov „do 7 pracovných dní“, skladové dvere z katalógu „7 až 10“.
+  const ocakavanyPas = (karta) => {
+    if (!karta.skladom) return [`Na objednávku, ${subor.lehoty.objednavka}`];
+    const ponuka = podlaNazvu.get(karta.model)?.ponuky.find((p) => p.dostupnost === 'skladom');
+    const lehota = subor.lehoty.skladom[ponuka?.dodanie ?? ''];
+    return lehota ? [lehota.dlhy, lehota.kratky] : [];
+  };
+  const zlePasy = stav.karty.filter((k) => !ocakavanyPas(k).includes(k.stav));
   const pasy = new Set(stav.karty.map((k) => k.stav));
-  over(pasy.has(`Skladom, ${subor.lehoty.skladom}`) && pasy.has(`Na objednávku, ${subor.lehoty.objednavka}`) && pasy.size === 2, 'pás karty: „Skladom, do 7 pracovných dní“ / „Na objednávku, 5 až 8 týždňov“', [...pasy].join(' · '));
+  over(
+    zlePasy.length === 0 && pasy.size === 3,
+    `pás karty podľa lehoty: ${[...pasy].join(' · ')}`,
+    zlePasy.slice(0, 4).map((k) => `${k.model}: „${k.stav}“`).join('; ') || [...pasy].join(' · '),
+  );
+  const setySkladom = stav.karty.filter((k) => k.skladom && ['defendoor', 'dre'].includes(k.znacka));
+  over(
+    setySkladom.length > 0 && setySkladom.every((k) => k.stav.includes('do 7')) && stav.karty.filter((k) => k.skladom && !['defendoor', 'dre'].includes(k.znacka)).every((k) => k.stav.includes('7 až 10')),
+    `„do 7 pracovných dní“ majú len akciové sety z letákov (${setySkladom.length}), ostatné dvere skladom „7 až 10 pracovných dní“`,
+    stav.karty.filter((k) => k.skladom).map((k) => `${k.model}: ${k.stav}`).slice(0, 6).join('; '),
+  );
 
   // Ceny: každá karta ukazuje cenu, ktorá v dátach pri modeli naozaj je, a je to najnižšia cena kompletu.
   const zleCeny = [];
@@ -571,7 +545,7 @@ async function kontrolaHladaca() {
         stlpcov: Math.max(...[...riadky.values()].map((v) => v.length)),
         nerovne: [...riadky.values()].filter((v) => new Set(v).size > 1).length,
         vyskyPasov: [...new Set(pasy.map((p) => p.vyska))],
-        zlePasy: pasy.filter((p) => p.pretrca || !p.vnutri || p.riadkov > (p.skladom ? 1 : 2)).slice(0, 4).map((p) => `${p.model}: „${p.text}“ (${p.riadkov} riadky)`),
+        zlePasy: pasy.filter((p) => p.pretrca || !p.vnutri || p.riadkov > 2).slice(0, 4).map((p) => `${p.model}: „${p.text}“ (${p.riadkov} riadky)`),
         dvojriadkove: pasy.filter((p) => p.riadkov === 2).length,
         textyPasov: [...new Set(pasy.map((p) => p.text))],
         zleZvisle: zvisle.filter((z) => z.text && (z.orezane || z.mimo)).slice(0, 5).map((z) => `${z.model}: ${z.text}`),
@@ -580,11 +554,12 @@ async function kontrolaHladaca() {
     });
     const kde = `/skladom/ ${obrazovka.nazov}`;
     over(rozmery.nerovne === 0, `${kde}: karty v jednom riadku sú rovnako vysoké (${rozmery.stlpcov} stĺpce)`, `nerovných riadkov: ${rozmery.nerovne}`);
-    over(rozmery.vyskyPasov.length === 1 && rozmery.zlePasy.length === 0, `${kde}: horný pás je všade rovnako vysoký a text sa doň celý zmestí${rozmery.dvojriadkove ? ` („Na objednávku,“ + lehota na dvoch riadkoch: ${rozmery.dvojriadkove} kariet)` : ''}`, `výšky ${rozmery.vyskyPasov.join('/')} px; ${rozmery.zlePasy.join('; ')}`);
+    over(rozmery.vyskyPasov.length === 1 && rozmery.zlePasy.length === 0, `${kde}: horný pás je všade rovnako vysoký a text sa doň celý zmestí${rozmery.dvojriadkove ? ` (stav + lehota na dvoch riadkoch: ${rozmery.dvojriadkove} kariet)` : ''}`, `výšky ${rozmery.vyskyPasov.join('/')} px; ${rozmery.zlePasy.join('; ')}`);
     over(rozmery.zleZvisle.length === 0, `${kde}: zvislé názvy dekorov nie sú orezané (najdlhší: „${rozmery.najdlhsi}“)`, rozmery.zleZvisle.join('; '));
     if (obrazovka.isMobile && obrazovka.width < 640) {
       over(rozmery.stlpcov === 2, `${kde}: výsledky sú v dvoch stĺpcoch`, `stĺpcov: ${rozmery.stlpcov}`);
-      over(rozmery.textyPasov.includes(`Skladom ${subor.lehoty.skladomKratko}`), `${kde}: pás skladom je skrátený na „Skladom ${subor.lehoty.skladomKratko}“`, rozmery.textyPasov.join(' · '));
+      const kratke = Object.values(subor.lehoty.skladom).map((l) => l.kratky);
+      over(kratke.every((t) => rozmery.textyPasov.includes(t)), `${kde}: pás skladom je skrátený na „${kratke.join('“ a „')}“`, rozmery.textyPasov.join(' · '));
     }
     await spolocnaKontrola(s, kde);
     await snimka(s, `skladom-${obrazovka.nazov}`);
@@ -653,6 +628,9 @@ async function kontrolaFormulara() {
     neplatne: f.querySelectorAll('[aria-invalid="true"]').length,
   }));
   over(Object.keys(chyby.texty).length === 7 && chyby.fokus === 'model' && chyby.neplatne > 0, 'prázdny formulár: pri každom povinnom poli je hlásenie a kurzor skočí na prvé', JSON.stringify(Object.keys(chyby.texty)));
+  await cakaj(900); // plynulé posunutie k prvému chybnému poľu
+  const fokus = await stranka.evaluate(kontrolaFokusu);
+  over(fokus === '', 'prvé chybné pole aj jeho nadpis vidno, lepkavá hlavička ich nezakrýva', fokus);
   over(poslane.length === 0, 'neúplný formulár sa neodosiela');
   await snimka(stranka, 'formular-390-chyby', { fullPage: false });
 
@@ -932,7 +910,7 @@ if (VZDIALENA) {
     console.error('Chýba zostavený web – najprv spustite „npm run build“.');
     process.exit(1);
   }
-  ({ server, adresa: ADRESA } = await spustServer());
+  ({ server, adresa: ADRESA } = await spustServer(DIST, ZAKLAD));
 }
 console.log(`Adresa: ${ADRESA}`);
 

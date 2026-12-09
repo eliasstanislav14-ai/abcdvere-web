@@ -1,0 +1,55 @@
+/**
+ * Malý server pre zostavený web (priečinok dist/), aby kontrolné skripty
+ * nezáviseli od bežiaceho náhľadu. Počúva len na tomto počítači (127.0.0.1).
+ */
+import http from 'node:http';
+import { existsSync } from 'node:fs';
+import { readFile, stat } from 'node:fs/promises';
+import path from 'node:path';
+
+const TYPY = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+  '.pdf': 'application/pdf',
+};
+
+/** Spustí server pre priečinok `DIST`; web je na adrese …/`ZAKLAD`. */
+export async function spustServer(DIST, ZAKLAD) {
+  const server = http.createServer(async (poziadavka, odpoved) => {
+    try {
+      const cesta = decodeURIComponent(new URL(poziadavka.url, 'http://x').pathname);
+      if (!cesta.startsWith(ZAKLAD)) {
+        odpoved.writeHead(404).end('mimo webu');
+        return;
+      }
+      let subor = path.join(DIST, cesta.slice(ZAKLAD.length));
+      if (!subor.startsWith(DIST)) {
+        odpoved.writeHead(403).end();
+        return;
+      }
+      if (existsSync(subor) && (await stat(subor)).isDirectory()) subor = path.join(subor, 'index.html');
+      if (!existsSync(subor)) {
+        odpoved.writeHead(404).end('nenájdené');
+        return;
+      }
+      const hlavicky = { 'content-type': TYPY[path.extname(subor).toLowerCase()] ?? 'application/octet-stream' };
+      if (poziadavka.method === 'HEAD') {
+        odpoved.writeHead(200, { ...hlavicky, 'content-length': (await stat(subor)).size }).end();
+        return;
+      }
+      odpoved.writeHead(200, hlavicky).end(await readFile(subor));
+    } catch (chyba) {
+      odpoved.writeHead(500).end(String(chyba));
+    }
+  });
+  await new Promise((hotovo) => server.listen(0, '127.0.0.1', hotovo));
+  return { server, adresa: `http://127.0.0.1:${server.address().port}${ZAKLAD}` };
+}
+

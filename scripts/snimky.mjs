@@ -433,15 +433,24 @@ for (const obrazovka of OBRAZOVKY) {
   if (nazvyDveri.join('|') !== Object.keys(OZNACENIE).join('|'))
     zaznam(`klávesnica: názvy dverí pre čítačky nesedia so zadaním (${nazvyDveri.join(', ')})`);
 
-  // Enter na dverách: krídlo sa otvorí a stránka prejde na cieľ.
-  await stranka.evaluate(() => document.querySelectorAll('[data-dvere]')[1].focus());
+  // Enter na dverách: krídlo sa otvorí a stránka prejde na cieľ (podstránku alebo
+  // časť tejto stránky – podľa toho, kam dvere vedú).
+  const cielDveri = await stranka.evaluate(() => {
+    const d = document.querySelectorAll('[data-dvere]')[1];
+    d.focus();
+    return d.href;
+  });
+  const prechod = stranka.waitForNavigation({ timeout: 8000 }).catch(() => null);
   await stranka.keyboard.press('Enter');
   await cakaj(330);
   await stranka.screenshot({ path: subor('pocitac-dvere-sa-otvaraju') });
-  await cakaj(1500);
-  const poKliku = await stranka.evaluate(() => ({ posun: window.scrollY, kotva: window.location.hash }));
-  console.log(`  po stlačení Enter: adresa ${poKliku.kotva || '(bez zmeny)'}, stránka sa posunula o ${Math.round(poKliku.posun)} px`);
-  if (poKliku.kotva !== '#skladom') zaznam('klik na dvere: adresa sa nezmenila na cieľ');
+  const ineStranka = new URL(cielDveri).pathname !== new URL(stranka.url()).pathname;
+  if (ineStranka) await prechod;
+  else await cakaj(1500);
+  const poKliku = stranka.url();
+  console.log(`  po stlačení Enter: adresa ${poKliku.replace(ADRESA, '/')}`);
+  if (poKliku !== cielDveri) zaznam(`klik na dvere: stránka neprešla na cieľ (${cielDveri})`);
+  if (ineStranka) await stranka.goto(ADRESA, { waitUntil: 'networkidle0' });
 
   // Ikonky v pätičke: majú názov pre čítačky a dá sa do nich trafiť prstom.
   await stranka.evaluate(() => document.querySelector('.paticka__siete').scrollIntoView({ block: 'center', behavior: 'instant' }));
@@ -580,19 +589,23 @@ for (const obrazovka of [OBRAZOVKY[0], OBRAZOVKY[1]]) {
   if (po.obrazkov !== 1 || !po.nacitany || po.obrazok === pred.obrazok) zaznam(`${obrazovka.nazov}: obrázok krídla sa neprepol správne`);
   if (po.stlacene !== 1) zaznam(`${obrazovka.nazov}: má byť označená práve jedna vzorka`);
 
-  // „Mám záujem o tento model“ → kontakt s modelom a dekorom.
+  // „Mám záujem“ → okno s dopytom, model a dekor sú už vyplnené (od etapy 3).
   await stranka.$eval(`${karta} [data-zaujem]`, (odkaz) => odkaz.click());
-  await cakaj(1300);
-  const zaujem = await stranka.evaluate(() => ({
-    viditelna: !document.querySelector('[data-zaujem-sprava]').hidden,
-    text: document.querySelector('[data-zaujem-text]').textContent,
-    email: decodeURIComponent(document.querySelector('[data-zaujem-email]').href),
-    kotva: window.location.hash,
-  }));
+  await cakaj(600);
+  const zaujem = await stranka.evaluate(() => {
+    const okno = document.querySelector('[data-dopyt-okno]');
+    return {
+      otvorene: okno?.open ?? false,
+      model: okno?.querySelector('[name="model"]')?.value ?? '',
+      dekor: okno?.querySelector('[name="dekor"]')?.value ?? '',
+    };
+  });
   await stranka.screenshot({ path: subor(`zaujem-${obrazovka.nazov}`) });
-  console.log(`  záujem: „${zaujem.text}“ · ${zaujem.email}`);
-  if (!zaujem.viditelna || zaujem.text !== 'Kleopatra, dekor kašmír premium' || !zaujem.email.includes('Dopyt z webu – Kleopatra') || zaujem.kotva !== '#kontakt')
-    zaznam(`${obrazovka.nazov}: tlačidlo „Mám záujem“ nepreniesol model do kontaktu`);
+  console.log(`  záujem: okno s dopytom ${zaujem.otvorene ? 'otvorené' : 'NEOTVORENÉ'} · model „${zaujem.model}“ · dekor „${zaujem.dekor}“`);
+  if (!zaujem.otvorene || zaujem.model !== 'Kleopatra' || zaujem.dekor !== 'kašmír premium')
+    zaznam(`${obrazovka.nazov}: tlačidlo „Mám záujem“ neotvorilo dopyt s modelom a dekorom`);
+  await stranka.keyboard.press('Escape');
+  await cakaj(300);
 
   console.log('  … otázky a galéria');
   // Časté otázky: rozbalenie klávesnicou.
