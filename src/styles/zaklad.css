@@ -68,6 +68,11 @@ button {
   color: inherit;
 }
 
+/* Skryté je naozaj skryté, aj keď má prvok inde nastavené rozloženie. */
+[hidden] {
+  display: none !important;
+}
+
 /* Ciele odkazov nesmú skončiť schované pod lištou, ktorá ostáva hore. */
 [id] {
   scroll-margin-top: calc(var(--hlavicka-lepkava) + var(--r-4));
@@ -168,6 +173,48 @@ button {
   );
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
+}
+
+/* --- Sekcie hlavnej stránky ---------------------------------------------- */
+.sekcia {
+  padding-block: clamp(3.25rem, 7vw, 6rem);
+}
+
+.sekcia__vnutro {
+  max-width: var(--sirka-obsahu);
+  margin-inline: auto;
+  padding-inline: var(--okraj);
+}
+
+.sekcia__hlava {
+  display: grid;
+  gap: var(--r-3);
+  max-width: 46rem;
+  margin-bottom: clamp(2rem, 4vw, 3rem);
+}
+
+.sekcia__nadpis {
+  font-size: var(--nadpis-2);
+}
+
+.sekcia__uvod {
+  font-size: var(--text-velky);
+}
+
+/* Striedavé sekcie: letáková sivá so šikmými pruhmi (3.2). */
+.sekcia--siva {
+  background:
+    repeating-linear-gradient(-58deg, transparent 0 34px, rgb(255 255 255 / 0.5) 34px 68px),
+    var(--letakova-siva);
+}
+
+/* Malý široký popisok – ako „DVERE“ v logu. */
+.popisok {
+  font-size: var(--text-maly);
+  font-stretch: var(--sirka-siroka);
+  font-weight: var(--vaha-popisok);
+  line-height: 1.3;
+  letter-spacing: 0.01em;
 }
 
 @media (prefers-reduced-motion: reduce) {

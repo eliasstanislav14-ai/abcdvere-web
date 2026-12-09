@@ -1,22 +1,32 @@
 ---
+/**
+ * HLAVNÁ STRÁNKA (ZADANIE.md, kapitola 4)
+ *
+ * Poradie sekcií je dané zadaním. Zatiaľ chýbajú: upútavka na vizualizáciu
+ * (etapa 5), mapa a recenzie z Google (etapa 4) a kalendár na rezerváciu (etapa 4).
+ */
 import Zaklad from '../layouts/Zaklad.astro';
 import Uvod from '../components/Uvod.astro';
-import { riadokOShowroome, uvod } from '../data/uvod';
-
-/**
- * Miesta, kam vedú dvere na úvode a menu. Samotné sekcie pribudnú v etape 2
- * (najpredávanejšie skladom, sortiment, realizácie, rezervácia) a v etape 3
- * (katalógy). Dovtedy sú tu len prázdne značky, aby odkazy mali kam viesť.
- */
-const buduceSekcie = ['skladom', 'sortiment', 'realizacie', 'katalogy', 'rezervacia'];
+import Skladom from '../components/Skladom.astro';
+import Showroom from '../components/Showroom.astro';
+import Sortiment from '../components/Sortiment.astro';
+import Realizacie from '../components/Realizacie.astro';
+import Spolupraca from '../components/Spolupraca.astro';
+import Otazky from '../components/Otazky.astro';
+import Kontakt from '../components/Kontakt.astro';
+import { uvod } from '../data/uvod';
 ---
 
 <Zaklad
   titulok="Interiérové dvere Prešov – skladom do 7 dní | ABC DVERE"
-  popis={`${uvod.podnadpis} ${riadokOShowroome()}`}
+  popis={`${uvod.podnadpis} ${uvod.riadok.bezParkovania}`}
 >
   <Uvod />
-  <div>
-    {buduceSekcie.map((id) => <span id={id} />)}
-  </div>
+  <Skladom />
+  <Showroom />
+  <Sortiment />
+  <Realizacie />
+  <Spolupraca />
+  <Otazky />
+  <Kontakt />
 </Zaklad>

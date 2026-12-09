@@ -9,6 +9,7 @@ import pismoZakladne from '@fontsource-variable/archivo/files/archivo-latin-wdth
 import pismoDiakritika from '@fontsource-variable/archivo/files/archivo-latin-ext-wdth-normal.woff2?url';
 import Hlavicka from '../components/Hlavicka.astro';
 import Paticka from '../components/Paticka.astro';
+import { firma } from '../data/firma';
 import { nasadenie } from '../../nasadenie.config.mjs';
 import { cesta } from '../lib/cesta';
 
@@ -34,7 +35,7 @@ const { titulok, popis } = Astro.props;
     <link rel="apple-touch-icon" href={cesta('ikona-180.png')} />
     <meta name="theme-color" content="#fdcc03" />
   </head>
-  <body>
+  <body data-stahovanie={firma.datumStahovania} data-pasmo={firma.casovePasmo}>
     <a class="preskocit" href="#obsah">Preskočiť na obsah</a>
     <Hlavicka />
     <main id="obsah" tabindex="-1">
@@ -43,6 +44,25 @@ const { titulok, popis } = Astro.props;
     <Paticka />
   </body>
 </html>
+
+<script>
+  /**
+   * Sťahovanie showroomu (5.4): stránka sa zostaví pre deň zostavenia a tu sa
+   * v prehliadači prepne podľa dnešného dátumu – bez ručného zásahu.
+   *   data-faza="…"        ukáže sa len v danom období
+   *   data-plati="pred|po" ukáže sa len pred presťahovaním / po ňom
+   */
+  import { fazaShowroomu } from '../lib/showroom';
+
+  const { stahovanie = '', pasmo = 'Europe/Bratislava' } = document.body.dataset;
+  const { faza, prestahovane } = fazaShowroomu(new Date(), stahovanie, pasmo);
+  for (const prvok of document.querySelectorAll<HTMLElement>('[data-faza]')) {
+    prvok.hidden = prvok.dataset.faza !== faza;
+  }
+  for (const prvok of document.querySelectorAll<HTMLElement>('[data-plati]')) {
+    prvok.hidden = (prvok.dataset.plati === 'po') !== prestahovane;
+  }
+</script>
 
 <style>
   main:focus {

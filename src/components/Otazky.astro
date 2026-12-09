@@ -1,0 +1,144 @@
+---
+/**
+ * ČASTÉ OTÁZKY (ZADANIE.md, kapitola 5.6)
+ *
+ * Otázky sa rozbaľujú plynulo (3.5) a fungujú aj bez skriptu a klávesnicou
+ * (Enter alebo medzerník). Pre vyhľadávače sú označené ako FAQPage.
+ * Texty sú v src/data/otazky.ts.
+ */
+import { otazky } from '../data/otazky';
+import { viazat } from '../lib/typografia';
+
+const strukturovaneData = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: otazky.map((polozka) => ({
+    '@type': 'Question',
+    name: polozka.otazka,
+    acceptedAnswer: { '@type': 'Answer', text: polozka.odpoved },
+  })),
+};
+---
+
+<section class="sekcia sekcia--siva" id="otazky" aria-labelledby="otazky-nadpis">
+  <div class="sekcia__vnutro otazky">
+    <div class="sekcia__hlava">
+      <h2 class="sekcia__nadpis" id="otazky-nadpis">Časté otázky</h2>
+    </div>
+
+    <div class="otazky__zoznam">
+      {
+        otazky.map((polozka) => (
+          <details>
+            <summary>
+              <h3>{viazat(polozka.otazka)}</h3>
+              <span class="otazky__znak" aria-hidden="true" />
+            </summary>
+            <p>{viazat(polozka.odpoved)}</p>
+          </details>
+        ))
+      }
+    </div>
+  </div>
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(strukturovaneData)} />
+</section>
+
+<style>
+  .otazky {
+    display: grid;
+  }
+
+  .otazky__zoznam {
+    max-width: 52rem;
+    border-bottom: 2px solid var(--cierna);
+  }
+
+  details {
+    border-top: 2px solid var(--cierna);
+    background: var(--papier);
+  }
+
+  summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--r-4);
+    padding: var(--r-4) var(--r-4);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary:hover h3 {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-decoration-color: var(--zlta);
+    text-underline-offset: 0.18em;
+  }
+
+  summary:focus-visible {
+    outline-offset: -3px;
+  }
+
+  h3 {
+    font-size: 1.375rem;
+    font-stretch: 84%;
+    font-weight: 750;
+    line-height: 1.2;
+  }
+
+  /* Plus, ktoré sa po otvorení zmení na mínus. */
+  .otazky__znak {
+    position: relative;
+    width: 2rem;
+    height: 2rem;
+    background: var(--zlta);
+  }
+
+  .otazky__znak::before,
+  .otazky__znak::after {
+    content: '';
+    position: absolute;
+    left: 0.5rem;
+    right: 0.5rem;
+    top: calc(50% - 1.5px);
+    height: 3px;
+    background: var(--cierna);
+    transition: transform 250ms var(--plynulo);
+  }
+
+  .otazky__znak::after {
+    transform: rotate(90deg);
+  }
+
+  details[open] .otazky__znak::after {
+    transform: none;
+  }
+
+  details p {
+    max-width: 44rem;
+    padding: 0 var(--r-4) var(--r-5);
+  }
+
+  /* Plynulé rozbalenie – v prehliadačoch, ktoré ho vedia; inde sa odpoveď ukáže hneď. */
+  @supports (interpolate-size: allow-keywords) {
+    details {
+      interpolate-size: allow-keywords;
+    }
+
+    details::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition:
+        block-size 320ms var(--plynulo),
+        content-visibility 320ms allow-discrete;
+    }
+
+    details[open]::details-content {
+      block-size: auto;
+    }
+  }
+</style>

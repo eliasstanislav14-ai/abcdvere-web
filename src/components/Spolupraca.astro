@@ -1,0 +1,213 @@
+---
+/**
+ * AKO PREBIEHA SPOLUPRÁCA (ZADANIE.md, kapitoly 3.5 a 5.5)
+ *
+ * Štyri kroky spája čiara, ktorá sa pri skrolovaní postupne dokresľuje; krok,
+ * ku ktorému čiara práve došla, je podfarbený žltým zvýrazňovačom.
+ * Bez skriptu a pri vypnutých animáciách je čiara dokreslená celá.
+ */
+import { kroky } from '../data/spolupraca';
+import { viazat } from '../lib/typografia';
+---
+
+<section class="sekcia" id="spolupraca" aria-labelledby="spolupraca-nadpis">
+  <div class="sekcia__vnutro">
+    <div class="sekcia__hlava">
+      <h2 class="sekcia__nadpis" id="spolupraca-nadpis">Ako prebieha spolupráca</h2>
+    </div>
+
+    <ol class="kroky" data-kroky>
+      {
+        kroky.map((krok, i) => (
+          <li class="krok" data-krok>
+            <span class="krok__cislo" aria-hidden="true">
+              {i + 1}
+            </span>
+            <h3>
+              <span class="len-pre-citacky">{i + 1}. </span>
+              <span class="krok__nazov">{krok.nazov}</span>
+            </h3>
+            <p>{viazat(krok.popis)}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<style>
+  /* --postup: 0 až 1 – ako ďaleko je čiara dokreslená. */
+  .kroky {
+    --postup: 1;
+    --kruh: 3rem;
+    position: relative;
+    display: grid;
+    gap: var(--r-6);
+  }
+
+  /* Čiara: sivá stopa a na nej čierna, ktorá rastie. Na telefóne vedie zvislo. */
+  .kroky::before,
+  .kroky::after {
+    content: '';
+    position: absolute;
+    left: calc(var(--kruh) / 2 - 1.5px);
+    top: calc(var(--kruh) / 2);
+    bottom: calc(var(--kruh) / 2);
+    width: 3px;
+    background: var(--ciara);
+  }
+
+  .kroky::after {
+    background: var(--cierna);
+    transform: scaleY(var(--postup));
+    transform-origin: top;
+  }
+
+  .krok {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: var(--kruh) minmax(0, 1fr);
+    gap: var(--r-2) var(--r-4);
+  }
+
+  .krok__cislo {
+    grid-row: 1 / span 2;
+    display: grid;
+    place-items: center;
+    width: var(--kruh);
+    height: var(--kruh);
+    border: 3px solid var(--ciara);
+    background: var(--papier);
+    font-size: 1.5rem;
+    font-stretch: var(--sirka-uzka);
+    font-weight: var(--vaha-nadpis);
+    line-height: 1;
+    transition:
+      background-color 300ms,
+      border-color 300ms;
+  }
+
+  h3 {
+    align-self: center;
+    font-size: 1.625rem;
+    line-height: 1.1;
+  }
+
+  .krok p {
+    grid-column: 2;
+    max-width: 34rem;
+  }
+
+  /* Kroky, ku ktorým už čiara došla. */
+  .krok.je-hotovy .krok__cislo {
+    border-color: var(--cierna);
+  }
+
+  .krok.je-aktivny .krok__cislo {
+    border-color: var(--cierna);
+    background: var(--zlta);
+  }
+
+  /* Žltý ťah zvýrazňovača pod názvom aktívneho kroku – „pretiahne“ sa zľava. */
+  .krok__nazov {
+    padding: 0 0.12em;
+    margin-left: -0.12em;
+    background: linear-gradient(178.6deg, transparent 13%, var(--zlta) 15%, var(--zlta) 91%, transparent 93%)
+      no-repeat left / 0% 100%;
+    transition: background-size 450ms var(--plynulo);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  .krok.je-aktivny .krok__nazov {
+    background-size: 100% 100%;
+  }
+
+  /* Na počítači idú kroky vedľa seba a čiara vedie vodorovne. */
+  @media (min-width: 60rem) {
+    .kroky {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--r-5);
+    }
+
+    .kroky::before,
+    .kroky::after {
+      left: calc(var(--kruh) / 2);
+      right: calc(25% - var(--kruh) / 2 - var(--r-5) * 0.75);
+      top: calc(var(--kruh) / 2 - 1.5px);
+      bottom: auto;
+      width: auto;
+      height: 3px;
+    }
+
+    .kroky::after {
+      transform: scaleX(var(--postup));
+      transform-origin: left;
+    }
+
+    .krok {
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+      gap: var(--r-3);
+    }
+
+    .krok__cislo {
+      grid-row: auto;
+    }
+
+    .krok p {
+      grid-column: auto;
+    }
+  }
+</style>
+
+<script>
+  const zoznam = document.querySelector<HTMLElement>('[data-kroky]');
+  const bezPohybu = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  if (zoznam && !bezPohybu.matches) {
+    const kroky = [...zoznam.querySelectorAll<HTMLElement>('[data-krok]')];
+    let caka = false;
+
+    const prepocitaj = () => {
+      caka = false;
+      const r = zoznam.getBoundingClientRect();
+      const vyska = window.innerHeight;
+      // Čiara sa začne kresliť, keď zoznam vojde do dolnej časti obrazovky,
+      // a je hotová, keď je jeho koniec v hornej polovici.
+      const zaciatok = vyska * 0.85;
+      const koniec = vyska * 0.45;
+      const postup = Math.min(1, Math.max(0, (zaciatok - r.top) / (r.height + zaciatok - koniec)));
+      zoznam.style.setProperty('--postup', postup.toFixed(3));
+
+      const aktivny = postup <= 0 ? -1 : Math.min(kroky.length - 1, Math.floor(postup * kroky.length));
+      kroky.forEach((krok, i) => {
+        krok.classList.toggle('je-hotovy', i < aktivny);
+        krok.classList.toggle('je-aktivny', i === aktivny);
+      });
+    };
+
+    const priSkrolovani = () => {
+      if (caka) return;
+      caka = true;
+      requestAnimationFrame(prepocitaj);
+    };
+
+    // Počíta sa len vtedy, keď je zoznam blízko obrazovky.
+    new IntersectionObserver(
+      ([zaznam]) => {
+        if (zaznam?.isIntersecting) {
+          window.addEventListener('scroll', priSkrolovani, { passive: true });
+          window.addEventListener('resize', priSkrolovani, { passive: true });
+          prepocitaj();
+        } else {
+          window.removeEventListener('scroll', priSkrolovani);
+          window.removeEventListener('resize', priSkrolovani);
+        }
+      },
+      { rootMargin: '20% 0px' },
+    ).observe(zoznam);
+    prepocitaj();
+  }
+</script>

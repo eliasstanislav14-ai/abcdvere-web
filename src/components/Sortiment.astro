@@ -1,0 +1,180 @@
+---
+/**
+ * ČO PREDÁVAME (ZADANIE.md, kapitola 5.3)
+ *
+ * Veľký blok: interiérové dvere. Menší, zreteľne druhoradý blok: doplnkový
+ * sortiment. Pod nimi služby. Texty sú v src/data/sortiment.ts.
+ */
+import { doplnkovySortiment, hlavnySortiment, sluzby } from '../data/sortiment';
+import { viazat } from '../lib/typografia';
+---
+
+<section class="sekcia" id="sortiment" aria-labelledby="sortiment-nadpis">
+  <div class="sekcia__vnutro">
+    <div class="sekcia__hlava">
+      <h2 class="sekcia__nadpis" id="sortiment-nadpis">Čo predávame</h2>
+    </div>
+
+    <div class="sortiment">
+      <div class="sortiment__hlavny">
+        <h3>Interiérové dvere</h3>
+        <ul>
+          {
+            hlavnySortiment.map((polozka) => (
+              <li id={polozka.kotva}>
+                <strong>{polozka.nazov}</strong>
+                {polozka.popis && <span>{viazat(polozka.popis)}</span>}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div class="sortiment__vedla">
+        <div class="sortiment__doplnkovy">
+          <h3 class="popisok">Doplnkový sortiment</h3>
+          <ul>
+            {
+              doplnkovySortiment.map((polozka) => (
+                <li>
+                  <strong>{polozka.nazov}</strong>
+                  <span>{viazat(polozka.popis)}</span>
+                  {polozka.dopyt && (
+                    <a href="#kontakt" data-zaujem data-model={polozka.dopyt}>
+                      Poslať dopyt<span class="len-pre-citacky"> – {polozka.dopyt}</span>
+                    </a>
+                  )}
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+
+        <div class="sortiment__sluzby">
+          <h3 class="popisok">Služby</h3>
+          <ul>
+            {sluzby.map((sluzba) => <li>{viazat(sluzba)}</li>)}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .sortiment {
+    display: grid;
+    gap: var(--r-6);
+  }
+
+  /* --- Hlavný blok: čierna tabuľa so žltými názvami --------------------------- */
+  .sortiment__hlavny {
+    padding: clamp(1.5rem, 4vw, 3rem);
+    background: var(--cierna);
+    color: var(--papier);
+  }
+
+  .sortiment__hlavny h3 {
+    margin-bottom: var(--r-5);
+    font-size: clamp(2rem, 4vw, 3rem);
+    color: var(--zlta);
+  }
+
+  .sortiment__hlavny ul {
+    display: grid;
+    gap: 0 var(--r-6);
+  }
+
+  .sortiment__hlavny li {
+    display: grid;
+    gap: var(--r-1);
+    padding-block: var(--r-4);
+    border-top: 1px solid rgb(255 255 255 / 0.24);
+  }
+
+  .sortiment__hlavny strong {
+    font-size: 1.375rem;
+    font-stretch: 88%;
+    font-weight: 750;
+    line-height: 1.2;
+  }
+
+  .sortiment__hlavny span {
+    color: #d5d8dc;
+  }
+
+  /* --- Vedľajší stĺpec: doplnkový sortiment a služby --------------------------- */
+  .sortiment__vedla {
+    display: grid;
+    align-content: start;
+    gap: var(--r-6);
+  }
+
+  .popisok {
+    margin-bottom: var(--r-3);
+    color: var(--kovanie);
+  }
+
+  .sortiment__doplnkovy ul {
+    display: grid;
+    gap: var(--r-3);
+  }
+
+  .sortiment__doplnkovy li {
+    display: grid;
+    gap: 0.125rem;
+    padding-left: var(--r-4);
+    border-left: 3px solid var(--ciara);
+  }
+
+  .sortiment__doplnkovy span {
+    color: #33373b;
+  }
+
+  .sortiment__doplnkovy a {
+    justify-self: start;
+    font-weight: 700;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 2px;
+    text-decoration-color: var(--zlta);
+  }
+
+  .sortiment__doplnkovy a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .sortiment__sluzby ul {
+    display: grid;
+    gap: var(--r-2);
+  }
+
+  /* Žltý štvorček pred každou službou. */
+  .sortiment__sluzby li {
+    position: relative;
+    padding-left: 1.5rem;
+    font-weight: 600;
+  }
+
+  .sortiment__sluzby li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.42em;
+    width: 0.7rem;
+    height: 0.7rem;
+    background: var(--zlta);
+  }
+
+  @media (min-width: 40rem) {
+    .sortiment__hlavny ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .sortiment {
+      grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+      gap: clamp(2rem, 4vw, 4rem);
+    }
+  }
+</style>

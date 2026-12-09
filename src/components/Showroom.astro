@@ -1,0 +1,261 @@
+---
+/**
+ * ŽLTÝ PÁS O SHOWROOME (ZADANIE.md, kapitola 5.4) – jediný veľký žltý pás na stránke.
+ *
+ * Bez fotky: žltá plocha, veľké číslo domu 15 a naklonený biely panel s adresou
+ * a hodinami. Texty pre všetky obdobia sú v stránke naraz; ktorý sa ukáže, určí
+ * dátum sťahovania – pri zostavení aj v prehliadači (skript v layouts/Zaklad.astro).
+ */
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import { firma } from '../data/firma';
+import { cielRezervacie } from '../data/navigacia';
+import { fotkyShowroomu, parkovanieText, textyPasu } from '../data/showroom';
+import { NAZOV_DNA, zoskupHodiny } from '../lib/otvorene';
+import { datumSlovom, odkazNavigacie, stavShowroomu, type FazaShowroomu } from '../lib/showroom';
+import { viazat } from '../lib/typografia';
+
+const { faza: aktualna, prestahovane } = stavShowroomu(new Date(), firma);
+const fazy = Object.keys(textyPasu) as FazaShowroomu[];
+const datum = firma.datumStahovania ? datumSlovom(firma.datumStahovania) : '';
+
+const adresy = [
+  { plati: 'pred', nadpis: 'Showroom teraz', adresa: firma.adresa.sucasna, skryty: prestahovane },
+  { plati: 'po', nadpis: 'Showroom', adresa: firma.adresa.nova, skryty: !prestahovane },
+] as const;
+
+const hodiny = zoskupHodiny(firma.otvaracieHodiny)
+  .filter((skupina) => skupina.hodiny)
+  .map((skupina) => ({
+    dni:
+      skupina.od === skupina.po
+        ? NAZOV_DNA[skupina.od]
+        : `${NAZOV_DNA[skupina.od]} – ${NAZOV_DNA[skupina.po].toLowerCase()}`,
+    cas: `${skupina.hodiny!.od} – ${skupina.hodiny!.do}`,
+  }));
+
+const suboryFotiek = import.meta.glob<{ default: ImageMetadata }>('../assets/showroom/*', { eager: true });
+const fotky = fotkyShowroomu.flatMap((fotka) => {
+  const obrazok = suboryFotiek[`../assets/showroom/${fotka.subor}`];
+  return obrazok ? [{ src: obrazok.default, popis: fotka.popis }] : [];
+});
+---
+
+<section class="pas" id="showroom" aria-label="Showroom">
+  <div class="pas__vnutro">
+    <p class="pas__cislo" aria-hidden="true">15</p>
+
+    <div class="pas__text">
+      {
+        fazy.map((faza) => (
+          <div class="pas__sprava" data-faza={faza} hidden={faza !== aktualna}>
+            <h2 class="pas__nadpis">{textyPasu[faza].nadpis}</h2>
+            <p>{viazat(textyPasu[faza].text.replace('{datum}', datum))}</p>
+          </div>
+        ))
+      }
+      <div class="pas__tlacidla">
+        {
+          adresy.map(({ plati, adresa, skryty }) => (
+            <a
+              class="tlacidlo tlacidlo--cierne"
+              href={odkazNavigacie(adresa)}
+              rel="noopener"
+              data-plati={plati}
+              hidden={skryty}
+            >
+              Navigovať
+            </a>
+          ))
+        }
+        <a class="tlacidlo" href={cielRezervacie}>Rezervovať návštevu</a>
+      </div>
+    </div>
+
+    <div class="pas__panel">
+      {
+        adresy.map(({ plati, nadpis, adresa, skryty }) => (
+          <div class="pas__adresa" data-plati={plati} hidden={skryty}>
+            <h3 class="popisok">{nadpis}</h3>
+            <address>
+              {adresa.ulica}
+              <br />
+              {`${adresa.psc} ${adresa.mesto}`}
+            </address>
+            {adresa.parkovanieZdarma && <p class="pas__parkovanie">{parkovanieText}</p>}
+          </div>
+        ))
+      }
+      <div>
+        <h3 class="popisok">Otváracie hodiny</h3>
+        <dl class="pas__hodiny">
+          {
+            hodiny.map((riadok) => (
+              <div>
+                <dt>{riadok.dni}</dt>
+                <dd>{riadok.cas}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </div>
+
+    {
+      fotky.length > 0 && (
+        <ul class="pas__fotky">
+          {fotky.map((fotka) => (
+            <li>
+              <Image src={fotka.src} alt={fotka.popis} widths={[480, 800, 1200]} sizes="(min-width: 64rem) 28rem, 90vw" />
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .pas {
+    position: relative;
+    overflow: hidden;
+    background: var(--zlta);
+  }
+
+  .pas__vnutro {
+    position: relative;
+    display: grid;
+    gap: var(--r-7);
+    max-width: var(--sirka-obsahu);
+    margin-inline: auto;
+    padding: clamp(3.25rem, 7vw, 6rem) var(--okraj);
+  }
+
+  /* Veľké číslo domu ako typografický prvok – len obrys, aby neprekážalo textu. */
+  .pas__cislo {
+    position: absolute;
+    right: calc(var(--okraj) - 0.04em);
+    top: -0.1em;
+    font-size: clamp(13rem, 46vw, 30rem);
+    font-stretch: var(--sirka-uzka);
+    font-weight: 900;
+    line-height: 0.8;
+    letter-spacing: -0.03em;
+    color: transparent;
+    -webkit-text-stroke: 2px rgb(0 0 0 / 0.16);
+    user-select: none;
+    pointer-events: none;
+  }
+
+  .pas__text {
+    position: relative;
+    display: grid;
+    gap: var(--r-5);
+    max-width: 40rem;
+  }
+
+  .pas__sprava {
+    display: grid;
+    gap: var(--r-4);
+    font-size: var(--text-velky);
+    font-weight: 500;
+  }
+
+  .pas__nadpis {
+    font-size: clamp(2.25rem, 5vw, 3.75rem);
+  }
+
+  .pas__tlacidla {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--r-3);
+  }
+
+  .pas__tlacidla .tlacidlo:not(.tlacidlo--cierne):hover {
+    background: var(--cierna);
+    color: var(--papier);
+  }
+
+  /* Naklonený biely panel – jeden z mála zaoblených prvkov (3.6). */
+  .pas__panel {
+    position: relative;
+    display: grid;
+    gap: var(--r-5);
+    justify-self: start;
+    width: min(100%, 22rem);
+    padding: var(--r-5) var(--r-5) var(--r-6);
+    border-radius: 1.5rem;
+    background: var(--papier);
+    box-shadow: 0.5rem 0.75rem 0 rgb(0 0 0 / 0.14);
+    transform: rotate(-2.2deg);
+  }
+
+  .pas__panel .popisok {
+    margin-bottom: var(--r-1);
+    font-stretch: var(--sirka-siroka);
+    font-weight: var(--vaha-popisok);
+    color: var(--kovanie);
+  }
+
+  address {
+    font-size: 1.5rem;
+    font-stretch: 92%;
+    font-style: normal;
+    font-weight: 750;
+    line-height: 1.2;
+  }
+
+  .pas__parkovanie {
+    margin-top: var(--r-2);
+    font-weight: 600;
+  }
+
+  .pas__hodiny {
+    display: grid;
+    gap: var(--r-1);
+    margin: 0;
+  }
+
+  .pas__hodiny div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 var(--r-4);
+  }
+
+  .pas__hodiny dd {
+    margin: 0;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .pas__fotky {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: var(--r-4);
+  }
+
+  .pas__fotky :global(img) {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+
+  @media (min-width: 56rem) {
+    .pas__vnutro {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      column-gap: clamp(2rem, 6vw, 6rem);
+    }
+
+    .pas__panel {
+      justify-self: end;
+      margin-right: clamp(0rem, 4vw, 4rem);
+    }
+
+    .pas__fotky {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

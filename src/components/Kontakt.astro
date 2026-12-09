@@ -1,0 +1,226 @@
+---
+/**
+ * REZERVÁCIA A KONTAKT (ZADANIE.md, kapitoly 5.7 a 6.1)
+ *
+ * Kalendár na online rezerváciu pribudne v etape 4 (čaká sa na účet majiteľa).
+ * Dovtedy sekcia ukazuje telefón, e-mail, adresu a hodiny.
+ *
+ * Kým nie je dopytový formulár (etapa 3), tlačidlá „Mám záujem o tento model“
+ * vedú sem: sekcia si zapamätá model a dekor a vloží ich do predmetu e-mailu.
+ */
+import { firma } from '../data/firma';
+import { NAZOV_DNA, zoskupHodiny } from '../lib/otvorene';
+import { odkazNavigacie, stavShowroomu } from '../lib/showroom';
+
+const { prestahovane } = stavShowroomu(new Date(), firma);
+const adresy = [
+  { plati: 'pred', adresa: firma.adresa.sucasna, skryty: prestahovane },
+  { plati: 'po', adresa: firma.adresa.nova, skryty: !prestahovane },
+] as const;
+
+const hodiny = zoskupHodiny(firma.otvaracieHodiny).map((skupina) => ({
+  dni:
+    skupina.od === skupina.po
+      ? NAZOV_DNA[skupina.od]
+      : `${NAZOV_DNA[skupina.od]} – ${NAZOV_DNA[skupina.po].toLowerCase()}`,
+  cas: skupina.hodiny ? `${skupina.hodiny.od} – ${skupina.hodiny.do}` : 'zatvorené',
+}));
+---
+
+<section class="sekcia kontakt" id="rezervacia" aria-labelledby="kontakt-nadpis">
+  <div class="sekcia__vnutro kontakt__vnutro" id="kontakt" tabindex="-1">
+    <div class="kontakt__hlavne">
+      <h2 class="sekcia__nadpis" id="kontakt-nadpis">Príďte sa pozrieť do showroomu</h2>
+      <p class="sekcia__uvod">
+        Termín návštevy si dohodnite telefonicky. Online rezervácia termínu tu pribudne čoskoro.
+      </p>
+
+      <p class="kontakt__zaujem" data-zaujem-sprava hidden>
+        Máte záujem o: <strong data-zaujem-text></strong>. Zavolajte nám alebo napíšte e-mail – model už bude
+        v predmete správy.
+      </p>
+
+      <div class="kontakt__tlacidla">
+        <a class="tlacidlo tlacidlo--zlte kontakt__volat" href={firma.telefon.odkaz}>
+          Zavolať {firma.telefon.text}
+        </a>
+        <a class="tlacidlo" href={`mailto:${firma.email}`} data-zaujem-email data-email={firma.email}>
+          Napísať e-mail
+        </a>
+      </div>
+      <p class="kontakt__email">
+        E-mail: <a href={`mailto:${firma.email}`}>{firma.email}</a>
+      </p>
+    </div>
+
+    <div class="kontakt__udaje">
+      <div>
+        <h3 class="popisok">Showroom</h3>
+        {
+          adresy.map(({ plati, adresa, skryty }) => (
+            <div data-plati={plati} hidden={skryty}>
+              <address>
+                {adresa.ulica}
+                <br />
+                {`${adresa.psc} ${adresa.mesto}`}
+              </address>
+              {plati === 'pred' && <p class="kontakt__poznamka">čoskoro {firma.adresa.nova.ulica}</p>}
+              {adresa.parkovanieZdarma && <p>Parkovanie zdarma pri predajni</p>}
+              <p>
+                <a href={odkazNavigacie(adresa)} rel="noopener">
+                  Navigovať
+                </a>
+              </p>
+            </div>
+          ))
+        }
+      </div>
+
+      <div>
+        <h3 class="popisok">Otváracie hodiny</h3>
+        <dl class="kontakt__hodiny">
+          {
+            hodiny.map((riadok) => (
+              <div>
+                <dt>{riadok.dni}</dt>
+                <dd>{riadok.cas}</dd>
+              </div>
+            ))
+          }
+        </dl>
+        <p class="kontakt__poznamka">Mimo hodín individuálne po dohode.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .kontakt__vnutro {
+    display: grid;
+    gap: var(--r-7);
+  }
+
+  .kontakt__vnutro:focus {
+    outline: none;
+  }
+
+  .kontakt__hlavne {
+    display: grid;
+    gap: var(--r-4);
+    justify-items: start;
+    max-width: 40rem;
+  }
+
+  .kontakt__zaujem {
+    padding: var(--r-3) var(--r-4);
+    border-left: 6px solid var(--zlta);
+    background: var(--letakova-siva);
+  }
+
+  .kontakt__tlacidla {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--r-3);
+    margin-top: var(--r-2);
+  }
+
+  .kontakt__volat {
+    min-height: 3.5rem;
+    padding-inline: 1.5em;
+    font-size: 1.25rem;
+  }
+
+  .kontakt__udaje {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: var(--r-6);
+    align-content: start;
+  }
+
+  .kontakt__udaje > div {
+    display: grid;
+    align-content: start;
+    gap: var(--r-2);
+  }
+
+  .kontakt__udaje [data-plati] {
+    display: grid;
+    gap: var(--r-2);
+  }
+
+  .popisok {
+    color: var(--kovanie);
+  }
+
+  address {
+    font-size: 1.375rem;
+    font-stretch: 92%;
+    font-style: normal;
+    font-weight: 750;
+    line-height: 1.25;
+  }
+
+  a:not(.tlacidlo) {
+    font-weight: 700;
+    text-decoration-thickness: 2px;
+    text-decoration-color: var(--zlta);
+    text-underline-offset: 0.2em;
+  }
+
+  a:not(.tlacidlo):hover {
+    text-decoration-color: currentColor;
+  }
+
+  .kontakt__hodiny {
+    display: grid;
+    gap: var(--r-1);
+    max-width: 17rem;
+    margin: 0;
+  }
+
+  .kontakt__hodiny div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 var(--r-4);
+  }
+
+  .kontakt__hodiny dd {
+    margin: 0;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .kontakt__poznamka {
+    color: var(--kovanie);
+  }
+
+  @media (min-width: 60rem) {
+    .kontakt__vnutro {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      gap: clamp(2rem, 6vw, 6rem);
+    }
+  }
+</style>
+
+<script>
+  /**
+   * „Mám záujem o tento model“ – dočasne, kým nie je dopytový formulár:
+   * model a dekor sa ukážu v kontakte a vložia sa do predmetu e-mailu.
+   */
+  const sprava = document.querySelector<HTMLElement>('[data-zaujem-sprava]');
+  const text = sprava?.querySelector<HTMLElement>('[data-zaujem-text]');
+  const email = document.querySelector<HTMLAnchorElement>('[data-zaujem-email]');
+
+  document.addEventListener('click', (udalost) => {
+    const odkaz = (udalost.target as Element).closest<HTMLElement>('[data-zaujem]');
+    if (!odkaz || !sprava || !text || !email) return;
+    const model = odkaz.dataset.model ?? odkaz.closest<HTMLElement>('[data-model]')?.dataset.model ?? '';
+    if (!model) return;
+    const dekor = odkaz.dataset.dekor;
+    const zaujem = dekor ? `${model}, dekor ${dekor}` : model;
+    text.textContent = zaujem;
+    sprava.hidden = false;
+    email.href = `mailto:${email.dataset.email}?subject=${encodeURIComponent(`Dopyt z webu – ${zaujem}`)}`;
+  });
+</script>

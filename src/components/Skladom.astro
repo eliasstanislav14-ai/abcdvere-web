@@ -1,0 +1,103 @@
+---
+/**
+ * NAJPREDÁVANEJŠIE MODELY SKLADOM (ZADANIE.md, kapitola 5.2)
+ *
+ * Tri najpredávanejšie modely sú väčšie, za nimi ďalších päť. Modely, ceny
+ * a dekory sú v src/data/dvere.json.
+ */
+import ModelKarta from './ModelKarta.astro';
+import { cenyAktualizovane, modely, vetaPodCenami } from '../lib/dvere';
+import { viazat } from '../lib/typografia';
+
+const velke = modely.filter((model) => model.naHlavnej === 'velky');
+const male = modely.filter((model) => model.naHlavnej === 'maly');
+---
+
+<section class="sekcia skladom" id="skladom" aria-labelledby="skladom-nadpis">
+  <div class="sekcia__vnutro">
+    <div class="sekcia__hlava">
+      <h2 class="sekcia__nadpis" id="skladom-nadpis">Najpredávanejšie modely skladom</h2>
+      <p class="sekcia__uvod">
+        {viazat('Dvere, zárubňa a kľučka v jednej cene. Akciové sety s dodaním do 7 pracovných dní.')}
+      </p>
+    </div>
+
+    <ul class="skladom__velke">
+      {velke.map((model) => <li><ModelKarta model={model} velka /></li>)}
+    </ul>
+
+    <h3 class="skladom__podnadpis">Ďalšie dvere skladom</h3>
+    <ul class="skladom__male" tabindex="0" aria-label="Ďalšie dvere skladom – zoznam sa dá posúvať do strán">
+      {male.map((model) => <li><ModelKarta model={model} /></li>)}
+    </ul>
+
+    <p class="skladom__veta">
+      {viazat(vetaPodCenami)}
+      <span>Posledná aktualizácia cien: {cenyAktualizovane}.</span>
+    </p>
+  </div>
+</section>
+
+<style>
+  .skladom__velke,
+  .skladom__male {
+    display: grid;
+    gap: var(--r-4);
+  }
+
+  .skladom__velke > li,
+  .skladom__male > li {
+    display: grid;
+    min-width: 0;
+  }
+
+  .skladom__podnadpis {
+    margin: var(--r-7) 0 var(--r-4);
+    font-size: 1.75rem;
+  }
+
+  /* Na telefóne sa päť menších kariet posúva do strán, aby stránka nebola nekonečná. */
+  .skladom__male {
+    grid-auto-flow: column;
+    grid-auto-columns: min(16.5rem, 78vw);
+    margin-inline: calc(-1 * var(--okraj));
+    padding: 0 var(--okraj) var(--r-3);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--okraj);
+  }
+
+  .skladom__male > li {
+    scroll-snap-align: start;
+  }
+
+  .skladom__veta {
+    max-width: 52rem;
+    margin-top: var(--r-6);
+    font-size: var(--text-maly);
+    color: #33373b;
+  }
+
+  .skladom__veta span {
+    display: block;
+    margin-top: var(--r-1);
+    color: var(--kovanie);
+  }
+
+  @media (min-width: 48rem) {
+    .skladom__velke {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--r-5);
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .skladom__male {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      margin-inline: 0;
+      padding: 0;
+      overflow: visible;
+    }
+  }
+</style>

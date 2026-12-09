@@ -1,0 +1,397 @@
+---
+/**
+ * KARTA MODELU – dverné krídlo so zvislým názvom dekoru, vzorky dekorov na
+ * prepínanie, cenovka a tlačidlo „Mám záujem o tento model“ (ZADANIE.md, 5.2).
+ *
+ * Po kliknutí na vzorku sa krídlo „prezlečie“: nový dekor sa zasunie zboku ako
+ * posuvné dvere (3.5). Obrázky ostatných dekorov sa načítajú až pri prvom
+ * záujme o kartu, aby stránka nesťahovala desiatky obrázkov naraz.
+ */
+import { getImage } from 'astro:assets';
+import { cenaText, detailCeny, obrazokKridla, obrazokVzorky, type Model } from '../lib/dvere';
+
+interface Props {
+  model: Model;
+  velka?: boolean;
+}
+
+const { model, velka = false } = Astro.props;
+
+const VETA_BEZ_ODTLACKOV = 'Povrch, na ktorom nevidno odtlačky prstov.';
+const sizes = velka
+  ? '(min-width: 64rem) 17rem, (min-width: 48rem) 24vw, 50vw'
+  : '(min-width: 75rem) 11rem, 9.5rem';
+
+const dekory = await Promise.all(
+  model.dekory.map(async (dekor) => {
+    const zdroj = obrazokKridla(model.id, dekor.id);
+    const kridlo = await getImage({ src: zdroj, widths: [200, 320, 440, zdroj.width], format: 'webp', quality: 84 });
+    const vzorka = await getImage({ src: obrazokVzorky(model.id, dekor.id), width: 96, format: 'webp' });
+    return {
+      ...dekor,
+      src: kridlo.src,
+      srcset: kridlo.srcSet.attribute,
+      vzorka: vzorka.src,
+      cenaText: cenaText(dekor.cena),
+      detail: detailCeny(model, dekor),
+      povrch: dekor.bezOdtlackov ? VETA_BEZ_ODTLACKOV : '',
+      // Pohľad na pootvorené krídlo (biela s čiernou hranou) má iný tvar – nesmie sa roztiahnuť.
+      celeKridlo: Math.abs(zdroj.width / zdroj.height - 0.43) < 0.03,
+    };
+  }),
+);
+
+const prvy = dekory[0]!;
+const prvyObrazok = obrazokKridla(model.id, prvy.id);
+const idNadpisu = `model-${model.id}`;
+---
+
+<article class:list={['model', velka && 'model--velky']} aria-labelledby={idNadpisu} data-model={model.nazov}>
+  <div class="model__javisko">
+    <p class="model__zvislo" aria-hidden="true" data-pole="nazov">{prvy.nazov}</p>
+    <div class="model__kridlo" style={`aspect-ratio: ${prvyObrazok.width} / ${prvyObrazok.height}`} data-kridlo>
+      <img
+        class:list={[!prvy.celeKridlo && 'je-pohlad']}
+        src={prvy.src}
+        srcset={prvy.srcset}
+        sizes={sizes}
+        width={prvyObrazok.width}
+        height={prvyObrazok.height}
+        alt={`${model.nazov}, dekor ${prvy.nazov}`}
+        loading="lazy"
+        decoding="async"
+        data-dekor={prvy.id}
+      />
+    </div>
+    <p class="model__novinka" data-pole="novinka" hidden={!prvy.novinka}>Novinka</p>
+  </div>
+
+  <div class="model__text">
+    <p class="popisok">{model.znacka} · {model.rad.toLowerCase()}</p>
+    <h3 id={idNadpisu}>{model.nazov}</h3>
+
+    <div class="model__dekory" role="group" aria-label={`Dekor modelu ${model.nazov}`}>
+      {
+        dekory.map((dekor, i) => (
+          <button
+            type="button"
+            class="model__vzorka"
+            aria-pressed={i === 0 ? 'true' : 'false'}
+            title={dekor.nazov}
+            data-dekor={dekor.id}
+            data-nazov={dekor.nazov}
+            data-cena={dekor.cenaText}
+            data-detail={dekor.detail}
+            data-povrch={dekor.povrch}
+            data-novinka={dekor.novinka ? 'ano' : 'nie'}
+            data-pohlad={dekor.celeKridlo ? 'nie' : 'ano'}
+            data-src={dekor.src}
+            data-srcset={dekor.srcset}
+          >
+            <img src={dekor.vzorka} alt="" width="96" height="96" loading="lazy" decoding="async" />
+            <span class="len-pre-citacky">{dekor.nazov}</span>
+          </button>
+        ))
+      }
+    </div>
+
+    <div class="model__vyber" aria-live="polite">
+      <p class="model__dekor">Dekor: <strong data-pole="nazov">{prvy.nazov}</strong></p>
+      <p class="model__cena">
+        <strong data-pole="cena">{prvy.cenaText}</strong>
+        <span>{model.vCene}</span>
+      </p>
+      <p class="model__detail" data-pole="detail" hidden={prvy.detail === ''}>{prvy.detail}</p>
+      <p class="model__detail" data-pole="povrch" hidden={prvy.povrch === ''}>{prvy.povrch}</p>
+    </div>
+
+    <p class="model__detail">
+      {`Šírky ${model.sirky}${model.dodanie ? `, dodanie ${model.dodanie}` : ''}. ${model.poznamka ?? ''}`.trim()}
+    </p>
+
+    <a class="tlacidlo tlacidlo--cierne model__tlacidlo" href="#kontakt" data-zaujem data-dekor={prvy.nazov}>
+      Mám záujem o tento model
+    </a>
+  </div>
+</article>
+
+<style>
+  .model {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    min-width: 0;
+    background: var(--papier);
+    border: 1px solid var(--ciara);
+  }
+
+  /* --- Krídlo na sivom pozadí (aby bolo vidno aj biele dvere) ---------------- */
+  .model__javisko {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.5rem auto 1.5rem;
+    justify-content: center;
+    align-items: end;
+    gap: var(--r-2);
+    padding: var(--r-5) var(--r-3) 0;
+    background: linear-gradient(var(--letakova-siva) 0 calc(100% - 0.75rem), #d5d8dc calc(100% - 0.75rem));
+  }
+
+  /* Zvislý názov dekoru – ako nálepka na dverách v letáku. */
+  .model__zvislo {
+    align-self: center;
+    justify-self: center;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 0.8125rem;
+    font-stretch: var(--sirka-siroka);
+    font-weight: var(--vaha-popisok);
+    letter-spacing: 0.06em;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--kovanie);
+  }
+
+  .model__kridlo {
+    position: relative;
+    grid-column: 2;
+    height: var(--vyska-kridla, 15rem);
+    overflow: hidden;
+    box-shadow: 0 0.75rem 1.25rem -0.75rem rgb(0 0 0 / 0.45);
+    background: var(--letakova-siva);
+  }
+
+  .model__kridlo :global(img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+  }
+
+  .model__kridlo :global(img.je-pohlad) {
+    object-fit: contain;
+  }
+
+  /* Nový dekor sa zasúva sprava ako posuvné dvere. */
+  .model__kridlo :global(img.prichadza) {
+    z-index: 1;
+    transform: translateX(101%);
+  }
+
+  .model__kridlo :global(img.prichadza.je-tu) {
+    transform: none;
+    transition: transform 520ms var(--plynulo);
+  }
+
+  .model__novinka {
+    position: absolute;
+    top: var(--r-3);
+    right: var(--r-3);
+    padding: 0.2em 0.65em;
+    background: var(--zlta);
+    font-size: 0.8125rem;
+    font-stretch: var(--sirka-siroka);
+    font-weight: 750;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  /* --- Text karty -------------------------------------------------------------- */
+  .model__text {
+    display: grid;
+    grid-template-rows: auto auto auto auto 1fr auto;
+    gap: var(--r-3);
+    padding: var(--r-4);
+  }
+
+  .popisok {
+    color: var(--kovanie);
+  }
+
+  h3 {
+    font-size: 1.75rem;
+  }
+
+  .model__dekory {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--r-2);
+  }
+
+  /* Vzorka dekoru: štvorec s ostrými rohmi, vybraná má čierny rám. */
+  .model__vzorka {
+    position: relative;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0.25rem;
+    border: 2px solid transparent;
+    background: none;
+    cursor: pointer;
+  }
+
+  .model__vzorka img {
+    width: 100%;
+    height: 100%;
+    outline: 1px solid rgb(0 0 0 / 0.28);
+    outline-offset: -1px;
+  }
+
+  .model__vzorka:hover {
+    border-color: var(--kovanie);
+  }
+
+  .model__vzorka[aria-pressed='true'] {
+    border-color: var(--cierna);
+  }
+
+  .model__vyber {
+    display: grid;
+    gap: var(--r-1);
+  }
+
+  .model__cena {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--r-3);
+  }
+
+  .model__cena strong {
+    font-size: 2.125rem;
+    font-stretch: var(--sirka-uzka);
+    font-weight: var(--vaha-nadpis);
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  .model__cena span,
+  .model__detail {
+    font-size: var(--text-maly);
+    color: #33373b;
+  }
+
+  .model__tlacidlo {
+    justify-self: start;
+    white-space: normal;
+    text-align: center;
+  }
+
+  /* --- Tri najpredávanejšie: väčšie krídlo ------------------------------------ */
+  .model--velky {
+    --vyska-kridla: clamp(17rem, 62vw, 21rem);
+  }
+
+  .model--velky h3 {
+    font-size: clamp(2rem, 3vw, 2.5rem);
+  }
+
+  .model--velky .model__cena strong {
+    font-size: 2.75rem;
+  }
+
+  @media (min-width: 48rem) {
+    .model--velky {
+      --vyska-kridla: clamp(17rem, 30vw, 25rem);
+    }
+
+    .model--velky .model__text {
+      padding: var(--r-5);
+    }
+  }
+</style>
+
+<script>
+  /**
+   * Prepínanie dekorov. Jedna obsluha pre všetky karty na stránke.
+   * Bez skriptu ostane na karte prvý dekor – stránka sa dá čítať aj tak.
+   */
+  const bezPohybu = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function zmenDekor(tlacidlo: HTMLButtonElement) {
+    const karta = tlacidlo.closest<HTMLElement>('.model');
+    const kridlo = karta?.querySelector<HTMLElement>('[data-kridlo]');
+    if (!karta || !kridlo || tlacidlo.getAttribute('aria-pressed') === 'true') return;
+    const d = tlacidlo.dataset;
+
+    for (const ine of karta.querySelectorAll<HTMLButtonElement>('.model__vzorka')) {
+      ine.setAttribute('aria-pressed', String(ine === tlacidlo));
+    }
+
+    // Texty: názov dekoru, cena (mení sa len pri inej cene), doplnkové údaje.
+    const nastav = (pole: string, text: string) => {
+      for (const prvok of karta.querySelectorAll<HTMLElement>(`[data-pole="${pole}"]`)) {
+        if (prvok.textContent !== text) prvok.textContent = text;
+        if (pole !== 'nazov' && pole !== 'cena') prvok.hidden = text === '';
+      }
+    };
+    nastav('nazov', d.nazov ?? '');
+    nastav('cena', d.cena ?? '');
+    nastav('detail', d.detail ?? '');
+    nastav('povrch', d.povrch ?? '');
+    const novinka = karta.querySelector<HTMLElement>('[data-pole="novinka"]');
+    if (novinka) novinka.hidden = d.novinka !== 'ano';
+    karta.querySelector<HTMLElement>('[data-zaujem]')?.setAttribute('data-dekor', d.nazov ?? '');
+
+    // Krídlo: nový obrázok sa zasunie cez starý, starý sa potom odstráni.
+    const stary = [...kridlo.querySelectorAll('img')];
+    const novy = document.createElement('img');
+    novy.alt = `${karta.dataset.model}, dekor ${d.nazov}`;
+    novy.sizes = stary[0]?.sizes ?? '';
+    novy.srcset = d.srcset ?? '';
+    novy.src = d.src ?? '';
+    novy.dataset.dekor = d.dekor ?? '';
+    novy.decoding = 'async';
+    if (d.pohlad === 'ano') novy.className = 'je-pohlad';
+
+    const dokonci = () => {
+      novy.classList.remove('prichadza', 'je-tu');
+      for (const obrazok of stary) obrazok.remove();
+    };
+
+    if (bezPohybu.matches) {
+      kridlo.append(novy);
+      dokonci();
+      return;
+    }
+    novy.classList.add('prichadza');
+    kridlo.append(novy);
+    const spusti = () => {
+      // Dva kroky po sebe, aby prehliadač stihol zaznamenať východiskovú polohu.
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          novy.classList.add('je-tu');
+          novy.addEventListener('transitionend', dokonci, { once: true });
+          window.setTimeout(dokonci, 800);
+        }),
+      );
+    };
+    if (novy.complete) spusti();
+    else {
+      novy.addEventListener('load', spusti, { once: true });
+      novy.addEventListener('error', dokonci, { once: true });
+    }
+  }
+
+  document.addEventListener('click', (udalost) => {
+    const tlacidlo = (udalost.target as Element).closest<HTMLButtonElement>('.model__vzorka');
+    if (tlacidlo) zmenDekor(tlacidlo);
+  });
+
+  // Obrázky ostatných dekorov sa prednačítajú, až keď sa človek karty dotkne.
+  const prednacitane = new WeakSet<Element>();
+  const prednacitaj = (udalost: Event) => {
+    const karta = (udalost.target as Element).closest?.('.model');
+    if (!karta || prednacitane.has(karta)) return;
+    prednacitane.add(karta);
+    const sizes = karta.querySelector<HTMLImageElement>('[data-kridlo] img')?.sizes ?? '';
+    for (const tlacidlo of karta.querySelectorAll<HTMLButtonElement>('.model__vzorka[aria-pressed="false"]')) {
+      const obrazok = new Image();
+      obrazok.sizes = sizes;
+      obrazok.srcset = tlacidlo.dataset.srcset ?? '';
+      obrazok.src = tlacidlo.dataset.src ?? '';
+    }
+  };
+  document.addEventListener('pointerover', prednacitaj, { passive: true });
+  document.addEventListener('focusin', prednacitaj);
+</script>

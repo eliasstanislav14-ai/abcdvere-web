@@ -16,7 +16,11 @@ const rok = new Date().getFullYear();
 const rokVzniku = firma.udajeFirmy.vznik.slice(0, 4);
 
 // Adresa showroomu: do dňa sťahovania súčasná a pod ňou „čoskoro“ nová, potom už len nová.
-const { adresa: showroom, prestahovane } = stavShowroomu(new Date(), firma);
+const { prestahovane } = stavShowroomu(new Date(), firma);
+const adresy = [
+  { plati: 'pred', adresa: firma.adresa.sucasna },
+  { plati: 'po', adresa: firma.adresa.nova },
+] as const;
 
 const hodiny = zoskupHodiny(firma.otvaracieHodiny).map((skupina) => ({
   dni:
@@ -27,7 +31,7 @@ const hodiny = zoskupHodiny(firma.otvaracieHodiny).map((skupina) => ({
 }));
 ---
 
-<footer class="paticka" id="kontakt" tabindex="-1">
+<footer class="paticka">
   <div class="paticka__vnutro">
     <div class="paticka__znacka">
       <a href={cesta()} aria-label={`${firma.znacka} – úvodná stránka`}>
@@ -39,12 +43,29 @@ const hodiny = zoskupHodiny(firma.otvaracieHodiny).map((skupina) => ({
     <div class="paticka__stlpce">
       <section>
         <h2>Showroom</h2>
-        <address>
-          {showroom.ulica}<br />
-          {`${showroom.psc} ${showroom.mesto}`}
-        </address>
-        {!prestahovane && <p class="paticka__poznamka">čoskoro {firma.adresa.nova.ulica}</p>}
-        {showroom.parkovanieZdarma && <p>Parkovanie zdarma pri predajni</p>}
+        {
+          /* Obe adresy sú v stránke; ktorá sa ukáže, určí dátum sťahovania (aj v prehliadači). */
+          adresy.map(({ plati, adresa }) => (
+            <address data-plati={plati} hidden={(plati === 'po') !== prestahovane}>
+              {adresa.ulica}
+              <br />
+              {`${adresa.psc} ${adresa.mesto}`}
+            </address>
+          ))
+        }
+        <p class="paticka__poznamka" data-plati="pred" hidden={prestahovane}>
+          čoskoro {firma.adresa.nova.ulica}
+        </p>
+        {
+          adresy.map(
+            ({ plati, adresa }) =>
+              adresa.parkovanieZdarma && (
+                <p data-plati={plati} hidden={(plati === 'po') !== prestahovane}>
+                  Parkovanie zdarma pri predajni
+                </p>
+              ),
+          )
+        }
       </section>
 
       <section>
