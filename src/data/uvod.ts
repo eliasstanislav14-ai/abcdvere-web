@@ -3,13 +3,23 @@
  */
 import { firma } from './firma';
 import { cielRezervacie } from './navigacia';
+import type { NazovIkony } from '../lib/ikony';
 import { stavShowroomu } from '../lib/showroom';
 
 export type Dekor = 'zlty-lak' | 'dub-wotan' | 'kasmir' | 'colum-tmavy';
 
 export interface DvereUvodu {
-  /** Nápis zvislo na krídle – hovorí, čo sa po kliknutí stane. */
-  text: string;
+  /** Celý názov – čítajú ho čítačky obrazovky a vyhľadávače. */
+  nazov: string;
+  /** Jedno krátke slovo veľkým písmom pod nálepkou. */
+  slovo: string;
+  /**
+   * Malý dovetok pod slovom, rozdelený na dve časti. Na úzkych dverách
+   * (telefón) je každá časť na vlastnom riadku, na širokých sú vedľa seba.
+   */
+  dovetok: [string, string];
+  /** Obrázok v okrúhlej nálepke (sada je v src/lib/ikony.ts). */
+  ikona: NazovIkony;
   dekor: Dekor;
   /** Miesto na hlavnej stránke (#…) alebo adresa podstránky. */
   ciel: string;
@@ -32,10 +42,38 @@ export const uvod = {
   },
 
   dvere: [
-    { text: 'Rezervovať návštevu showroomu', dekor: 'zlty-lak', ciel: cielRezervacie },
-    { text: 'Najpredávanejšie modely skladom', dekor: 'dub-wotan', ciel: '#skladom' },
-    { text: 'Katalógy na stiahnutie', dekor: 'kasmir', ciel: '#katalogy' },
-    { text: 'Produkty a služby', dekor: 'colum-tmavy', ciel: '#sortiment' },
+    {
+      nazov: 'Rezervovať návštevu showroomu',
+      slovo: 'Rezervácia',
+      dovetok: ['návštevy', 'showroomu'],
+      ikona: 'kalendar',
+      dekor: 'zlty-lak',
+      ciel: cielRezervacie,
+    },
+    {
+      nazov: 'Najpredávanejšie modely skladom',
+      slovo: 'Skladom',
+      dovetok: ['dvere', 'do 7 dní'],
+      ikona: 'balik',
+      dekor: 'dub-wotan',
+      ciel: '#skladom',
+    },
+    {
+      nazov: 'Katalógy na stiahnutie',
+      slovo: 'Katalógy',
+      dovetok: ['a letáky na', 'stiahnutie'],
+      ikona: 'kniha',
+      dekor: 'kasmir',
+      ciel: '#katalogy',
+    },
+    {
+      nazov: 'Produkty a služby',
+      slovo: 'Sortiment',
+      dovetok: ['produkty', 'a služby'],
+      ikona: 'dvere',
+      dekor: 'colum-tmavy',
+      ciel: '#sortiment',
+    },
   ] satisfies DvereUvodu[],
 };
 

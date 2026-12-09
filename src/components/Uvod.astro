@@ -38,7 +38,10 @@ const obrazky: Record<Dekor, ImageMetadata | undefined> = {
         uvod.dvere.map((dvere, poradie) => (
           <li>
             <Dvere
-              text={dvere.text}
+              nazov={dvere.nazov}
+              slovo={dvere.slovo}
+              dovetok={dvere.dovetok}
+              ikona={dvere.ikona}
               ciel={cesta(dvere.ciel)}
               dekor={dvere.dekor}
               obrazok={obrazky[dvere.dekor]}
@@ -106,12 +109,12 @@ const obrazky: Record<Dekor, ImageMetadata | undefined> = {
     --medzera: clamp(0.5rem, 2.2cqw, 1.125rem);
     /* Koľkokrát sú dvere (aj so zárubňou) vyššie než širšie.
        2,28 = krídlo má šírku k výške 0,40, ako skutočné dvere.
-       Na telefóne sa štyri dvere v rade zmestia len užšie: 3,23 = krídlo 0,28. */
-    --pomer: 3.23;
+       Na telefóne sa štyri dvere v rade zmestia len užšie: 3,02 = krídlo 0,30. */
+    --pomer: 3.02;
 
     flex: 0 1 calc((100cqw - 3 * var(--medzera)) / 4 * var(--pomer));
-    /* Nižšie dvere už nejdú – zvislý nápis by sa do nich nezmestil. */
-    min-height: 15.5rem;
+    /* Nižšie dvere už nejdú – nálepka, nápis a kľučka by sa do nich nezmestili. */
+    min-height: 13rem;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-template-rows: minmax(0, 1fr);
