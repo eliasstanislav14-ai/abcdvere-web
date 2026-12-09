@@ -1,0 +1,63 @@
+---
+/**
+ * RIADOK S NAJBLIŽŠOU VÝNIMKOU pod otváracími hodinami (kapitola 6.8).
+ *
+ * „Mimoriadne 23. 12. – 6. 1.: zatvorené“ alebo „Mimoriadne 31. 12.: otvorené 9:00 – 12:00“.
+ * V stránke je skrytý; ukáže sa, až keď prehliadač načíta tabuľku majiteľa
+ * a nájde v nej výnimku, ktorá práve platí alebo príde. Minulé výnimky sa neukazujú.
+ */
+---
+
+<p class="vynimka-hodin" data-vynimka-hodin hidden>
+  <span class="vynimka-hodin__stitok">Mimoriadne</span>{' '}
+  <span><strong data-vynimka-kedy></strong>: <span data-vynimka-stav></span></span>
+</p>
+
+<script>
+  import { dnesnyDatum } from '../lib/showroom';
+  import { najblizsiaVynimka, popisVynimky } from '../lib/vynimky';
+  import { vynimkyZTabulky } from '../lib/vynimky-web';
+
+  const riadky = document.querySelectorAll<HTMLElement>('[data-vynimka-hodin]');
+  if (riadky.length > 0) {
+    void vynimkyZTabulky().then((vynimky) => {
+      const dnes = dnesnyDatum(new Date(), document.body.dataset.pasmo ?? 'Europe/Bratislava');
+      const vynimka = najblizsiaVynimka(vynimky, dnes);
+      if (!vynimka) return;
+      const { kedy, stav } = popisVynimky(vynimka, dnes);
+      for (const riadok of riadky) {
+        riadok.querySelector('[data-vynimka-kedy]')!.textContent = kedy;
+        riadok.querySelector('[data-vynimka-stav]')!.textContent = stav;
+        riadok.hidden = false;
+      }
+    });
+  }
+</script>
+
+<style>
+  .vynimka-hodin {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--r-1) var(--r-2);
+    margin-top: var(--r-2);
+    padding-top: var(--r-2);
+    border-top: 1px solid currentColor;
+    border-top-color: color-mix(in srgb, currentColor 25%, transparent);
+  }
+
+  .vynimka-hodin__stitok {
+    padding: 0.1em 0.45em;
+    background: var(--zlta);
+    color: var(--cierna);
+    font-size: 0.8125rem;
+    font-stretch: var(--sirka-siroka);
+    font-weight: 750;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .vynimka-hodin strong {
+    white-space: nowrap;
+  }
+</style>

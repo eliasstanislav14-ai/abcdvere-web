@@ -5,6 +5,7 @@
  */
 import { Image } from 'astro:assets';
 import Ikona from './Ikona.astro';
+import VynimkaHodin from './VynimkaHodin.astro';
 import logo from '../assets/logo/abc-dvere-zlte.svg';
 import { firma } from '../data/firma';
 import { cesta } from '../lib/cesta';
@@ -88,6 +89,7 @@ const hodiny = zoskupHodiny(firma.otvaracieHodiny).map((skupina) => ({
             ))
           }
         </dl>
+        <VynimkaHodin />
         <p class="paticka__poznamka">Mimo hodín individuálne po online rezervácii.</p>
       </section>
 

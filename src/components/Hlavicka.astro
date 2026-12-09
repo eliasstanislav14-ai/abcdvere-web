@@ -360,6 +360,8 @@ import { strucneHodiny } from '../lib/otvorene';
 
 <script>
   import { stavOtvorenia } from '../lib/otvorene';
+  import type { Vynimka } from '../lib/vynimky';
+  import { vynimkyZTabulky } from '../lib/vynimky-web';
 
   // --- Živý stav otvorenia: prepočíta sa v prehliadači, aby bol vždy aktuálny ---
   const stav = document.querySelector<HTMLElement>('[data-stav]');
@@ -371,8 +373,11 @@ import { strucneHodiny } from '../lib/otvorene';
     const sviatky = JSON.parse(stav.dataset.sviatky ?? '{}');
     const pasmo = stav.dataset.pasmo ?? 'Europe/Bratislava';
 
+    // Výnimky z tabuľky majiteľa (dovolenka, iné hodiny) sa doplnia, keď prídu.
+    let vynimky: Vynimka[] = [];
+
     const obnov = () => {
-      const { otvorene, text } = stavOtvorenia(new Date(), hodiny, sviatky, pasmo);
+      const { otvorene, text } = stavOtvorenia(new Date(), hodiny, sviatky, pasmo, vynimky);
       const ciarka = text.indexOf(', ');
       stav.dataset.otvorene = String(otvorene);
       hlavne.textContent = ciarka === -1 ? text : text.slice(0, ciarka + 1);
@@ -380,6 +385,10 @@ import { strucneHodiny } from '../lib/otvorene';
     };
 
     obnov();
+    void vynimkyZTabulky().then((nacitane) => {
+      vynimky = nacitane;
+      if (nacitane.length > 0) obnov();
+    });
     window.setInterval(obnov, 30_000);
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) obnov();

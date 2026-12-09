@@ -1,0 +1,9 @@
+Od,Do,Stav,Otvorené od,Otvorené do,Oznam
+31.2.2027,,zatvorené,,,neplatný dátum
+15.3.2027,10.3.2027,zatvorené,,,Do je pred Od
+16.3.2027,,dovolenka,,,neznámy stav
+17.3.2027,,otvorené,,,chýbajú časy
+18.3.2027,,otvorené,14:00,9:00,časy naopak
+ahoj,,,,,
+,,,,,
+19.3.2027,,zatvorené,,,Platný riadok

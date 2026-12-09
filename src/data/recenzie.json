@@ -1,0 +1,7 @@
+{
+  "_poznamka": "Hodnotenie z Google profilu firmy (ZADANIE.md, kapitola 6.4, krok 1). Nič sa nevymýšľa: čísla aj texty sa prepisujú presne z Google. hodnotenie = priemer hviezdičiek (napr. 4.6), pocet = počet hodnotení (napr. 32), stavK = deň, keď boli čísla odpísané (RRRR-MM-DD). Kým je hodnotenie null, web ukáže len tlačidlá na Google. recenzie = texty v pôvodnom znení: { \"meno\": \"…\", \"hviezdicky\": 5, \"text\": \"…\", \"datum\": \"RRRR-MM-DD\" }.",
+  "hodnotenie": null,
+  "pocet": null,
+  "stavK": "",
+  "recenzie": []
+}

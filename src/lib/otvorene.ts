@@ -7,7 +7,11 @@
  *
  * Počíta sa vždy v časovom pásme predajne (Europe/Bratislava), nie podľa
  * nastavenia zariadenia návštevníka.
+ *
+ * Výnimky z Google tabuľky majiteľa (kapitola 6.8) majú prednosť pred bežnými
+ * hodinami aj pred sviatkom.
  */
+import { denSlovom, vynimkaDna, type Vynimka } from './vynimky.ts';
 
 export type Den = 'pondelok' | 'utorok' | 'streda' | 'stvrtok' | 'piatok' | 'sobota' | 'nedela';
 
@@ -145,6 +149,7 @@ export function stavOtvorenia(
   hodiny: TyzdenneHodiny,
   sviatky: Sviatky,
   pasmo: string,
+  vynimky: readonly Vynimka[] = [],
 ): StavOtvorenia {
   const m = miestnyCas(teraz, pasmo);
 
@@ -152,10 +157,27 @@ export function stavOtvorenia(
   const denPodlaPosunu = (posun: number) => {
     const datum = new Date(Date.UTC(m.rok, m.mesiac - 1, m.den + posun));
     const den = DNI[datum.getUTCDay()] as Den;
-    return { datum, den, hodiny: jeSviatok(datum, sviatky) ? null : hodiny[den] };
+    const vynimka = vynimkaDna(vynimky, datum.toISOString().slice(0, 10));
+    const h = vynimka ? vynimka.hodiny : jeSviatok(datum, sviatky) ? null : hodiny[den];
+    return { datum, den, hodiny: h, vynimka };
   };
 
-  const dnes = denPodlaPosunu(0).hodiny;
+  const dnesnyDen = denPodlaPosunu(0);
+  // Dlhšie zatvorené podľa tabuľky (dovolenka): „Zatvorené do 6. januára“.
+  if (dnesnyDen.vynimka && !dnesnyDen.vynimka.otvorene) {
+    const dnesText = dnesnyDen.datum.toISOString().slice(0, 10);
+    const dniDoKonca = Math.round((Date.parse(dnesnyDen.vynimka.do) - Date.parse(dnesText)) / 86_400_000);
+    // Ak je v tom období niektorý deň predsa otvorený (iný riadok tabuľky), platí bežná veta.
+    let celeZatvorene = dniDoKonca > 0;
+    for (let posun = 1; posun <= dniDoKonca && celeZatvorene; posun++) {
+      if (denPodlaPosunu(posun).hodiny) celeZatvorene = false;
+    }
+    if (celeZatvorene) {
+      return { otvorene: false, text: `Zatvorené do ${denSlovom(dnesnyDen.vynimka.do)}` };
+    }
+  }
+
+  const dnes = dnesnyDen.hodiny;
   if (dnes) {
     if (m.minuty >= naMinuty(dnes.od) && m.minuty < naMinuty(dnes.do)) {
       return { otvorene: true, text: `Dnes otvorené do ${dnes.do}` };
@@ -165,7 +187,7 @@ export function stavOtvorenia(
     }
   }
 
-  for (let posun = 1; posun <= 60; posun++) {
+  for (let posun = 1; posun <= 120; posun++) {
     const dalsi = denPodlaPosunu(posun);
     if (!dalsi.hodiny) continue;
     let kedy: string;

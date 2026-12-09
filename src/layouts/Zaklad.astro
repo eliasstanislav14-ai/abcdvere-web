@@ -10,9 +10,11 @@ import pismoDiakritika from '@fontsource-variable/archivo/files/archivo-latin-ex
 import Hlavicka from '../components/Hlavicka.astro';
 import Paticka from '../components/Paticka.astro';
 import DopytOkno from '../components/DopytOkno.astro';
+import OznamPas from '../components/OznamPas.astro';
 import { firma } from '../data/firma';
 import { nasadenie } from '../../nasadenie.config.mjs';
 import { cesta } from '../lib/cesta';
+import { vynimkyCsv } from '../lib/nastavenia';
 
 interface Props {
   titulok: string;
@@ -36,8 +38,9 @@ const { titulok, popis } = Astro.props;
     <link rel="apple-touch-icon" href={cesta('ikona-180.png')} />
     <meta name="theme-color" content="#fdcc03" />
   </head>
-  <body data-stahovanie={firma.datumStahovania} data-pasmo={firma.casovePasmo}>
+  <body data-stahovanie={firma.datumStahovania} data-pasmo={firma.casovePasmo} data-vynimky={vynimkyCsv}>
     <a class="preskocit" href="#obsah">Preskočiť na obsah</a>
+    <OznamPas />
     <Hlavicka />
     <main id="obsah" tabindex="-1">
       <slot />

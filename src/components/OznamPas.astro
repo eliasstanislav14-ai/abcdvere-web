@@ -1,0 +1,71 @@
+---
+/**
+ * ÚZKY PÁS S OZNAMOM navrchu stránky (kapitola 6.8).
+ *
+ * Ukáže sa len počas platnosti výnimky, pri ktorej majiteľ v tabuľke vyplnil
+ * stĺpec „Oznam“ (napr. „Do 6. januára máme dovolenku. Dopyty vybavujeme e-mailom.“).
+ * Text je od majiteľa – vkladá sa ako obyčajný text, nikdy ako kód stránky.
+ */
+---
+
+<div class="oznam-pas" data-oznam-pas hidden>
+  <p><span class="oznam-pas__stitok">Oznam</span> <span data-oznam-text></span></p>
+</div>
+
+<script>
+  import { dnesnyDatum } from '../lib/showroom';
+  import { vynimkaDna } from '../lib/vynimky';
+  import { vynimkyZTabulky } from '../lib/vynimky-web';
+
+  const pas = document.querySelector<HTMLElement>('[data-oznam-pas]');
+  if (pas) {
+    void vynimkyZTabulky().then((vynimky) => {
+      const dnes = dnesnyDatum(new Date(), document.body.dataset.pasmo ?? 'Europe/Bratislava');
+      const oznam = vynimkaDna(vynimky, dnes)?.oznam ?? '';
+      if (!oznam) return;
+      pas.querySelector('[data-oznam-text]')!.textContent = oznam;
+      pas.hidden = false;
+    });
+  }
+</script>
+
+<style>
+  .oznam-pas {
+    background: var(--cierna);
+    color: var(--papier);
+    font-size: var(--text-maly);
+    font-weight: 550;
+    line-height: 1.35;
+  }
+
+  .oznam-pas p {
+    max-width: var(--sirka-obsahu);
+    margin-inline: auto;
+    padding: var(--r-2) var(--okraj);
+  }
+
+  .oznam-pas__stitok {
+    margin-right: var(--r-1);
+    padding: 0.05em 0.45em;
+    background: var(--zlta);
+    color: var(--cierna);
+    font-size: 0.8125rem;
+    font-stretch: var(--sirka-siroka);
+    font-weight: 750;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .oznam-pas:not([hidden]) {
+      animation: oznam-pas-prichod 320ms var(--plynulo);
+    }
+  }
+
+  @keyframes oznam-pas-prichod {
+    from {
+      opacity: 0;
+      transform: translateY(-0.5rem);
+    }
+  }
+</style>

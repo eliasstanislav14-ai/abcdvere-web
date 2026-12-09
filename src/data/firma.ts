@@ -99,10 +99,23 @@ export const firma = {
     /** Jednorazovo zatvorené dni (dovolenka, inventúra), formát 'RRRR-MM-DD'. */
     jednorazovo: [] as string[],
   },
+  /**
+   * Výnimky z otváracích hodín, ktoré si majiteľ píše sám do Google tabuľky
+   * (kapitola 6.8; návod pre majiteľa je v NAVOD.md). Stačí bežný odkaz na
+   * tabuľku zdieľanú „Ktokoľvek s odkazom“ (čitateľ), napr.
+   * 'https://docs.google.com/spreadsheets/d/…/edit#gid=0'.
+   * Prázdne = funkcia je vypnutá, platia len bežné hodiny a sviatky.
+   */
+  vynimkyCsvUrl: '',
 
   // --- Odkazy --------------------------------------------------------------
   odkazy: {
-    /** Odkaz na udalosť v Cal.com. Prázdne = namiesto kalendára sa ukáže telefón a „Zavolajte mi späť“. */
+    /**
+     * Odkaz na rezerváciu návštevy (kapitola 6.1), napr. 'https://cal.com/abcdvere/navsteva-showroomu'.
+     * Prázdne = namiesto kalendára sa ukáže telefón a formulár „Zavolajte mi späť“.
+     * Kalendár Cal.com sa vloží priamo do stránky; odkaz inej služby sa vloží
+     * ako okno so stránkou tej služby (src/lib/rezervacia.ts).
+     */
     rezervaciaUrl: '',
     facebook: 'https://www.facebook.com/abcdverepresov/',
     instagram: 'https://www.instagram.com/abcdverepresov/',
