@@ -11,7 +11,9 @@
     "priprav-podklady": "node scripts/priprav-podklady.mjs",
     "snimky": "node scripts/snimky.mjs",
     "test-otvorene": "node scripts/test-otvorene.mjs",
-    "kontrola-cien": "node scripts/kontrola-cien.mjs"
+    "kontrola-cien": "node scripts/kontrola-cien.mjs",
+    "snimky-podstranky": "node scripts/snimky-podstranky.mjs",
+    "novy-katalog": "node scripts/novy-katalog.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
