@@ -1,0 +1,158 @@
+{
+  "_poznamka": "MODELY DVERÍ S CENAMI. Zdroj: letáky Nová akcia 1–4, Katalóg skladoviek 2026 a Akciový katalóg 2026/10 (ZADANIE.md, kapitola 5.2). Ceny sú v eurách s DPH. Po každej zmene cien prepíšte aj dátum „aktualizovane“ (RRRR-MM-DD). Prvý dekor v zozname sa ukáže ako prvý.",
+  "aktualizovane": "2026-12-09",
+  "vetaPodCenami": "Ceny sú s DPH a sú orientačné – presnú ponuku pripravíme podľa vašej zákazky. Akciové sety platia do vypredania zásob.",
+  "modely": [
+    {
+      "id": "negra-pokoj",
+      "nazov": "Negra pokoj",
+      "znacka": "Defendoor",
+      "rad": "Akciový set skladom",
+      "zdroj": "Leták Nová akcia 1 a 4",
+      "naHlavnej": "velky",
+      "vCene": "set: dvere, zárubňa a kľučka",
+      "sirky": "60, 70 a 80 cm",
+      "mur": "100–140 a 140–180 mm",
+      "dodanie": "do 7 pracovných dní",
+      "poznamka": "",
+      "dekory": [
+        { "id": "colum-tmavy", "nazov": "colum tmavý", "cena": 245 },
+        { "id": "dub-sonoma", "nazov": "dub sonoma", "cena": 245 },
+        { "id": "biela", "nazov": "biela", "cena": 245 },
+        { "id": "dub-wotan", "nazov": "dub wotan", "cena": 245 },
+        { "id": "kasmir-premium", "nazov": "kašmír premium", "cena": 265, "kridlo": 145, "novinka": true }
+      ]
+    },
+    {
+      "id": "enzo-pokoj",
+      "nazov": "Enzo pokoj",
+      "znacka": "Defendoor",
+      "rad": "Akciový set skladom",
+      "zdroj": "Leták Nová akcia 2",
+      "naHlavnej": "velky",
+      "vCene": "set: dvere, zárubňa a kľučka",
+      "sirky": "60, 70 a 80 cm",
+      "mur": "100–140 a 140–180 mm",
+      "dodanie": "do 7 pracovných dní",
+      "poznamka": "",
+      "dekory": [
+        { "id": "biela", "nazov": "biela", "cena": 245 },
+        { "id": "colum-tmavy", "nazov": "colum tmavý", "cena": 245 },
+        { "id": "dub-sonoma", "nazov": "dub sonoma", "cena": 245 },
+        { "id": "dub-wotan", "nazov": "dub wotan", "cena": 245 }
+      ]
+    },
+    {
+      "id": "kleopatra",
+      "nazov": "Kleopatra",
+      "znacka": "Defendoor",
+      "rad": "Akciový set skladom",
+      "zdroj": "Leták Nová akcia 2, 3 a 4",
+      "naHlavnej": "velky",
+      "vCene": "set: dvere, zárubňa a kľučka",
+      "sirky": "60, 70 a 80 cm",
+      "mur": "100–140 a 140–180 mm",
+      "dodanie": "do 7 pracovných dní",
+      "poznamka": "Plné dvere, výplň voština. Biela je skladom aj v šírke 90 cm.",
+      "dekory": [
+        { "id": "dub-sonoma", "nazov": "dub sonoma", "cena": 175 },
+        { "id": "biela", "nazov": "biela", "cena": 175 },
+        { "id": "dub-wotan", "nazov": "dub wotan", "cena": 175 },
+        { "id": "colum-tmavy", "nazov": "colum tmavý", "cena": 175 },
+        { "id": "dub-halifax", "nazov": "dub halifax", "cena": 180, "novinka": true },
+        { "id": "kasmir-premium", "nazov": "kašmír premium", "cena": 205, "kridlo": 75, "novinka": true }
+      ]
+    },
+    {
+      "id": "patras",
+      "nazov": "Patras",
+      "znacka": "Svet dverí",
+      "rad": "Skladové dvere",
+      "zdroj": "Katalóg skladoviek 2026, s. 2; Akciový katalóg 2026/10, s. 4",
+      "naHlavnej": "maly",
+      "vCene": "komplet: dvere a zárubňa pre múr 80–180 mm",
+      "sirky": "60 až 90 cm",
+      "mur": "80–180 mm",
+      "murHruby": "180–300 mm",
+      "poznamka": "",
+      "dekory": [
+        { "id": "biela", "nazov": "biela", "cena": 268, "cenaHrubyMur": 297, "kridlo": 152 },
+        { "id": "dub-halifax", "nazov": "dub halifax", "cena": 268, "cenaHrubyMur": 297, "kridlo": 152 },
+        { "id": "kasmir", "nazov": "kašmír", "cena": 268, "cenaHrubyMur": 297, "kridlo": 152 }
+      ]
+    },
+    {
+      "id": "kavala",
+      "nazov": "Kavala",
+      "znacka": "Svet dverí",
+      "rad": "Skladové dvere",
+      "zdroj": "Katalóg skladoviek 2026, s. 3; Akciový katalóg 2026/10, s. 4",
+      "naHlavnej": "maly",
+      "vCene": "komplet: dvere a zárubňa pre múr 80–180 mm",
+      "sirky": "60 až 90 cm",
+      "mur": "80–180 mm",
+      "murHruby": "180–300 mm",
+      "poznamka": "",
+      "dekory": [
+        { "id": "dub-halifax", "nazov": "dub halifax", "cena": 268, "cenaHrubyMur": 297, "kridlo": 152 },
+        { "id": "kasmir", "nazov": "kašmír", "cena": 268, "cenaHrubyMur": 297, "kridlo": 152 },
+        { "id": "biela", "nazov": "biela", "cena": 268, "cenaHrubyMur": 297, "kridlo": 152 }
+      ]
+    },
+    {
+      "id": "larisa",
+      "nazov": "Larisa",
+      "znacka": "Svet dverí",
+      "rad": "Skladové dvere",
+      "zdroj": "Katalóg skladoviek 2026, s. 4; Akciový katalóg 2026/10, s. 4",
+      "naHlavnej": "maly",
+      "vCene": "komplet: dvere a zárubňa pre múr 80–180 mm",
+      "sirky": "60 až 90 cm",
+      "mur": "80–180 mm",
+      "murHruby": "180–300 mm",
+      "poznamka": "",
+      "dekory": [
+        { "id": "kasmir", "nazov": "kašmír", "cena": 207, "cenaHrubyMur": 237, "kridlo": 92 },
+        { "id": "dub-halifax", "nazov": "dub halifax", "cena": 207, "cenaHrubyMur": 237, "kridlo": 92 },
+        { "id": "biela", "nazov": "biela", "cena": 207, "cenaHrubyMur": 237, "kridlo": 92 },
+        { "id": "biela-cierna-hrana", "nazov": "biela s čiernou hranou", "cena": 220, "cenaHrubyMur": 250, "kridlo": 100 }
+      ]
+    },
+    {
+      "id": "laurencia-1",
+      "nazov": "Laurencia 1",
+      "znacka": "Erkado",
+      "rad": "Vyšší rad skladom",
+      "zdroj": "Akciový katalóg 2026/10, s. 8",
+      "naHlavnej": "maly",
+      "vCene": "komplet: dvere a zárubňa pre múr 80–180 mm",
+      "sirky": "60 až 90 cm",
+      "mur": "80–180 mm",
+      "murHruby": "180–300 mm",
+      "poznamka": "Keď chcete odolnejší povrch. Povrch ST CPL.",
+      "dekory": [
+        { "id": "dub-st", "nazov": "dub st", "cena": 340, "cenaHrubyMur": 365, "kridlo": 210 },
+        { "id": "biela-st", "nazov": "biela st", "cena": 340, "cenaHrubyMur": 365, "kridlo": 210, "bezOdtlackov": true },
+        { "id": "kasmir-st", "nazov": "kašmír st", "cena": 340, "cenaHrubyMur": 365, "kridlo": 210, "bezOdtlackov": true }
+      ]
+    },
+    {
+      "id": "altamura-1",
+      "nazov": "Altamura 1",
+      "znacka": "Erkado",
+      "rad": "Vyšší rad skladom",
+      "zdroj": "Akciový katalóg 2026/10, s. 8",
+      "naHlavnej": "maly",
+      "vCene": "komplet: dvere a zárubňa pre múr 80–180 mm",
+      "sirky": "60 až 90 cm",
+      "mur": "80–180 mm",
+      "murHruby": "180–300 mm",
+      "poznamka": "Keď chcete odolnejší povrch. Povrch ST CPL.",
+      "dekory": [
+        { "id": "biela-st", "nazov": "biela st", "cena": 240, "cenaHrubyMur": 270, "kridlo": 115, "bezOdtlackov": true },
+        { "id": "kasmir-st", "nazov": "kašmír st", "cena": 240, "cenaHrubyMur": 270, "kridlo": 115, "bezOdtlackov": true },
+        { "id": "dub-st", "nazov": "dub st", "cena": 240, "cenaHrubyMur": 270, "kridlo": 115 }
+      ]
+    }
+  ]
+}

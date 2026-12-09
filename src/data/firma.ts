@@ -41,8 +41,8 @@ export const firma = {
       psc: '080 01',
       mesto: 'Prešov',
       suradnice: { sirka: 49.0026169, dlzka: 21.2362747 },
-      // Vypnuté: majiteľ ešte nepotvrdil, či je parkovanie zdarma aj pri čísle 9.
-      // Po potvrdení stačí prepísať na `true`.
+      // Vypnuté natrvalo (rozhodnutie majiteľa): pri čísle 9 sa parkuje zložitejšie,
+      // preto sa tu parkovanie na webe nespomína vôbec.
       parkovanieZdarma: false,
     } satisfies Adresa,
     nova: {
@@ -50,7 +50,7 @@ export const firma = {
       psc: '080 01',
       mesto: 'Prešov',
       suradnice: null,
-      // Nový showroom má vlastné parkovacie miesta zdarma priamo pri predajni.
+      // Pri novom showroome je parkovanie bezplatné a oveľa priestrannejšie.
       parkovanieZdarma: true,
     } satisfies Adresa,
   },

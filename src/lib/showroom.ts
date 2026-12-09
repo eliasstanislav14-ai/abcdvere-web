@@ -41,6 +41,19 @@ function plusMesiace(datum: string, mesiace: number): string {
   return new Date(Date.UTC(rok, mesiac - 1 + mesiace, den)).toISOString().slice(0, 10);
 }
 
+/** Fáza podľa dátumu – stačí jej dátum sťahovania, preto ju vie spočítať aj prehliadač. */
+export function fazaShowroomu(
+  teraz: Date,
+  datumStahovania: string,
+  casovePasmo: string,
+): { faza: FazaShowroomu; prestahovane: boolean } {
+  const dnes = dnesnyDatum(teraz, casovePasmo);
+  if (datumStahovania === '' || dnes < datumStahovania) {
+    return { faza: datumStahovania === '' ? 'pripravujeme' : 'planovane', prestahovane: false };
+  }
+  return { faza: dnes < plusMesiace(datumStahovania, 3) ? 'nove' : 'bezne', prestahovane: true };
+}
+
 export function stavShowroomu(
   teraz: Date,
   udaje: {
@@ -50,20 +63,26 @@ export function stavShowroomu(
   },
 ): StavShowroomu {
   const { datumStahovania, casovePasmo, adresa } = udaje;
-  const dnes = dnesnyDatum(teraz, casovePasmo);
+  const { faza, prestahovane } = fazaShowroomu(teraz, datumStahovania, casovePasmo);
+  return prestahovane
+    ? { faza, prestahovane, adresa: adresa.nova, buduca: null }
+    : { faza, prestahovane, adresa: adresa.sucasna, buduca: adresa.nova };
+}
 
-  if (datumStahovania === '' || dnes < datumStahovania) {
-    return {
-      faza: datumStahovania === '' ? 'pripravujeme' : 'planovane',
-      prestahovane: false,
-      adresa: adresa.sucasna,
-      buduca: adresa.nova,
-    };
-  }
-  return {
-    faza: dnes < plusMesiace(datumStahovania, 3) ? 'nove' : 'bezne',
-    prestahovane: true,
-    adresa: adresa.nova,
-    buduca: null,
-  };
+/** '2027-03-01' → '1. marca 2027' (tvar po predložke „od“). */
+export function datumSlovom(datum: string): string {
+  const MESIACE = [
+    'januára', 'februára', 'marca', 'apríla', 'mája', 'júna',
+    'júla', 'augusta', 'septembra', 'októbra', 'novembra', 'decembra',
+  ];
+  const [rok = 0, mesiac = 1, den = 1] = datum.split('-').map(Number);
+  return `${den}. ${MESIACE[mesiac - 1]} ${rok}`;
+}
+
+/** Odkaz, ktorý v Mapách Google otvorí navigáciu na adresu. */
+export function odkazNavigacie(adresa: Adresa): string {
+  const ciel = adresa.suradnice
+    ? `${adresa.suradnice.sirka},${adresa.suradnice.dlzka}`
+    : `${adresa.ulica}, ${adresa.psc} ${adresa.mesto}`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(ciel)}`;
 }
