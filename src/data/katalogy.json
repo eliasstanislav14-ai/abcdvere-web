@@ -1,0 +1,117 @@
+{
+  "_poznamka": "Katalógy na stiahnutie (ZADANIE.md, kapitola 6.3). „zdroj“ je súbor v podklady/katalogy + logo/, „subor“ je názov, pod ktorým sa PDF zverejní. Po zmene spustite „npm run priprav-podklady -- katalogy“ – skript skopíruje PDF, vyrobí obálky a zapíše počet strán a veľkosť do katalogy-subory.json. Katalóg so „zverejnit“: false sa na web nedostane.",
+  "letaky": {
+    "id": "akciove-letaky",
+    "nazov": "Akciové letáky ABC DVERE",
+    "popis": "Akciové sety skladom: dvere, zárubňa a kľučka v jednej cene.",
+    "subor": "akciove-letaky-abc-dvere.pdf",
+    "obrazky": [
+      { "zdroj": "NOva_akcia_1.jpg", "nazov": "Nová akcia 1", "kod": "L1" },
+      { "zdroj": "NOva_akcia_2.jpg", "nazov": "Nová akcia 2", "kod": "L2" },
+      { "zdroj": "NOva_akcia_3.jpg", "nazov": "Nová akcia 3", "kod": "L3" },
+      { "zdroj": "NOva_akcia_4.jpg", "nazov": "Nová akcia 4", "kod": "L4" }
+    ]
+  },
+  "skupiny": [
+    {
+      "id": "najpredavanejsie",
+      "nazov": "Najpredávanejšie",
+      "katalogy": [
+        {
+          "id": "akciovy-katalog",
+          "nazov": "Akciový katalóg",
+          "rok": "2026/10",
+          "popis": "Dvere značiek Svet dverí, Erkado, Invado a Porta s cenami.",
+          "zdroj": "Akciovy-katalog-10_26-4.pdf",
+          "subor": "akciovy-katalog-2026-10.pdf"
+        },
+        {
+          "id": "katalog-skladoviek",
+          "nazov": "Katalóg skladoviek",
+          "rok": "2026",
+          "popis": "Skladové dvere Patras, Kavala a Larisa.",
+          "zdroj": "Katalog-skladoviek-2026-1.pdf",
+          "subor": "katalog-skladoviek-2026.pdf"
+        }
+      ]
+    },
+    {
+      "id": "interierove",
+      "nazov": "Interiérové dvere",
+      "katalogy": [
+        {
+          "id": "erkado-vnutorne",
+          "nazov": "Erkado – vnútorné dvere",
+          "rok": "2026/2027",
+          "popis": "Celý sortiment vnútorných dverí Erkado s cenami.",
+          "zdroj": "KATALOG-Erkado-9.11.2026-SK.pdf",
+          "subor": "erkado-vnutorne-dvere-2026-2027.pdf"
+        },
+        {
+          "id": "invado",
+          "nazov": "Invado",
+          "rok": "2026",
+          "popis": "",
+          "zdroj": "invado_czsk_2026_net-19.11.2026.pdf",
+          "subor": "invado-2026.pdf",
+          "zverejnit": false,
+          "dovod": "Katalóg na s. 152 zakazuje zverejnenie na internetových stránkach bez písomného súhlasu INVADO. Čaká sa na potvrdenie majiteľa (OTVORENE-BODY.md, bod S)."
+        }
+      ]
+    },
+    {
+      "id": "vchodove-a-okna",
+      "nazov": "Vchodové dvere a okná",
+      "katalogy": [
+        {
+          "id": "erkado-ocelove",
+          "nazov": "Erkado – oceľové dvere",
+          "rok": "2025/2026",
+          "popis": "Oceľové vchodové dvere Erkado. Ceny v katalógu sú bez DPH.",
+          "zdroj": "Ocelove-dvere-katalog-Erkado-2025.I.A-SK-CENY-v3-002.pdf",
+          "subor": "erkado-ocelove-dvere-2025-2026.pdf"
+        },
+        {
+          "id": "gealan-letak",
+          "nazov": "Gealan – leták",
+          "rok": "2026",
+          "popis": "Okenné a dverové systémy z PVC S8000 a S9000.",
+          "zdroj": "Leták_Gealan_SK.pdf",
+          "subor": "gealan-letak.pdf"
+        },
+        {
+          "id": "gealan-paleta",
+          "nazov": "Gealan – paleta farieb",
+          "rok": "2026",
+          "popis": "Farby a dekory profilov Gealan.",
+          "zdroj": "Paleta_farieb_Gealan.pdf",
+          "subor": "gealan-paleta-farieb.pdf"
+        },
+        {
+          "id": "salamander-systemy",
+          "nazov": "Salamander – systémy okien a dverí",
+          "rok": "2020",
+          "popis": "Systémy okien a dverí z PVC.",
+          "zdroj": "Salamander_Systemy_okien_a_dveri_pvc.pdf",
+          "subor": "salamander-systemy-okien-a-dveri.pdf"
+        },
+        {
+          "id": "salamander-paleta",
+          "nazov": "Salamander – paleta farieb",
+          "rok": "2026",
+          "popis": "Farby a dekory profilov Salamander.",
+          "zdroj": "Paleta-farieb_Salamander.pdf",
+          "subor": "salamander-paleta-farieb.pdf"
+        },
+        {
+          "id": "panely-despiro",
+          "nazov": "Panely Despiro",
+          "rok": "",
+          "popis": "Prehľad dverových panelov Despiro a dostupných farieb.",
+          "zdroj": "Panele-Despiro.pdf",
+          "subor": "panely-despiro.pdf"
+        }
+      ]
+    }
+  ]
+}

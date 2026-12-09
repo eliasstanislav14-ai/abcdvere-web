@@ -1,0 +1,227 @@
+---
+/**
+ * KATALÓGY NA STIAHNUTIE (ZADANIE.md, kapitola 6.3) + dopytový formulár (6.2).
+ * Zoznam katalógov je v src/data/katalogy.json.
+ */
+import { Image } from 'astro:assets';
+import Zaklad from '../../layouts/Zaklad.astro';
+import KatalogKarta from '../../components/KatalogKarta.astro';
+import DopytSekcia from '../../components/DopytSekcia.astro';
+import { letaky, skupinyKatalogov } from '../../lib/katalogy';
+import { cesta } from '../../lib/cesta';
+import { viazat } from '../../lib/typografia';
+
+const [najpredavanejsie, ...ostatne] = skupinyKatalogov;
+---
+
+<Zaklad
+  titulok="Katalógy a akciové letáky na stiahnutie | ABC DVERE"
+  popis="Akciové letáky ABC DVERE a katalógy interiérových dverí, vchodových dverí a okien na stiahnutie vo formáte PDF."
+>
+  <div class="uvod-stranky">
+    <p class="popisok">Katalógy a letáky</p>
+    <h1>Katalógy na stiahnutie</h1>
+    <p class="uvod-stranky__text">
+      {viazat('Akciové letáky a katalógy výrobcov vo formáte PDF. Keď si vyberiete, pošlite nám dopyt alebo príďte do showroomu.')}
+    </p>
+  </div>
+
+  {
+    najpredavanejsie && (
+      <section class="sekcia skupina skupina--prva" aria-labelledby={`skupina-${najpredavanejsie.id}`}>
+        <div class="sekcia__vnutro">
+          <h2 class="sekcia__nadpis skupina__nadpis" id={`skupina-${najpredavanejsie.id}`}>
+            {najpredavanejsie.nazov}
+          </h2>
+
+          <article class="letaky" aria-labelledby="letaky-nadpis">
+            <div class="letaky__hlava">
+              <p class="popisok letaky__udaje">{letaky.strany}</p>
+              <h3 id="letaky-nadpis">{letaky.nazov}</h3>
+              <p>{viazat(letaky.popis)}</p>
+            </div>
+            <ul class="letaky__zoznam">
+              {letaky.obrazky.map((letak) => (
+                <li>
+                  <a href={letak.obrazok.src} aria-label={`Zväčšiť leták ${letak.nazov}`}>
+                    <Image
+                      src={letak.obrazok}
+                      alt={letak.popis}
+                      widths={[240, 360, 480, 720]}
+                      sizes="(min-width: 64rem) 19rem, (min-width: 40rem) 23vw, 46vw"
+                      quality={82}
+                    />
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <p class="letaky__tlacidla">
+              <a class="tlacidlo tlacidlo--zlte" href={letaky.odkaz} download>
+                Stiahnuť letáky <span>(PDF, {letaky.velkost})</span>
+              </a>
+              <a class="tlacidlo" href={cesta('skladom/?dostupnost=skladom')}>Pozrieť dvere skladom</a>
+            </p>
+          </article>
+
+          <ul class="skupina__velke">
+            {najpredavanejsie.katalogy.map((katalog) => (
+              <li>
+                <KatalogKarta katalog={katalog} velka />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    ostatne.map((skupina, i) => (
+      <section class:list={['sekcia', 'skupina', { 'sekcia--siva': i % 2 === 0 }]} aria-labelledby={`skupina-${skupina.id}`}>
+        <div class="sekcia__vnutro">
+          <h2 class="sekcia__nadpis skupina__nadpis" id={`skupina-${skupina.id}`}>
+            {skupina.nazov}
+          </h2>
+          <ul class="skupina__male">
+            {skupina.katalogy.map((katalog) => (
+              <li>
+                <KatalogKarta katalog={katalog} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    ))
+  }
+
+  <DopytSekcia
+    nadpis="Vybrali ste si? Pošlite nám dopyt"
+    uvod="Napíšte model a farbu z katalógu alebo opíšte, čo hľadáte. Pripravíme vám nezáväznú orientačnú kalkuláciu."
+    siva={ostatne.length % 2 === 0}
+  />
+</Zaklad>
+
+<style>
+  .uvod-stranky {
+    display: grid;
+    gap: var(--r-2);
+    max-width: var(--sirka-obsahu);
+    margin-inline: auto;
+    padding: var(--r-5) var(--okraj) 0;
+  }
+
+  .uvod-stranky .popisok {
+    color: var(--kovanie);
+  }
+
+  .uvod-stranky h1 {
+    font-size: var(--nadpis-2);
+  }
+
+  .uvod-stranky__text {
+    max-width: 46rem;
+    font-size: var(--text-velky);
+  }
+
+  .skupina--prva {
+    padding-top: var(--r-6);
+  }
+
+  .skupina__nadpis {
+    margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+    padding-bottom: var(--r-2);
+    border-bottom: 3px solid var(--cierna);
+  }
+
+  /* --- letáky: štyri obrázky vedľa seba, na telefóne po dvoch ----------------- */
+  .letaky {
+    display: grid;
+    gap: var(--r-4);
+    margin-bottom: var(--r-7);
+  }
+
+  .letaky__hlava {
+    display: grid;
+    gap: var(--r-2);
+    max-width: 46rem;
+  }
+
+  .letaky__udaje {
+    color: var(--kovanie);
+  }
+
+  .letaky h3 {
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+  }
+
+  .letaky__zoznam {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--r-3);
+  }
+
+  .letaky__zoznam a {
+    display: block;
+    outline: 1px solid var(--ciara);
+    transition: transform 240ms var(--plynulo);
+  }
+
+  .letaky__zoznam a:hover {
+    transform: translateY(-0.25rem);
+  }
+
+  .letaky__zoznam img {
+    width: 100%;
+    height: auto;
+  }
+
+  .letaky__tlacidla {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--r-3);
+  }
+
+  .letaky__tlacidla span {
+    white-space: nowrap;
+  }
+
+  /* --- mriežky kariet ----------------------------------------------------------- */
+  .skupina__velke,
+  .skupina__male {
+    display: grid;
+    gap: var(--r-6) var(--r-4);
+  }
+
+  .skupina__male {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .skupina__velke > li,
+  .skupina__male > li {
+    display: grid;
+    min-width: 0;
+  }
+
+  @media (min-width: 40rem) {
+    .letaky__zoznam {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--r-4);
+    }
+
+    .skupina__male {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--r-7) var(--r-5);
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .skupina__velke {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--r-7);
+    }
+
+    .skupina__male {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>

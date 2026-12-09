@@ -1,0 +1,122 @@
+---
+/**
+ * KARTA KATALÓGU (ZADANIE.md, kapitola 6.3): obálka, názov, rok, počet strán
+ * a tlačidlo na stiahnutie s veľkosťou súboru.
+ */
+import { Image } from 'astro:assets';
+import type { Katalog } from '../lib/katalogy';
+import { viazat } from '../lib/typografia';
+
+interface Props {
+  katalog: Katalog;
+  /** Veľká karta pre najpredávanejšie katalógy. */
+  velka?: boolean;
+}
+
+const { katalog, velka = false } = Astro.props;
+const udaje = [katalog.rok, katalog.strany].filter(Boolean).join(' · ');
+---
+
+<article class:list={['katalog', { 'katalog--velky': velka }]}>
+  <a class="katalog__obalka" href={katalog.odkaz} download tabindex="-1" aria-hidden="true">
+    <Image
+      src={katalog.obalka}
+      alt=""
+      widths={[240, 360, 480, 720, 900]}
+      sizes={velka ? '(min-width: 64rem) 22rem, (min-width: 40rem) 40vw, 92vw' : '(min-width: 64rem) 17rem, (min-width: 40rem) 30vw, 46vw'}
+      quality={80}
+    />
+  </a>
+  <div class="katalog__text">
+    <p class="popisok katalog__udaje">{udaje}</p>
+    <h3>{katalog.nazov}</h3>
+    {katalog.popis && <p class="katalog__popis">{viazat(katalog.popis)}</p>}
+    <a class:list={['tlacidlo', velka ? 'tlacidlo--zlte' : 'tlacidlo--cierne', 'katalog__stiahnut']} href={katalog.odkaz} download>
+      Stiahnuť katalóg <span class="katalog__velkost">(PDF, {katalog.velkost})</span>
+      <span class="len-pre-citacky"> – {katalog.nazov} {katalog.rok}</span>
+    </a>
+  </div>
+</article>
+
+<style>
+  .katalog {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: var(--r-4);
+    min-width: 0;
+  }
+
+  /* Obálka leží na sivej ploche ako vytlačený katalóg na stole – ostré rohy, tieň. */
+  .katalog__obalka {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1 / 1.18;
+    padding: clamp(0.75rem, 6%, 1.5rem);
+    background: var(--letakova-siva);
+  }
+
+  .katalog__obalka img {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 100%;
+    box-shadow:
+      0 1px 0 rgb(0 0 0 / 0.25),
+      0.5rem 0.75rem 1.25rem rgb(0 0 0 / 0.22);
+    transition: transform 240ms var(--plynulo);
+  }
+
+  .katalog__obalka:hover img {
+    transform: translateY(-0.25rem) rotate(-1deg);
+  }
+
+  .katalog__text {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: var(--r-2);
+    min-width: 0;
+  }
+
+  .katalog__udaje {
+    color: var(--kovanie);
+  }
+
+  .katalog h3 {
+    font-size: 1.5rem;
+    line-height: 1.05;
+  }
+
+  .katalog__popis {
+    color: #33373b;
+  }
+
+  .katalog__stiahnut {
+    margin-top: var(--r-2);
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .katalog__velkost {
+    white-space: nowrap;
+  }
+
+  /* --- veľká karta: na širšej obrazovke obálka vľavo, text vpravo ------------- */
+  .katalog--velky h3 {
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+  }
+
+  @media (min-width: 40rem) {
+    .katalog--velky {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+      grid-template-rows: none;
+      align-items: center;
+      gap: var(--r-5);
+    }
+
+    .katalog--velky .katalog__popis {
+      font-size: var(--text-velky);
+    }
+  }
+</style>

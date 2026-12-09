@@ -1,0 +1,42 @@
+{
+  "akciovy-katalog": {
+    "strany": 48,
+    "bajty": 36584843
+  },
+  "katalog-skladoviek": {
+    "strany": 8,
+    "bajty": 23631711
+  },
+  "erkado-vnutorne": {
+    "strany": 228,
+    "bajty": 16445204
+  },
+  "erkado-ocelove": {
+    "strany": 72,
+    "bajty": 12076789
+  },
+  "gealan-letak": {
+    "strany": 12,
+    "bajty": 3412070
+  },
+  "gealan-paleta": {
+    "strany": 46,
+    "bajty": 14222900
+  },
+  "salamander-systemy": {
+    "strany": 7,
+    "bajty": 8289896
+  },
+  "salamander-paleta": {
+    "strany": 59,
+    "bajty": 10763366
+  },
+  "panely-despiro": {
+    "strany": 1,
+    "bajty": 6545516
+  },
+  "akciove-letaky": {
+    "strany": 4,
+    "bajty": 1466232
+  }
+}
