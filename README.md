@@ -16,6 +16,7 @@ Zdrojový kód webu predajne dverí ABC DVERE v Prešove.
 | `npm run snimky` | odfotí web v rôznych veľkostiach obrazovky a skontroluje ho (treba mať spustený náhľad); beží asi 2 minúty, po 6 minútach sa sám ukončí, priebeh zapisuje do `test-vystupy/snimky/priebeh.log` |
 | `node scripts/test-showroom.mjs` | vyskúša, čo web ukáže pred sťahovaním showroomu a po ňom |
 | `npm run test-otvorene` | preverí výpočet „Dnes otvorené do… / Zatvorené, otvárame…“ |
+| `npm run kontrola-cien` | každú cenu a názov modelu z `src/data/dvere.json` vyhľadá v katalógu a v prepise letákov, vypíše nezhody a zapíše tabuľku `KONTROLA-CIEN.md` pre majiteľa (tabuľka sa nezverejňuje) |
 
 ## Kde čo je
 
