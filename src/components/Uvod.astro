@@ -5,7 +5,7 @@
  */
 import type { ImageMetadata } from 'astro';
 import Dvere from './Dvere.astro';
-import { riadokOShowroome, uvod, type Dekor } from '../data/uvod';
+import { riadkyOShowroome, uvod, type Dekor } from '../data/uvod';
 import { cesta } from '../lib/cesta';
 import { viazat } from '../lib/typografia';
 import dubWotan from '../assets/dekory/dub-wotan.webp';
@@ -30,7 +30,13 @@ const obrazky: Record<Dekor, ImageMetadata | undefined> = {
         >
       </h1>
       <p class="uvod__podnadpis">{viazat(uvod.podnadpis)}</p>
-      <p class="uvod__riadok">{viazat(riadokOShowroome())}</p>
+      {
+        riadkyOShowroome().map((riadok) => (
+          <p class="uvod__riadok" data-plati={riadok.plati} hidden={riadok.skryty}>
+            {viazat(riadok.text)}
+          </p>
+        ))
+      }
     </div>
 
     <ul class="uvod__dvere" aria-label="Kam ďalej">
@@ -111,18 +117,28 @@ const obrazky: Record<Dekor, ImageMetadata | undefined> = {
        2,28 = krídlo má šírku k výške 0,40, ako skutočné dvere.
        Na telefóne sa štyri dvere v rade zmestia len užšie: 3,02 = krídlo 0,30. */
     --pomer: 3.02;
+    /* Na telefóne sú žlté dvere o kúsok širšie než ostatné a majú užší čierny
+       rám, aby malo najdlhšie slovo („Rezervácia“) z každej strany aspoň 6 px
+       voľného miesta. Písmo ostáva na všetkých dverách rovnako veľké. */
+    --zlte-sirsie: 1.08;
 
-    flex: 0 1 calc((100cqw - 3 * var(--medzera)) / 4 * var(--pomer));
+    flex: 0 1 calc((100cqw - 3 * var(--medzera)) / (3 + var(--zlte-sirsie)) * var(--pomer));
     /* Nižšie dvere už nejdú – nálepka, nápis a kľučka by sa do nich nezmestili. */
     min-height: 13rem;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.08fr) repeat(3, minmax(0, 1fr));
     grid-template-rows: minmax(0, 1fr);
     gap: var(--medzera);
   }
 
   .uvod__dvere > li {
     position: relative;
+  }
+
+  /* Tieto dve hodnoty si prečítajú dvere (Dvere.astro). */
+  .uvod__dvere > li:first-child {
+    --rozsirenie: var(--zlte-sirsie);
+    --ram-dveri: 4.2cqw;
   }
 
   /* Veľmi nízka obrazovka (telefón naležato): radšej sa skroluje, než aby sa
@@ -137,6 +153,12 @@ const obrazky: Record<Dekor, ImageMetadata | undefined> = {
   @media (min-width: 30rem) {
     .uvod__dvere {
       --pomer: 2.28;
+      --zlte-sirsie: 1;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .uvod__dvere > li:first-child {
+      --ram-dveri: initial;
     }
   }
 

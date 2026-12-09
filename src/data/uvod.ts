@@ -77,8 +77,16 @@ export const uvod = {
   ] satisfies DvereUvodu[],
 };
 
-/** Riadok o showroome podľa toho, či pri práve platnej adrese smieme písať o parkovaní. */
-export function riadokOShowroome(teraz: Date = new Date()): string {
-  const { adresa } = stavShowroomu(teraz, firma);
-  return adresa.parkovanieZdarma ? uvod.riadok.sParkovanim : uvod.riadok.bezParkovania;
+/**
+ * Riadok o showroome pred presťahovaním a po ňom. Či je v ňom zmienka o parkovaní,
+ * určuje prepínač `parkovanieZdarma` pri danej adrese. Ktorý z dvoch riadkov sa
+ * ukáže, rozhoduje dátum sťahovania (pri zostavení aj v prehliadači).
+ */
+export function riadkyOShowroome(teraz: Date = new Date()) {
+  const { prestahovane } = stavShowroomu(teraz, firma);
+  const text = (parkovanie: boolean) => (parkovanie ? uvod.riadok.sParkovanim : uvod.riadok.bezParkovania);
+  return [
+    { plati: 'pred', text: text(firma.adresa.sucasna.parkovanieZdarma), skryty: prestahovane },
+    { plati: 'po', text: text(firma.adresa.nova.parkovanieZdarma), skryty: !prestahovane },
+  ];
 }

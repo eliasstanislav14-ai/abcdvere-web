@@ -85,7 +85,8 @@ const bezZalomenia = (text: string) => text.replaceAll(' ', PEVNA_MEDZERA);
     /* Uhol pootvorenia krídla a sila svetla, ktoré spoza neho vychádza. */
     --uhol: 0deg;
     --svetlo-sila: 0;
-    --ram: 5.5cqw;
+    /* Hrúbka zárubne. Úvod ju vie pri jedných dverách zúžiť (--ram-dveri). */
+    --ram: var(--ram-dveri, 5.5cqw);
     /* Farba nápisu: čierna na žltej a kašmíre, biela na dreve. */
     --napis: var(--cierna);
 
@@ -242,9 +243,11 @@ const bezZalomenia = (text: string) => text.replaceAll(' ', PEVNA_MEDZERA);
   }
 
   /* Jedno slovo veľkým zúženým písmom. Veľkosť je počítaná tak, aby sa
-     najdlhšie slovo („Rezervácia“) zmestilo aj do najužších dverí. */
+     najdlhšie slovo („Rezervácia“) zmestilo aj do najužších dverí.
+     Ak sú jedny dvere širšie (--rozsirenie), písmo sa tým nezväčší – na
+     všetkých štyroch dverách je rovnaké. */
   .dvere__slovo {
-    font-size: clamp(1rem, calc(23.5cqw - 1.85px), 1.875rem);
+    font-size: clamp(1rem, calc(23.5cqw / var(--rozsirenie, 1) - 1.85px), 1.875rem);
     font-stretch: 62%;
     font-weight: 800;
     line-height: 1;
@@ -254,7 +257,7 @@ const bezZalomenia = (text: string) => text.replaceAll(' ', PEVNA_MEDZERA);
   /* Malý dovetok: na úzkych dverách každá časť na vlastnom riadku. */
   .dvere__dovetok {
     margin-top: 0.3em;
-    font-size: clamp(0.75rem, calc(9cqw + 0.3rem), 0.875rem);
+    font-size: clamp(0.75rem, calc(9cqw / var(--rozsirenie, 1) + 0.3rem), 0.875rem);
     font-stretch: 86%;
     font-weight: 600;
     line-height: 1.15;
