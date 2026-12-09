@@ -1,0 +1,1415 @@
+---
+/**
+ * VYHĽADÁVAČ DVERÍ (ZADANIE.md, kapitola 6.7) – stránka /skladom/.
+ *
+ * Všetky karty sú vykreslené už pri zostavení webu (stránka sa dá čítať aj bez
+ * skriptu). Skript v prehliadači ich podľa filtrov skrýva, radí a prepína dekory.
+ * Stav filtrov je v adrese stránky, takže sa dá odkaz poslať a funguje tlačidlo späť.
+ *
+ * Dáta: src/data/dvere.json. Pravidlá filtrovania: src/lib/hladac-vyber.ts.
+ */
+import { cenyAktualizovane, farebneSkupiny, vetaPodCenami, vydanieKatalogu } from '../../lib/dvere';
+import { lehoty, nacitajHladac, SIZES_KRIDLA } from '../../lib/hladac';
+import { CENOVE_PASMA, DOSTUPNOSTI, TYPY, cenovka, pocetViditelnych, poznamkaObrazka, slovoModel } from '../../lib/hladac-vyber';
+import { cesta } from '../../lib/cesta';
+import { viazat } from '../../lib/typografia';
+
+const hladac = await nacitajHladac();
+if (hladac.chybajuceObrazky.length > 0) {
+  console.warn(`Vyhľadávač: ${hladac.chybajuceObrazky.length} modelov nemá obrázok krídla: ${hladac.chybajuceObrazky.join(', ')}`);
+}
+if (hladac.chybajuceVzorky.length > 0) {
+  console.warn(`Vyhľadávač: ${hladac.chybajuceVzorky.length} dekorov nemá vzorku: ${hladac.chybajuceVzorky.join(', ')}`);
+}
+
+const skupinyFiltrov = [
+  { id: 'dostupnost', nazov: 'Dostupnosť', moznosti: DOSTUPNOSTI },
+  { id: 'farba', nazov: 'Farba', moznosti: farebneSkupiny },
+  { id: 'typ', nazov: 'Typ', moznosti: TYPY },
+  { id: 'vyrobca', nazov: 'Výrobca', moznosti: hladac.vyrobcovia },
+  { id: 'cena', nazov: 'Cena kompletu', moznosti: CENOVE_PASMA },
+];
+
+const stavSkladom = { dlhy: `Skladom, ${lehoty.skladom}`, kratky: `Skladom ${lehoty.skladomKratko}` };
+/** Lehota je spojená pevnými medzerami: na úzkej karte sa pás zalomí za čiarkou, nie uprostred lehoty. */
+const stavObjednavka = `Na objednávku, ${lehoty.objednavka.replaceAll(' ', ' ')}`;
+
+/** Tabuľky pre skript v prehliadači – varianty sa na ne odvolávajú číslom. */
+const udajePreSkript = JSON.stringify({
+  dekory: hladac.dekory,
+  obrazky: hladac.obrazky.map((o) => [o.src, o.srcset, o.sirka, o.vyska]),
+  texty: hladac.texty,
+  stitky: hladac.stitky,
+  sady: hladac.sady,
+  bitySkupin: hladac.bitySkupin,
+  nazvy: Object.fromEntries(skupinyFiltrov.map((skupina) => [skupina.id, Object.fromEntries(skupina.moznosti.map((m) => [m.id, m.nazov]))])),
+  stav: { skladom: stavSkladom, objednavka: stavObjednavka },
+}).replace(/</g, '\\u003c');
+
+const karty = hladac.karty.map((karta) => {
+  const { vybrany, vzorky, cenaOd } = karta.stav;
+  const dekor = hladac.dekory[vybrany.d]!;
+  const vCene = hladac.texty[vybrany.t]!;
+  const viditelne = pocetViditelnych(vzorky.length);
+  return {
+    ...karta,
+    dekor,
+    cenaOd,
+    vybrany,
+    jeSet: vCene.startsWith('set'),
+    vCene: `V cene ${vCene.replace(/^(set|komplet): /, '')}${vybrany.k === 3 ? '. Falcové aj bezfalcové.' : ''}`,
+    stitok: vybrany.st >= 0 ? hladac.stitky[vybrany.st] : '',
+    viditelne,
+    vzorky: vzorky.slice(0, viditelne.pocitac).map((v, i) => ({ dekor: hladac.dekory[v.d]!, lenPocitac: i >= viditelne.mobil })),
+    dalsiePocitac: vzorky.length - viditelne.pocitac,
+    dalsieMobil: vzorky.length - viditelne.mobil,
+  };
+});
+
+const pocet = karty.length;
+---
+
+<div class="hladac" data-hladac>
+  <div class="hladac__hlava">
+    <p class="popisok">Dvere skladom a na objednávku</p>
+    <h1>Nájdite si dvere</h1>
+    <p class="hladac__uvod">
+      {
+        viazat(
+          'Vyberte farbu, typ a cenu. Pri každom modeli vidíte cenu kompletu a dekory, v ktorých ho máme. Keď sa vám niektorý páči, napíšte nám – pripravíme ponuku.',
+        )
+      }
+    </p>
+  </div>
+
+  <div class="filtre" data-miesto-filtrov>
+    <form class="filtre__mriezka" aria-label="Filtre" data-filtre>
+      {
+        skupinyFiltrov.map((skupina) => (
+          <fieldset class="filtre__skupina">
+            <legend class="filtre__nazov">{skupina.nazov}</legend>
+            <div class="filtre__cipy">
+              {skupina.moznosti.map((moznost) => (
+                <button type="button" class="cip" aria-pressed="false" data-filter={skupina.id} data-hodnota={moznost.id}>
+                  {skupina.id === 'farba' && <span class="cip__farba" data-farba={moznost.id} />}
+                  {moznost.nazov}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        ))
+      }
+    </form>
+  </div>
+
+  <div class="vysledky__lista" id="vysledky" data-lista>
+    <p class="vysledky__pocet" aria-live="polite" aria-atomic="true">
+      <strong data-pocet>{pocet}</strong>
+      <span data-pocet-slovo>{slovoModel(pocet)}</span>
+    </p>
+    <button type="button" class="tlacidlo tlacidlo--cierne vysledky__filtre" data-otvor-filtre aria-haspopup="dialog">
+      Filtre<span data-pocet-filtrov></span>
+    </button>
+    <ul class="vysledky__zvolene" aria-label="Zvolené filtre" data-zvolene></ul>
+    <button type="button" class="zrusit" data-zrusit disabled>Zrušiť filtre</button>
+    <label class="vysledky__zoradit">
+      <span>Zoradiť:</span>
+      <select data-zoradit>
+        <option value="najpredavanejsie">najpredávanejšie</option>
+        <option value="cena">od najlacnejších</option>
+      </select>
+    </label>
+  </div>
+
+  <ul class="vysledky" data-vysledky>
+    {
+      karty.map((karta, i) => (
+        <li>
+          <article
+            class="karta"
+            aria-labelledby={`k-${karta.id}`}
+            data-karta
+            data-model={karta.nazov}
+            data-znacka={karta.znackaId}
+            data-typ={karta.typ}
+            data-poradie={karta.poradie}
+            data-sada={karta.sada}
+            data-na-obrazku={karta.naObrazku}
+          >
+            <div class="karta__javisko">
+              <p class="karta__stav" data-pole="stav" data-skladom={karta.vybrany.s ? '1' : '0'}>
+                <span class="karta__stav-dlhy">{karta.vybrany.s ? stavSkladom.dlhy : stavObjednavka}</span>
+                <span class="karta__stav-kratky">{karta.vybrany.s ? stavSkladom.kratky : stavObjednavka}</span>
+              </p>
+              <p class="karta__stitok" data-pole="stitok" hidden={!karta.stitok}>
+                {karta.stitok}
+              </p>
+              <p class="karta__zvislo" aria-hidden="true" data-pole="zvislo" data-dlhy={karta.naObrazku.length > 15 ? '' : undefined}>
+                {karta.naObrazku}
+              </p>
+              {karta.obrazok ? (
+                <div class="karta__kridlo" data-kridlo style={`aspect-ratio: ${karta.obrazok.sirka} / ${karta.obrazok.vyska}`}>
+                  <img
+                    src={karta.obrazok.src}
+                    srcset={karta.obrazok.srcset}
+                    sizes={SIZES_KRIDLA}
+                    width={karta.obrazok.sirka}
+                    height={karta.obrazok.vyska}
+                    alt={karta.naObrazku ? `${karta.nazov}, dekor ${karta.naObrazku}` : karta.nazov}
+                    loading={i < 4 ? 'eager' : 'lazy'}
+                    decoding="async"
+                  />
+                </div>
+              ) : (
+                <div class="karta__kridlo karta__kridlo--chyba" data-kridlo data-bez-obrazka />
+              )}
+              <p class="karta__cenovka">
+                <span class="karta__cenovka-popis" data-pole="druh-ceny">{karta.jeSet ? 'set od' : 'komplet od'}</span>
+                <strong aria-hidden="true" data-pole="cena">{cenovka(karta.cenaOd)}</strong>
+                <span class="len-pre-citacky" data-pole="cena-citacky">{karta.cenaOd} €</span>
+                <span class="karta__cenovka-popis">s DPH</span>
+              </p>
+            </div>
+            <div class="karta__text">
+              <p class="popisok">{karta.typText ? `${karta.znacka} · ${karta.typText}` : karta.znacka}</p>
+              <h2 id={`k-${karta.id}`}>{karta.nazov}</h2>
+              <p class="karta__vcene" data-pole="vcene">{karta.vCene}</p>
+              <div class="karta__dekory" role="group" aria-label={`Dekor modelu ${karta.nazov}`} data-dekory>
+                {karta.vzorky.map(({ dekor, lenPocitac }, j) => (
+                  <button
+                    type="button"
+                    class:list={['vzorka', lenPocitac && 'vzorka--len-pocitac']}
+                    aria-pressed={j === 0 ? 'true' : 'false'}
+                    title={dekor.n}
+                    data-vzorka={j}
+                  >
+                    {dekor.v ? <img src={dekor.v} alt="" width="96" height="96" loading="lazy" decoding="async" /> : <span class="vzorka__bez" />}
+                    <span class="len-pre-citacky">{dekor.n}</span>
+                  </button>
+                ))}
+                {karta.dalsiePocitac > 0 && (
+                  <button type="button" class="vzorka vzorka--dalsie vzorka--len-pocitac" data-dalsie>
+                    +{karta.dalsiePocitac}
+                    <span class="len-pre-citacky"> ďalších dekorov</span>
+                  </button>
+                )}
+                {karta.dalsieMobil > 0 && (
+                  <button type="button" class="vzorka vzorka--dalsie vzorka--len-mobil" data-dalsie>
+                    +{karta.dalsieMobil}
+                    <span class="len-pre-citacky"> ďalších dekorov</span>
+                  </button>
+                )}
+              </div>
+              <p class="karta__dekor">
+                Dekor: <strong data-pole="dekor">{karta.dekor.n}</strong>
+              </p>
+              <p class="karta__naobrazku" data-pole="na-obrazku" hidden={!poznamkaObrazka(karta.naObrazku, karta.dekor.n)}>
+                {poznamkaObrazka(karta.naObrazku, karta.dekor.n)}
+              </p>
+              <p class="karta__odtlacky" data-pole="odtlacky" hidden={karta.dekor.a !== 1}>
+                Nevidno odtlačky prstov
+              </p>
+              <a class="tlacidlo tlacidlo--cierne karta__tlacidlo" href="#dopyt" data-zaujem data-dekor={karta.dekor.n}>
+                Mám záujem
+              </a>
+            </div>
+          </article>
+        </li>
+      ))
+    }
+  </ul>
+
+  <div class="vysledky__nic" data-nic hidden>
+    <p>Týmto filtrom nezodpovedajú žiadne dvere. Skúste ubrať filter alebo nám napíšte, čo hľadáte.</p>
+    <p>
+      <button type="button" class="tlacidlo" data-zrusit>Zrušiť filtre</button>
+      <a class="tlacidlo tlacidlo--zlte" href="#dopyt">Napísať, čo hľadám</a>
+    </p>
+  </div>
+
+  <p class="vysledky__pata">
+    {viazat(vetaPodCenami)}
+    {` Ceny sú z vydania ${vydanieKatalogu} a z letákov Nová akcia, aktualizované ${cenyAktualizovane}.`}
+  </p>
+  <p class="vysledky__viac">
+    <a href={cesta('katalogy/')}>Viac modelov nájdete v katalógoch</a>
+  </p>
+
+  <dialog class="panel" aria-labelledby="panel-nadpis" data-panel>
+    <div class="panel__hlava">
+      <h2 id="panel-nadpis">Filtre</h2>
+      <button type="button" class="panel__zavriet" aria-label="Zavrieť filtre" data-zavri-filtre>×</button>
+    </div>
+    <div class="panel__telo" data-panel-telo></div>
+    <div class="panel__pata">
+      <button type="button" class="zrusit" data-zrusit disabled>Zrušiť filtre</button>
+      <button type="button" class="tlacidlo tlacidlo--zlte" data-zavri-filtre>
+        Zobraziť <span data-pocet>{pocet}</span>
+        <span data-pocet-slovo>{slovoModel(pocet)}</span>
+      </button>
+    </div>
+  </dialog>
+
+  <p class="len-pre-citacky" aria-live="polite" data-oznam></p>
+  <script type="application/json" data-hladac-udaje set:html={udajePreSkript} />
+</div>
+
+<style is:global>
+  /*
+   * Vzhľad vyhľadávača. Štýly sú spoločné pre karty vykreslené pri zostavení
+   * aj pre vzorky, ktoré dopĺňa skript, preto nie sú viazané na komponent.
+   */
+  .hladac {
+    display: grid;
+    gap: var(--r-4);
+    max-width: var(--sirka-obsahu);
+    margin-inline: auto;
+    padding: var(--r-5) var(--okraj) var(--r-7);
+  }
+
+  .hladac__hlava {
+    display: grid;
+    gap: var(--r-2);
+    max-width: 46rem;
+  }
+
+  .hladac__hlava .popisok {
+    color: var(--kovanie);
+  }
+
+  .hladac__hlava h1 {
+    font-size: var(--nadpis-2);
+  }
+
+  /* --- filtre: pokojné, žltá len na zvolenom -------------------------------- */
+  .hladac .filtre {
+    display: none;
+  }
+
+  .hladac .filtre__mriezka {
+    display: grid;
+    gap: var(--r-5);
+    align-content: start;
+  }
+
+  .hladac .filtre__skupina {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .hladac .filtre__nazov {
+    margin-bottom: var(--r-2);
+    padding: 0;
+    font-size: var(--text-maly);
+    font-stretch: var(--sirka-siroka);
+    font-weight: var(--vaha-popisok);
+    line-height: 1.3;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--kovanie);
+  }
+
+  .hladac .filtre__cipy {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--r-2);
+  }
+
+  .hladac .cip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    min-height: 2.5rem;
+    padding: 0.25em 0.95em;
+    border: 1px solid #8d939a;
+    border-radius: var(--pilulka);
+    background: var(--papier);
+    line-height: 1.2;
+    cursor: pointer;
+  }
+
+  .hladac .cip:hover {
+    border-color: var(--cierna);
+  }
+
+  .hladac .cip[aria-pressed='true'] {
+    border-color: var(--cierna);
+    background: var(--zlta);
+    font-weight: 700;
+    box-shadow: inset 0 0 0 1px var(--cierna);
+  }
+
+  /* Farebná vzorka vo filtri – štvorček s ostrými rohmi ako vzorky dekorov. */
+  .hladac .cip__farba {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-left: -0.25em;
+    outline: 1px solid rgb(0 0 0 / 0.3);
+    outline-offset: -1px;
+  }
+
+  .cip__farba[data-farba='biela'] {
+    background: #f6f6f3;
+  }
+  .cip__farba[data-farba='kasmir-siva'] {
+    background: linear-gradient(135deg, #d8cfc2 50%, #9a9da0 50%);
+  }
+  .cip__farba[data-farba='svetly-dub'] {
+    background: linear-gradient(100deg, #dcbf93, #cfae7d 45%, #e0c59c);
+  }
+  .cip__farba[data-farba='tmave-drevo'] {
+    background: linear-gradient(100deg, #7a5235, #5a3a26 50%, #6d4930);
+  }
+  .cip__farba[data-farba='cierna'] {
+    background: linear-gradient(135deg, #17181a 50%, #42464b 50%);
+  }
+  .cip__farba[data-farba='ine'] {
+    background: linear-gradient(135deg, #9db1a2 50%, #8fa6ad 50%);
+  }
+
+  /* --- lišta nad výsledkami --------------------------------------------------- */
+  .hladac .vysledky__lista {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--r-3) var(--r-4);
+    padding-bottom: var(--r-3);
+    border-bottom: 3px solid var(--cierna);
+  }
+
+  .hladac .vysledky__pocet {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4em;
+    margin-right: auto;
+  }
+
+  .hladac .vysledky__pocet strong {
+    font-size: 1.75rem;
+    font-stretch: var(--sirka-uzka);
+    font-weight: var(--vaha-nadpis);
+    line-height: 1;
+  }
+
+  .hladac .vysledky__filtre {
+    min-height: 2.75rem;
+  }
+
+  .hladac .vysledky__zvolene {
+    display: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--r-2);
+  }
+
+  .hladac .zvoleny {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0.2em 0.8em;
+    border: 1px solid var(--cierna);
+    border-radius: var(--pilulka);
+    background: var(--zlta);
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+  }
+
+  .hladac .zvoleny__x {
+    margin-left: 0.5em;
+    font-size: 1.2em;
+    line-height: 1;
+  }
+
+  .hladac .zrusit {
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+
+  /* Bez zvoleného filtra je tlačidlo vidno, len je nevýrazné a nedá sa stlačiť. */
+  .hladac .zrusit:disabled {
+    color: #5f6469;
+    text-decoration: none;
+    cursor: default;
+  }
+
+  .hladac .vysledky__zoradit {
+    display: flex;
+    align-items: center;
+    gap: var(--r-2);
+    margin-left: auto;
+    font-size: var(--text-maly);
+  }
+
+  /* Na mobile popis „Zoradiť“ ostáva len pre čítačky, aby sa výber zmestil vedľa „Zrušiť filtre“. */
+  .hladac .vysledky__zoradit span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .hladac .vysledky__zoradit select {
+    min-height: 2.5rem;
+    padding: 0.2em 0.6em;
+    border: 1px solid #8d939a;
+    border-radius: 0;
+    background: var(--papier);
+    font: inherit;
+    font-size: var(--text);
+    color: inherit;
+  }
+
+  /* --- výsledky: na mobile dva stĺpce ----------------------------------------- */
+  .hladac .vysledky {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--r-3) var(--r-2);
+  }
+
+  .hladac .vysledky > li {
+    display: grid;
+    min-width: 0;
+  }
+
+  .hladac .vysledky__nic {
+    display: grid;
+    gap: var(--r-4);
+    max-width: 40rem;
+    padding: var(--r-5);
+    border-left: 6px solid var(--zlta);
+    background: var(--letakova-siva);
+    font-size: var(--text-velky);
+  }
+
+  .hladac .vysledky__nic p:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--r-3);
+  }
+
+  .hladac .vysledky__pata {
+    font-size: var(--text-maly);
+    color: #33373b;
+  }
+
+  .hladac .vysledky__viac a {
+    font-weight: 700;
+    text-underline-offset: 0.2em;
+  }
+
+  /* --- karta modelu: krídlo dverí ako na letáku ------------------------------- */
+  .hladac .karta {
+    --vyska-kridla: 10.5rem;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    min-width: 0;
+    background: var(--papier);
+    border: 1px solid var(--ciara);
+  }
+
+  /* Krídlo stojí na sivom pozadí s „podlahou“, aby bolo vidno aj biele dvere. */
+  .hladac .karta__javisko {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(1rem, auto) auto;
+    justify-content: start;
+    align-items: end;
+    gap: var(--r-1);
+    padding: 3rem var(--r-2) 0;
+    background: linear-gradient(var(--letakova-siva) 0 calc(100% - 0.625rem), #d5d8dc calc(100% - 0.625rem));
+  }
+
+  /* Dostupnosť – pás hore, ako hlavička letáku. Má pevnú výšku, aby boli karty rovnaké. */
+  .hladac .karta__stav {
+    position: absolute;
+    inset: 0 0 auto 0;
+    display: flex;
+    align-items: center;
+    height: 2.5rem;
+    padding: 0 var(--r-2);
+    font-size: 0.8125rem;
+    font-stretch: 105%;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  .hladac .karta__stav[data-skladom='1'] {
+    background: var(--cierna);
+    color: var(--papier);
+  }
+
+  .hladac .karta__stav[data-skladom='0'] {
+    border-bottom: 1px solid var(--ciara);
+    background: var(--papier);
+  }
+
+  .hladac .karta__stav-dlhy {
+    display: none;
+  }
+
+  .hladac .karta__stitok {
+    position: absolute;
+    top: 3rem;
+    right: 0;
+    z-index: 2;
+    max-width: 100%;
+    padding: 0.2em 0.6em;
+    border: 1px solid var(--cierna);
+    border-right: 0;
+    background: var(--papier);
+    font-size: 0.75rem;
+    font-stretch: var(--sirka-siroka);
+    font-weight: 750;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  /*
+   * Zvislý názov dekoru – ako nálepka na dverách v letáku. Hovorí, v akom dekore
+   * sú dvere na obrázku. Dlhý názov sa nikdy neoreže: má menšie písmo a ak treba,
+   * zalomí sa do dvoch zvislých riadkov.
+   */
+  .hladac .karta__zvislo {
+    align-self: center;
+    justify-self: center;
+    max-height: var(--vyska-kridla);
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 0.75rem;
+    font-stretch: var(--sirka-siroka);
+    font-weight: var(--vaha-popisok);
+    letter-spacing: 0.06em;
+    line-height: 1.1;
+    text-align: center;
+    text-transform: uppercase;
+    text-wrap: balance;
+    color: var(--kovanie);
+  }
+
+  .hladac .karta__zvislo[data-dlhy] {
+    font-size: 0.6875rem;
+    letter-spacing: 0.03em;
+  }
+
+  .hladac .karta__kridlo {
+    position: relative;
+    height: var(--vyska-kridla);
+    overflow: hidden;
+    box-shadow: 0 0.75rem 1.25rem -0.75rem rgb(0 0 0 / 0.45);
+    background: var(--letakova-siva);
+  }
+
+  .hladac .karta__kridlo img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Model bez obrázka: prázdne krídlo (nemalo by sa stať – stráži to kontrolný skript). */
+  .hladac .karta__kridlo--chyba {
+    aspect-ratio: 0.43;
+    border: 1px dashed var(--kovanie);
+    box-shadow: none;
+  }
+
+  /* Nový dekor sa zasúva sprava ako posuvné dvere. */
+  .hladac .karta__kridlo img.prichadza {
+    z-index: 1;
+    transform: translateX(101%);
+  }
+
+  .hladac .karta__kridlo img.prichadza.je-tu {
+    transform: none;
+    transition: transform 520ms var(--plynulo);
+  }
+
+  /* Cenovka: žltý štítok s cenou „245,-“ ako na letáku. */
+  .hladac .karta__cenovka {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    display: grid;
+    justify-items: end;
+    padding: 0.3rem 0.5rem 0.35rem 0.6rem;
+    background: var(--zlta);
+    line-height: 1;
+  }
+
+  .hladac .karta__cenovka strong {
+    font-size: 1.875rem;
+    font-stretch: var(--sirka-uzka);
+    font-weight: var(--vaha-nadpis);
+    letter-spacing: -0.01em;
+  }
+
+  .hladac .karta__cenovka-popis {
+    font-size: 0.6875rem;
+    font-stretch: var(--sirka-siroka);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .hladac .karta__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--r-2);
+    padding: var(--r-3) var(--r-2) var(--r-2);
+  }
+
+  .hladac .karta .popisok {
+    font-size: 0.8125rem;
+    color: var(--kovanie);
+  }
+
+  .hladac .karta h2 {
+    font-size: 1.5rem;
+    overflow-wrap: anywhere;
+  }
+
+  .hladac .karta__vcene,
+  .hladac .karta__dekor,
+  .hladac .karta__naobrazku {
+    font-size: var(--text-maly);
+    line-height: 1.3;
+    color: #33373b;
+  }
+
+  .hladac .karta__dekory {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem;
+    margin-inline: -0.125rem;
+  }
+
+  /* Vzorka dekoru: štvorec s ostrými rohmi, vybraná má čierny rám. */
+  .hladac .vzorka {
+    display: grid;
+    place-items: center;
+    width: 2.125rem;
+    height: 2.125rem;
+    padding: 0.1875rem;
+    border: 2px solid transparent;
+    background: none;
+    cursor: pointer;
+  }
+
+  .hladac .vzorka img,
+  .hladac .vzorka__bez {
+    width: 100%;
+    height: 100%;
+    outline: 1px solid rgb(0 0 0 / 0.28);
+    outline-offset: -1px;
+  }
+
+  .hladac .vzorka__bez {
+    background: var(--letakova-siva);
+  }
+
+  .hladac .vzorka:hover {
+    border-color: var(--kovanie);
+  }
+
+  .hladac .vzorka[aria-pressed='true'] {
+    border-color: var(--cierna);
+  }
+
+  .hladac .vzorka--dalsie {
+    width: auto;
+    min-width: 2.125rem;
+    padding-inline: 0.3em;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: #33373b;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  .hladac .vzorka--len-pocitac {
+    display: none;
+  }
+
+  .hladac .karta__odtlacky {
+    align-self: start;
+    padding: 0.15em 0.5em;
+    border: 1px solid var(--cierna);
+    font-size: 0.8125rem;
+    font-weight: 650;
+    line-height: 1.25;
+  }
+
+  .hladac .karta__tlacidlo {
+    margin-top: auto;
+    white-space: normal;
+    text-align: center;
+  }
+
+  /* --- panel filtrov na mobile ------------------------------------------------- */
+  .hladac .panel {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--papier);
+    color: inherit;
+  }
+
+  .hladac .panel[open] {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+  }
+
+  .hladac .panel__hlava {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--r-2) var(--okraj);
+    border-bottom: 3px solid var(--cierna);
+  }
+
+  .hladac .panel__hlava h2 {
+    font-size: 1.75rem;
+  }
+
+  .hladac .panel__zavriet {
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-right: -0.5rem;
+    border: 0;
+    background: none;
+    font-size: 2.25rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .hladac .panel__telo {
+    overflow: auto;
+    padding: var(--r-4) var(--okraj);
+  }
+
+  .hladac .panel__telo .filtre__mriezka {
+    gap: var(--r-4);
+  }
+
+  .hladac .panel__pata {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--r-3);
+    padding: var(--r-3) var(--okraj);
+    border-top: 1px solid var(--ciara);
+    box-shadow: 0 -0.5rem 1rem -0.75rem rgb(0 0 0 / 0.35);
+  }
+
+  /* „Zobraziť 19 modelov“ je jedna veta – medzery ako medzi slovami, nie ako medzi ikonou a textom. */
+  .hladac .panel__pata .tlacidlo {
+    gap: 0.3em;
+  }
+
+  /* --- tablet: tri stĺpce ------------------------------------------------------ */
+  @media (min-width: 40rem) {
+    .hladac .vysledky {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--r-4);
+    }
+
+    .hladac .karta {
+      --vyska-kridla: 13rem;
+    }
+
+    .hladac .karta__javisko {
+      grid-template-columns: minmax(1.25rem, auto) auto;
+      justify-content: center;
+      gap: var(--r-2);
+      padding: 2.75rem var(--r-3) 0;
+    }
+
+    /* Vpravo od krídla ostáva miesto pre cenovku, krídlo je preto mierne vľavo od stredu. */
+    .hladac .karta__kridlo {
+      margin-right: 1.75rem;
+    }
+
+    .hladac .karta__stav {
+      height: 2.25rem;
+    }
+
+    .hladac .karta__stav-dlhy {
+      display: inline;
+    }
+
+    .hladac .karta__stav-kratky {
+      display: none;
+    }
+
+    .hladac .karta__stitok {
+      top: 2.75rem;
+    }
+
+    .hladac .vysledky__zoradit span {
+      position: static;
+      width: auto;
+      height: auto;
+      margin: 0;
+      clip-path: none;
+    }
+
+    .hladac .karta__zvislo {
+      font-size: 0.8125rem;
+    }
+
+    .hladac .karta__zvislo[data-dlhy] {
+      font-size: 0.75rem;
+    }
+
+    .hladac .karta__text {
+      padding: var(--r-4);
+    }
+
+    .hladac .karta .popisok {
+      font-size: var(--text-maly);
+    }
+
+    .hladac .karta h2 {
+      font-size: 1.75rem;
+    }
+
+    .hladac .karta__cenovka strong {
+      font-size: 2.25rem;
+    }
+
+    .hladac .karta__cenovka-popis {
+      font-size: 0.75rem;
+    }
+
+    .hladac .karta__tlacidlo {
+      align-self: start;
+    }
+
+    .hladac .vzorka--len-pocitac {
+      display: grid;
+    }
+
+    .hladac .vzorka--len-mobil {
+      display: none;
+    }
+
+    .hladac .vysledky__zvolene {
+      display: flex;
+    }
+
+    .hladac__uvod {
+      font-size: var(--text-velky);
+    }
+  }
+
+  /* --- počítač: filtre v ľavom stĺpci, stále na očiach ---------------------- */
+  @media (min-width: 64rem) {
+    .hladac {
+      grid-template-columns: 16.5rem minmax(0, 1fr);
+      column-gap: var(--r-6);
+      align-items: start;
+      padding-top: var(--r-6);
+    }
+
+    .hladac__hlava {
+      grid-column: 1 / -1;
+      margin-bottom: var(--r-4);
+    }
+
+    .hladac .filtre {
+      position: sticky;
+      top: calc(var(--hlavicka-lepkava) + var(--r-4));
+      display: block;
+      grid-column: 1;
+      grid-row: 2 / span 5;
+      max-height: calc(100vh - var(--hlavicka-lepkava) - var(--r-6));
+      overflow-y: auto;
+      padding: var(--r-3) var(--r-1) var(--r-2) 0;
+      border-top: 3px solid var(--cierna);
+    }
+
+    .hladac .vysledky__lista,
+    .hladac .vysledky,
+    .hladac .vysledky__nic,
+    .hladac .vysledky__pata,
+    .hladac .vysledky__viac {
+      grid-column: 2;
+    }
+
+    .hladac .vysledky__filtre {
+      display: none;
+    }
+
+    .hladac .vysledky__pocet {
+      margin-right: 0;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .hladac .vysledky {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>
+
+<script>
+  /**
+   * Filtrovanie, radenie a prepínanie dekorov. Pravidlá sú v src/lib/hladac-vyber.ts –
+   * tie isté použila stránka pri zostavení, takže prvé vykreslenie sedí s tým,
+   * čo by vypočítal skript.
+   */
+  import {
+    SKUPINY_FILTROV,
+    cenovka,
+    filtreDoAdresy,
+    filtreZAdresy,
+    modelVyhovuje,
+    pocetFiltrov,
+    pocetViditelnych,
+    poznamkaObrazka,
+    prazdneFiltre,
+    slovoModel,
+    stavKarty,
+    zoZapisu,
+    type DekorTabulky,
+    type Filtre,
+    type SkupinaFiltra,
+    type StavKarty,
+    type TypDveri,
+    type Variant,
+    type VariantZapis,
+    type Zoradenie,
+  } from '../../lib/hladac-vyber';
+
+  interface Udaje {
+    dekory: DekorTabulky[];
+    obrazky: [string, string, number, number][];
+    texty: string[];
+    stitky: string[];
+    sady: VariantZapis[][];
+    bitySkupin: Record<string, number>;
+    nazvy: Record<SkupinaFiltra, Record<string, string>>;
+    stav: { skladom: { dlhy: string; kratky: string }; objednavka: string };
+  }
+
+  interface Karta {
+    prvok: HTMLElement;
+    polozka: HTMLElement;
+    nazov: string;
+    znacka: string;
+    typ: TypDveri;
+    poradie: number;
+    varianty: Variant[];
+    /** Dekor, v ktorom sú dvere na obrázku, s ktorým bola karta zostavená. */
+    povodneNaObrazku: string;
+    naObrazku: string;
+    stav: StavKarty | null;
+    vybrany: Variant | null;
+    rozbalene: boolean;
+  }
+
+  const koren = document.querySelector<HTMLElement>('[data-hladac]');
+  const zdroj = koren?.querySelector('[data-hladac-udaje]')?.textContent;
+
+  if (koren && zdroj) {
+    const udaje = JSON.parse(zdroj) as Udaje;
+    const sady = udaje.sady.map((sada) => sada.map(zoZapisu));
+    const bezPohybu = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const pocitac = window.matchMedia('(min-width: 40rem)');
+    const sirokyPocitac = window.matchMedia('(min-width: 64rem)');
+
+    const zoznam = koren.querySelector<HTMLElement>('[data-vysledky]')!;
+    const lista = koren.querySelector<HTMLElement>('[data-lista]')!;
+    const nic = koren.querySelector<HTMLElement>('[data-nic]')!;
+    const oznam = koren.querySelector<HTMLElement>('[data-oznam]')!;
+    const zvolene = koren.querySelector<HTMLElement>('[data-zvolene]')!;
+    const zoradit = koren.querySelector<HTMLSelectElement>('[data-zoradit]')!;
+    const panel = koren.querySelector<HTMLDialogElement>('[data-panel]')!;
+    const formular = koren.querySelector<HTMLElement>('[data-filtre]')!;
+    const miestoFiltrov = koren.querySelector<HTMLElement>('[data-miesto-filtrov]')!;
+    const teloPanela = koren.querySelector<HTMLElement>('[data-panel-telo]')!;
+    const tlacidloFiltre = koren.querySelector<HTMLElement>('[data-otvor-filtre]')!;
+    const pata = [...koren.querySelectorAll<HTMLElement>('.vysledky__pata, .vysledky__viac')];
+    const cipy = [...koren.querySelectorAll<HTMLButtonElement>('.cip')];
+
+    const povolene = Object.fromEntries(SKUPINY_FILTROV.map((skupina) => [skupina, Object.keys(udaje.nazvy[skupina])])) as Record<
+      SkupinaFiltra,
+      string[]
+    >;
+
+    const karty: Karta[] = [...zoznam.querySelectorAll<HTMLElement>('[data-karta]')].map((prvok) => {
+      const d = prvok.dataset;
+      return {
+        prvok,
+        polozka: prvok.parentElement as HTMLElement,
+        nazov: d.model ?? '',
+        znacka: d.znacka ?? '',
+        typ: (d.typ ?? '') as TypDveri,
+        poradie: Number(d.poradie),
+        varianty: sady[Number(d.sada)] ?? [],
+        povodneNaObrazku: d.naObrazku ?? '',
+        naObrazku: d.naObrazku ?? '',
+        stav: null,
+        vybrany: null,
+        rozbalene: false,
+      };
+    });
+    const kartaPodlaPrvku = new Map(karty.map((karta) => [karta.prvok, karta]));
+
+    let filtre: Filtre = prazdneFiltre();
+    let zoradenie: Zoradenie = 'najpredavanejsie';
+
+    // ---------- karta ----------
+
+    const pole = (karta: Karta, nazov: string) => karta.prvok.querySelector<HTMLElement>(`[data-pole="${nazov}"]`);
+
+    function tlacidloVzorky(variant: Variant, index: number, vybrana: boolean, lenPocitac: boolean): HTMLButtonElement {
+      const dekor = udaje.dekory[variant.d]!;
+      const tlacidlo = document.createElement('button');
+      tlacidlo.type = 'button';
+      tlacidlo.className = lenPocitac ? 'vzorka vzorka--len-pocitac' : 'vzorka';
+      tlacidlo.setAttribute('aria-pressed', String(vybrana));
+      tlacidlo.title = dekor.n;
+      tlacidlo.dataset.vzorka = String(index);
+      if (dekor.v) {
+        const obrazok = document.createElement('img');
+        obrazok.src = dekor.v;
+        obrazok.alt = '';
+        obrazok.width = 96;
+        obrazok.height = 96;
+        obrazok.loading = 'lazy';
+        obrazok.decoding = 'async';
+        tlacidlo.append(obrazok);
+      } else {
+        const bez = document.createElement('span');
+        bez.className = 'vzorka__bez';
+        tlacidlo.append(bez);
+      }
+      const nazov = document.createElement('span');
+      nazov.className = 'len-pre-citacky';
+      nazov.textContent = dekor.n;
+      tlacidlo.append(nazov);
+      return tlacidlo;
+    }
+
+    function tlacidloDalsie(pocet: number, trieda: string): HTMLButtonElement {
+      const tlacidlo = document.createElement('button');
+      tlacidlo.type = 'button';
+      tlacidlo.className = `vzorka vzorka--dalsie ${trieda}`;
+      tlacidlo.dataset.dalsie = '';
+      tlacidlo.textContent = `+${pocet}`;
+      const popis = document.createElement('span');
+      popis.className = 'len-pre-citacky';
+      popis.textContent = ' ďalších dekorov';
+      tlacidlo.append(popis);
+      return tlacidlo;
+    }
+
+    /** Vzorky dekorov na karte: prvé štyri až päť, ostatné po rozbalení. */
+    function vykresliVzorky(karta: Karta) {
+      const miesto = karta.prvok.querySelector<HTMLElement>('[data-dekory]');
+      if (!miesto || !karta.stav) return;
+      const { vzorky } = karta.stav;
+      const viditelne = pocetViditelnych(vzorky.length);
+      const kolko = karta.rozbalene ? vzorky.length : viditelne.pocitac;
+      const prvky: HTMLElement[] = vzorky
+        .slice(0, kolko)
+        .map((variant, i) => tlacidloVzorky(variant, i, variant === karta.vybrany, !karta.rozbalene && i >= viditelne.mobil));
+      if (!karta.rozbalene) {
+        if (vzorky.length > viditelne.pocitac) prvky.push(tlacidloDalsie(vzorky.length - viditelne.pocitac, 'vzorka--len-pocitac'));
+        if (vzorky.length > viditelne.mobil) prvky.push(tlacidloDalsie(vzorky.length - viditelne.mobil, 'vzorka--len-mobil'));
+      }
+      miesto.replaceChildren(...prvky);
+    }
+
+    /** Obrázok krídla v dekore, ktorý má vlastnú fotku: nový sa zasunie sprava cez starý. */
+    function zmenObrazok(karta: Karta, variant: Variant, plynulo: boolean) {
+      const kridlo = karta.prvok.querySelector<HTMLElement>('[data-kridlo]');
+      const zaznam = udaje.obrazky[variant.o];
+      if (!kridlo || !zaznam) return;
+      const [src, srcset, sirka, vyska] = zaznam;
+      const stare = [...kridlo.querySelectorAll('img')];
+      if (stare.at(-1)?.getAttribute('src') === src) return;
+      const novy = document.createElement('img');
+      novy.alt = `${karta.nazov}, dekor ${udaje.dekory[variant.d]!.n}`;
+      novy.sizes = stare[0]?.sizes ?? '';
+      novy.srcset = srcset;
+      novy.src = src;
+      novy.width = sirka;
+      novy.height = vyska;
+      novy.decoding = 'async';
+      const dokonci = () => {
+        novy.classList.remove('prichadza', 'je-tu');
+        kridlo.style.aspectRatio = `${sirka} / ${vyska}`;
+        for (const obrazok of stare) obrazok.remove();
+      };
+      if (!plynulo || bezPohybu.matches) {
+        kridlo.append(novy);
+        dokonci();
+        return;
+      }
+      novy.classList.add('prichadza');
+      kridlo.append(novy);
+      const spusti = () =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            novy.classList.add('je-tu');
+            novy.addEventListener('transitionend', dokonci, { once: true });
+            window.setTimeout(dokonci, 800);
+          }),
+        );
+      if (novy.complete) spusti();
+      else {
+        novy.addEventListener('load', spusti, { once: true });
+        novy.addEventListener('error', dokonci, { once: true });
+      }
+    }
+
+    /**
+     * Nastaví na karte vybraný dekor. `cena` je cena na cenovke: pri prvom
+     * zobrazení najnižšia cena modelu („od“), po kliknutí na vzorku cena dekoru.
+     */
+    function vyber(karta: Karta, variant: Variant, cena: number, plynulo: boolean) {
+      karta.vybrany = variant;
+      const dekor = udaje.dekory[variant.d]!;
+      const vCene = udaje.texty[variant.t] ?? '';
+
+      if (variant.o >= 0) {
+        zmenObrazok(karta, variant, plynulo);
+        karta.naObrazku = dekor.n;
+      }
+
+      const nastav = (nazov: string, text: string) => {
+        const prvok = pole(karta, nazov);
+        if (prvok && prvok.textContent !== text) prvok.textContent = text;
+      };
+      const stav = pole(karta, 'stav');
+      if (stav) {
+        stav.dataset.skladom = variant.s ? '1' : '0';
+        const [dlhy, kratky] = stav.children;
+        if (dlhy) dlhy.textContent = variant.s ? udaje.stav.skladom.dlhy : udaje.stav.objednavka;
+        if (kratky) kratky.textContent = variant.s ? udaje.stav.skladom.kratky : udaje.stav.objednavka;
+      }
+      const stitok = pole(karta, 'stitok');
+      if (stitok) {
+        stitok.hidden = variant.st < 0;
+        stitok.textContent = udaje.stitky[variant.st] ?? '';
+      }
+      const zvislo = pole(karta, 'zvislo');
+      if (zvislo) {
+        zvislo.textContent = karta.naObrazku;
+        zvislo.toggleAttribute('data-dlhy', karta.naObrazku.length > 15);
+      }
+      nastav('druh-ceny', vCene.startsWith('set') ? 'set od' : 'komplet od');
+      nastav('cena', cenovka(cena));
+      nastav('cena-citacky', `${cena} €`);
+      nastav('vcene', `V cene ${vCene.replace(/^(set|komplet): /, '')}${variant.k === 3 ? '. Falcové aj bezfalcové.' : ''}`);
+      nastav('dekor', dekor.n);
+      const poznamka = pole(karta, 'na-obrazku');
+      if (poznamka) {
+        const veta = poznamkaObrazka(karta.naObrazku, dekor.n);
+        poznamka.hidden = !veta;
+        poznamka.textContent = veta;
+      }
+      const odtlacky = pole(karta, 'odtlacky');
+      if (odtlacky) odtlacky.hidden = dekor.a !== 1;
+      karta.prvok.querySelector<HTMLElement>('[data-zaujem]')?.setAttribute('data-dekor', dekor.n);
+
+      for (const tlacidlo of karta.prvok.querySelectorAll<HTMLButtonElement>('[data-vzorka]')) {
+        tlacidlo.setAttribute('aria-pressed', String(karta.stav?.vzorky[Number(tlacidlo.dataset.vzorka)] === variant));
+      }
+    }
+
+    // ---------- filtre ----------
+
+    function pouzi({ doAdresy = true, skrolovat = true } = {}) {
+      let pocet = 0;
+      for (const karta of karty) {
+        // Výber dekoru sa riadi obrázkom, s ktorým bola karta zostavená (nie tým, na čo sa medzitým kliklo).
+        const stav = modelVyhovuje(karta.typ, karta.znacka, filtre)
+          ? stavKarty(karta.varianty, filtre, udaje.dekory, udaje.bitySkupin, karta.povodneNaObrazku)
+          : null;
+        karta.stav = stav;
+        karta.polozka.hidden = !stav;
+        if (!stav) continue;
+        pocet += 1;
+        karta.rozbalene = false;
+        karta.vybrany = stav.vybrany;
+        vykresliVzorky(karta);
+        vyber(karta, stav.vybrany, stav.cenaOd, false);
+      }
+
+      // Poradie: najpredávanejšie (ako pri zostavení) alebo od najlacnejších;
+      // vchodové dvere do bytu sú vždy na konci.
+      const zoradene = [...karty].sort((a, b) => {
+        if (zoradenie === 'cena') {
+          const vchodove = Number(a.typ === 'vchodove') - Number(b.typ === 'vchodove');
+          if (vchodove !== 0) return vchodove;
+          const rozdiel = (a.stav?.cenaOd ?? Infinity) - (b.stav?.cenaOd ?? Infinity);
+          if (rozdiel !== 0) return rozdiel;
+        }
+        return a.poradie - b.poradie;
+      });
+      if (zoradene.some((karta, i) => zoznam.children[i] !== karta.polozka)) zoznam.append(...zoradene.map((karta) => karta.polozka));
+
+      // Počet, prázdny stav, zvolené filtre.
+      for (const prvok of koren!.querySelectorAll<HTMLElement>('[data-pocet]')) prvok.textContent = String(pocet);
+      for (const prvok of koren!.querySelectorAll<HTMLElement>('[data-pocet-slovo]')) prvok.textContent = slovoModel(pocet);
+      nic.hidden = pocet > 0;
+      zoznam.hidden = pocet === 0;
+      for (const prvok of pata) prvok.hidden = pocet === 0;
+
+      const kolko = pocetFiltrov(filtre);
+      koren!.querySelector<HTMLElement>('[data-pocet-filtrov]')!.textContent = kolko > 0 ? ` (${kolko})` : '';
+      for (const cip of cipy) {
+        const skupina = cip.dataset.filter as SkupinaFiltra;
+        cip.setAttribute('aria-pressed', String(filtre[skupina].includes(cip.dataset.hodnota ?? '')));
+      }
+      zvolene.replaceChildren(
+        ...SKUPINY_FILTROV.flatMap((skupina) =>
+          filtre[skupina].map((hodnota) => {
+            const polozka = document.createElement('li');
+            const tlacidlo = document.createElement('button');
+            tlacidlo.type = 'button';
+            tlacidlo.className = 'zvoleny';
+            tlacidlo.dataset.filter = skupina;
+            tlacidlo.dataset.hodnota = hodnota;
+            tlacidlo.textContent = udaje.nazvy[skupina][hodnota] ?? hodnota;
+            const x = document.createElement('span');
+            x.className = 'zvoleny__x';
+            x.setAttribute('aria-hidden', 'true');
+            x.textContent = '×';
+            const popis = document.createElement('span');
+            popis.className = 'len-pre-citacky';
+            popis.textContent = ' – zrušiť filter';
+            tlacidlo.append(x, popis);
+            polozka.append(tlacidlo);
+            return polozka;
+          }),
+        ),
+      );
+      for (const tlacidlo of koren!.querySelectorAll<HTMLButtonElement>('[data-zrusit]')) {
+        if (tlacidlo.classList.contains('zrusit')) tlacidlo.disabled = kolko === 0;
+      }
+      zoradit.value = zoradenie;
+
+      if (doAdresy) {
+        const adresa = `${window.location.pathname}${filtreDoAdresy(filtre, zoradenie)}`;
+        if (adresa !== `${window.location.pathname}${window.location.search}`) window.history.pushState(null, '', adresa);
+      }
+      // Keď je človek zoskrolovaný hlboko vo výsledkoch, po zmene filtra ho vrátime na ich začiatok.
+      if (skrolovat && !panel.open && lista.getBoundingClientRect().top < 0) {
+        lista.scrollIntoView({ block: 'start', behavior: 'auto' });
+      }
+    }
+
+    function zAdresy() {
+      const parametre = new URLSearchParams(window.location.search);
+      filtre = filtreZAdresy(parametre, povolene);
+      zoradenie = parametre.get('zoradit') === 'cena' ? 'cena' : 'najpredavanejsie';
+    }
+
+    function prepni(skupina: SkupinaFiltra, hodnota: string) {
+      const zoznamHodnot = filtre[skupina];
+      filtre[skupina] = zoznamHodnot.includes(hodnota) ? zoznamHodnot.filter((h) => h !== hodnota) : [...zoznamHodnot, hodnota];
+      pouzi();
+    }
+
+    // ---------- panel filtrov na mobile ----------
+
+    function otvorPanel() {
+      teloPanela.append(formular);
+      panel.showModal();
+    }
+
+    function zavriPanel() {
+      if (panel.open) panel.close();
+    }
+
+    panel.addEventListener('close', () => {
+      miestoFiltrov.append(formular);
+      tlacidloFiltre.focus({ preventScroll: true });
+      if (lista.getBoundingClientRect().top < 0) lista.scrollIntoView({ block: 'start', behavior: 'auto' });
+    });
+    // Po rozšírení okna na počítačovú šírku patria filtre späť do stĺpca.
+    sirokyPocitac.addEventListener('change', (zmena) => {
+      if (zmena.matches) zavriPanel();
+    });
+
+    // ---------- udalosti ----------
+
+    koren.addEventListener('click', (udalost) => {
+      const ciel = udalost.target as Element;
+
+      const cip = ciel.closest<HTMLElement>('[data-filter]');
+      if (cip) {
+        prepni(cip.dataset.filter as SkupinaFiltra, cip.dataset.hodnota ?? '');
+        // Zvolený filter nad výsledkami po kliknutí zmizne – fokus sa vráti na lištu.
+        if (cip.classList.contains('zvoleny')) (zvolene.querySelector<HTMLElement>('button') ?? zoradit).focus();
+        return;
+      }
+      if (ciel.closest('[data-zrusit]')) {
+        filtre = prazdneFiltre();
+        pouzi();
+        return;
+      }
+      if (ciel.closest('[data-otvor-filtre]')) return otvorPanel();
+      if (ciel.closest('[data-zavri-filtre]')) return zavriPanel();
+
+      const prvokKarty = ciel.closest<HTMLElement>('[data-karta]');
+      const karta = prvokKarty && kartaPodlaPrvku.get(prvokKarty);
+      if (!karta) return;
+      // Karta, ktorej sa ešte nedotkol žiadny filter, má stav z prvého vykreslenia.
+      karta.stav ??= stavKarty(karta.varianty, filtre, udaje.dekory, udaje.bitySkupin, karta.povodneNaObrazku);
+      if (!karta.stav) return;
+      karta.vybrany ??= karta.stav.vybrany;
+
+      if (ciel.closest('[data-dalsie]')) {
+        const predtym = pocitac.matches ? pocetViditelnych(karta.stav.vzorky.length).pocitac : pocetViditelnych(karta.stav.vzorky.length).mobil;
+        karta.rozbalene = true;
+        vykresliVzorky(karta);
+        karta.prvok.querySelector<HTMLElement>(`[data-vzorka="${predtym}"]`)?.focus();
+        return;
+      }
+      const vzorka = ciel.closest<HTMLElement>('[data-vzorka]');
+      const variant = vzorka && karta.stav.vzorky[Number(vzorka.dataset.vzorka)];
+      if (variant && variant !== karta.vybrany) {
+        vyber(karta, variant, variant.c, true);
+        const dekor = udaje.dekory[variant.d]!;
+        oznam.textContent = `${karta.nazov}, dekor ${dekor.n}: ${variant.s ? udaje.stav.skladom.dlhy : udaje.stav.objednavka}, od ${variant.c} €.`;
+      }
+    });
+
+    zoradit.addEventListener('change', () => {
+      zoradenie = zoradit.value === 'cena' ? 'cena' : 'najpredavanejsie';
+      pouzi({ skrolovat: false });
+    });
+
+    window.addEventListener('popstate', () => {
+      zAdresy();
+      pouzi({ doAdresy: false, skrolovat: false });
+    });
+
+    // Prvé zobrazenie: bez filtrov v adrese ostáva stránka tak, ako bola zostavená.
+    zAdresy();
+    if (pocetFiltrov(filtre) > 0 || zoradenie !== 'najpredavanejsie') pouzi({ doAdresy: false, skrolovat: false });
+    koren.dataset.pripravene = '';
+  }
+</script>

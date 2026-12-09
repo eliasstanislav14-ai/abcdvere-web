@@ -1,0 +1,20 @@
+---
+/**
+ * DVERE SKLADOM A NA OBJEDNÁVKU – vyhľadávač s filtrami (ZADANIE.md, kapitola 6.7)
+ * a pod ním dopytový formulár (6.2).
+ */
+import Zaklad from '../../layouts/Zaklad.astro';
+import Hladac from '../../components/hladac/Hladac.astro';
+import DopytSekcia from '../../components/DopytSekcia.astro';
+---
+
+<Zaklad
+  titulok="Dvere skladom a na objednávku – vyhľadávač dverí | ABC DVERE"
+  popis="Interiérové dvere skladom do 7 pracovných dní aj na objednávku. Vyberte si podľa farby, typu, výrobcu a ceny kompletu a pošlite nám dopyt."
+>
+  <Hladac />
+  <DopytSekcia
+    nadpis="Napíšte nám, čo hľadáte"
+    uvod="Vyberte si model z ponuky alebo opíšte, aké dvere potrebujete. Pripravíme vám nezáväznú orientačnú kalkuláciu."
+  />
+</Zaklad>

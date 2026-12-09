@@ -1,7 +1,8 @@
 {
-  "_poznamka": "DVERE S CENAMI – jediný zdroj cien, modelov a dekorov pre celý web (hlavná stránka aj vyhľadávač /skladom/). Každý „blok“ je jeden rámček z letáku alebo zo strany katalógu: modely, ktoré v ňom sú, a riadky s cenami. Ceny sú v eurách s DPH. „ceny“ = konštrukciu katalóg neuvádza, „falcove“ a „bezfalcove“ = katalóg ju uvádza. Každá cena je dvojica [hrúbka múru, cena]. Po každej zmene spustite „npm run kontrola-cien“ a prepíšte dátum „aktualizovane“ (RRRR-MM-DD).",
+  "_poznamka": "DVERE S CENAMI – jediný zdroj cien, modelov a dekorov pre celý web (hlavná stránka aj vyhľadávač /skladom/). Každý „blok“ je jeden rámček z letáku alebo zo strany katalógu: modely, ktoré v ňom sú, a riadky s cenami. Ceny sú v eurách s DPH. Dekor môže patriť do jednej farebnej skupiny („skupina“: „biela“) alebo do dvoch susedných („skupina“: [„svetly-dub“, „tmave-drevo“]) – vtedy sa ukáže pri oboch filtroch. „ceny“ = konštrukciu katalóg neuvádza, „falcove“ a „bezfalcove“ = katalóg ju uvádza. Každá cena je dvojica [hrúbka múru, cena]. Po každej zmene spustite „npm run kontrola-cien“ a prepíšte dátum „aktualizovane“ (RRRR-MM-DD).",
   "aktualizovane": "2026-12-09",
   "vydanieKatalogu": "Akciový katalóg 2026/10",
+  "lehoty": { "skladom": "do 7 pracovných dní", "skladomKratko": "do 7 dní", "objednavka": "5 až 8 týždňov" },
   "vetaPodCenami": "Ceny sú s DPH a sú orientačné – presnú ponuku pripravíme podľa vašej zákazky. Akciové sety platia do vypredania zásob.",
 
   "zdroje": {
@@ -35,16 +36,16 @@
   "palety": {
     "defendoor": [
       { "nazov": "biela", "skupina": "biela" },
-      { "nazov": "dub wotan", "skupina": "tmave-drevo" },
+      { "nazov": "dub wotan", "skupina": ["svetly-dub", "tmave-drevo"] },
       { "nazov": "colum tmavý", "skupina": "tmave-drevo" },
       { "nazov": "dub sonoma", "skupina": "svetly-dub" },
       { "nazov": "dub halifax", "skupina": "svetly-dub" },
       { "nazov": "kašmír premium", "skupina": "kasmir-siva" },
-      { "nazov": "dub premium (Grandson)", "skupina": "svetly-dub" },
-      { "nazov": "dub san remo", "skupina": "svetly-dub" }
+      { "nazov": "dub premium (Grandson)", "skupina": ["svetly-dub", "tmave-drevo"] },
+      { "nazov": "dub san remo", "skupina": ["kasmir-siva", "svetly-dub"] }
     ],
     "dre": [
-      { "nazov": "dub evoke", "skupina": "tmave-drevo" },
+      { "nazov": "dub evoke", "skupina": ["svetly-dub", "tmave-drevo"] },
       { "nazov": "biely lak", "skupina": "biela" }
     ],
     "svetdveri": [
@@ -56,9 +57,9 @@
     "erkado-st-cpl": [
       { "nazov": "čierna st", "skupina": "cierna", "bezOdtlackov": true },
       { "nazov": "antracit st", "skupina": "cierna", "bezOdtlackov": true },
-      { "nazov": "dub sivý st", "skupina": "svetly-dub" },
+      { "nazov": "dub sivý st", "skupina": ["kasmir-siva", "svetly-dub"] },
       { "nazov": "biela st", "skupina": "biela", "bezOdtlackov": true },
-      { "nazov": "dub st", "skupina": "svetly-dub" },
+      { "nazov": "dub st", "skupina": ["svetly-dub", "tmave-drevo"] },
       { "nazov": "kašmír st", "skupina": "kasmir-siva", "bezOdtlackov": true },
       { "nazov": "popolavá st", "skupina": "kasmir-siva", "bezOdtlackov": true },
       { "nazov": "šalvia st", "skupina": "ine", "bezOdtlackov": true },
@@ -70,41 +71,41 @@
       { "nazov": "orech klasik", "skupina": "tmave-drevo" },
       { "nazov": "biela premium", "skupina": "biela" },
       { "nazov": "javor sivý", "skupina": "kasmir-siva" },
-      { "nazov": "dub prírodný", "skupina": "svetly-dub" },
-      { "nazov": "dub premium", "skupina": "svetly-dub" },
-      { "nazov": "jaseň grafit", "skupina": "cierna" },
+      { "nazov": "dub prírodný", "skupina": ["svetly-dub", "tmave-drevo"] },
+      { "nazov": "dub premium", "skupina": ["svetly-dub", "tmave-drevo"] },
+      { "nazov": "jaseň grafit", "skupina": ["kasmir-siva", "cierna"] },
       { "nazov": "kôra biela", "skupina": "biela" },
-      { "nazov": "dub priečny prírodný", "skupina": "svetly-dub" },
+      { "nazov": "dub priečny prírodný", "skupina": ["svetly-dub", "tmave-drevo"] },
       { "nazov": "betón", "skupina": "kasmir-siva" }
     ],
     "erkado-greko": [
       { "nazov": "orech", "skupina": "tmave-drevo" },
-      { "nazov": "dub", "skupina": "svetly-dub" },
+      { "nazov": "dub", "skupina": ["svetly-dub", "tmave-drevo"] },
       { "nazov": "dub sivý", "skupina": "kasmir-siva" },
       { "nazov": "dub stredný", "skupina": "tmave-drevo" },
-      { "nazov": "sonoma", "skupina": "svetly-dub" },
+      { "nazov": "sonoma", "skupina": ["kasmir-siva", "svetly-dub"] },
       { "nazov": "snehobiela", "skupina": "biela" },
       { "nazov": "biela", "skupina": "biela" },
       { "nazov": "dub zlatý", "skupina": "tmave-drevo" }
     ],
     "invado-sklad": [
-      { "nazov": "dub európsky", "kod": "B639", "skupina": "svetly-dub" },
+      { "nazov": "dub európsky", "kod": "B639", "skupina": ["svetly-dub", "tmave-drevo"] },
       { "nazov": "biela", "kod": "B134", "skupina": "biela" },
       { "nazov": "dub popolavý", "kod": "B598", "skupina": "tmave-drevo" },
       { "nazov": "kašmír matný", "kod": "B770", "skupina": "kasmir-siva" },
       { "nazov": "svetlosivá matná", "kod": "B753", "skupina": "kasmir-siva" }
     ],
     "invado-enduro": [
-      { "nazov": "dub zimný", "kod": "B707", "skupina": "svetly-dub" },
+      { "nazov": "dub zimný", "kod": "B707", "skupina": ["kasmir-siva", "svetly-dub"] },
       { "nazov": "dub naturálny", "kod": "B587", "skupina": "svetly-dub" },
-      { "nazov": "dub snežný", "kod": "B596", "skupina": "svetly-dub" },
+      { "nazov": "dub snežný", "kod": "B596", "skupina": ["kasmir-siva", "svetly-dub"] },
       { "nazov": "lindo biela", "kod": "B134", "skupina": "biela" },
       { "nazov": "dub karlstad", "kod": "B771", "skupina": "tmave-drevo" },
-      { "nazov": "dub jarný", "kod": "B705", "skupina": "svetly-dub" },
-      { "nazov": "smrekovec sibírsky", "kod": "B708", "skupina": "svetly-dub" },
+      { "nazov": "dub jarný", "kod": "B705", "skupina": ["kasmir-siva", "svetly-dub"] },
+      { "nazov": "smrekovec sibírsky", "kod": "B708", "skupina": ["biela", "svetly-dub"] },
       { "nazov": "dub jesenný", "kod": "B706", "skupina": "tmave-drevo" },
-      { "nazov": "dub európsky", "kod": "B639", "skupina": "svetly-dub" },
-      { "nazov": "dub škandinávsky", "kod": "B772", "skupina": "svetly-dub" },
+      { "nazov": "dub európsky", "kod": "B639", "skupina": ["svetly-dub", "tmave-drevo"] },
+      { "nazov": "dub škandinávsky", "kod": "B772", "skupina": ["svetly-dub", "tmave-drevo"] },
       { "nazov": "dub ušľachtilý", "kod": "B541", "skupina": "tmave-drevo" },
       { "nazov": "orech klasický", "kod": "B597", "skupina": "tmave-drevo" },
       { "nazov": "dub popolavý", "kod": "B598", "skupina": "tmave-drevo" },
@@ -114,44 +115,44 @@
       { "nazov": "biela matná", "kod": "B739", "skupina": "biela" },
       { "nazov": "čierna matná", "kod": "B726", "skupina": "cierna" },
       { "nazov": "dub Catania", "kod": "B742", "skupina": "tmave-drevo" },
-      { "nazov": "dub Flagstaff", "kod": "B744", "skupina": "svetly-dub" },
+      { "nazov": "dub Flagstaff", "kod": "B744", "skupina": ["svetly-dub", "tmave-drevo"] },
       { "nazov": "dub Narbonne koňakový", "kod": "B743", "skupina": "tmave-drevo" },
       { "nazov": "grafit matný", "kod": "B741", "skupina": "cierna" },
       { "nazov": "kašmír matný", "kod": "B770", "skupina": "kasmir-siva" },
       { "nazov": "svetlo sivá matná", "kod": "B753", "skupina": "kasmir-siva" },
       { "nazov": "zelená matná", "kod": "B769", "skupina": "ine" },
-      { "nazov": "dub grandson", "kod": "B784", "skupina": "svetly-dub" },
-      { "nazov": "dub Narbonne slnečný", "kod": "B786", "skupina": "svetly-dub" },
+      { "nazov": "dub grandson", "kod": "B784", "skupina": ["svetly-dub", "tmave-drevo"] },
+      { "nazov": "dub Narbonne slnečný", "kod": "B786", "skupina": ["svetly-dub", "tmave-drevo"] },
       { "nazov": "dub Narbonne pieskový", "kod": "B787", "skupina": "svetly-dub" }
     ],
     "porta-1-traditional": [
-      { "nazov": "wenge white", "skupina": "kasmir-siva" },
+      { "nazov": "wenge white", "skupina": ["biela", "kasmir-siva"] },
       { "nazov": "dub klasický", "skupina": "svetly-dub" },
       { "nazov": "dub tmavý", "skupina": "tmave-drevo" }
     ],
     "porta-2-traditional": [
-      { "nazov": "dub matný", "skupina": "svetly-dub" },
-      { "nazov": "dub naturálny", "skupina": "svetly-dub" },
+      { "nazov": "dub matný", "skupina": ["svetly-dub", "tmave-drevo"] },
+      { "nazov": "dub naturálny", "skupina": ["svetly-dub", "tmave-drevo"] },
       { "nazov": "dub matný tmavý", "skupina": "tmave-drevo" },
       { "nazov": "dub kalifornia", "skupina": "tmave-drevo" }
     ],
     "porta-1-rustic": [
-      { "nazov": "dub craft zlatý", "skupina": "svetly-dub" },
+      { "nazov": "dub craft zlatý", "skupina": ["svetly-dub", "tmave-drevo"] },
       { "nazov": "agát strieborný", "skupina": "kasmir-siva" },
       { "nazov": "dub catania", "skupina": "tmave-drevo" },
       { "nazov": "agát medový", "skupina": "tmave-drevo" },
       { "nazov": "dub šarlátový", "skupina": "tmave-drevo" },
-      { "nazov": "dub Mauvella", "skupina": "svetly-dub" }
+      { "nazov": "dub Mauvella", "skupina": ["svetly-dub", "tmave-drevo"] }
     ],
     "porta-2-rustic": [
       { "nazov": "hikora Jackson svetlý", "skupina": "svetly-dub" },
-      { "nazov": "dub Anglický Hamilton", "skupina": "svetly-dub" },
+      { "nazov": "dub Anglický Hamilton", "skupina": ["svetly-dub", "tmave-drevo"] },
       { "nazov": "hikora Jackson tmavý", "skupina": "tmave-drevo" }
     ],
     "porta-2-modern": [
       { "nazov": "dub Salvador bielený", "skupina": "kasmir-siva" },
-      { "nazov": "dub Salvador svetlý", "skupina": "svetly-dub" },
-      { "nazov": "dub Arles prírodný", "skupina": "svetly-dub" },
+      { "nazov": "dub Salvador svetlý", "skupina": ["kasmir-siva", "svetly-dub"] },
+      { "nazov": "dub Arles prírodný", "skupina": ["svetly-dub", "tmave-drevo"] },
       { "nazov": "dub Arles Toffe", "skupina": "tmave-drevo" },
       { "nazov": "dub Arles tmavý", "skupina": "tmave-drevo" },
       { "nazov": "dub Hawana", "skupina": "tmave-drevo" }
@@ -189,17 +190,17 @@
     ],
     "porta-3-traditional-laminat": [
       { "nazov": "orech naturálny", "skupina": "tmave-drevo" },
-      { "nazov": "dub naturálny", "skupina": "svetly-dub" },
-      { "nazov": "akácia Lakeland svetlá", "skupina": "svetly-dub" },
+      { "nazov": "dub naturálny", "skupina": ["svetly-dub", "tmave-drevo"] },
+      { "nazov": "akácia Lakeland svetlá", "skupina": ["kasmir-siva", "svetly-dub"] },
       { "nazov": "dub kendal naturálny", "skupina": "svetly-dub" }
     ],
     "porta-3-modern-laminat": [
       { "nazov": "dub Vicenza", "skupina": "svetly-dub" },
       { "nazov": "dub Vicenza sivý", "skupina": "kasmir-siva" },
-      { "nazov": "dub Bookmatch", "skupina": "svetly-dub" }
+      { "nazov": "dub Bookmatch", "skupina": ["svetly-dub", "tmave-drevo"] }
     ],
     "porta-3-rustic-laminat": [
-      { "nazov": "dub craft zlatý", "skupina": "svetly-dub" }
+      { "nazov": "dub craft zlatý", "skupina": ["svetly-dub", "tmave-drevo"] }
     ]
   },
 

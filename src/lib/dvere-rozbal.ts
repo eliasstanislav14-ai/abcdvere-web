@@ -19,7 +19,8 @@ export interface SuborDekor {
   nazov: string;
   id?: string;
   kod?: string;
-  skupina: string;
+  /** Farebná skupina pre filter. Dekor na hranici dvoch skupín ich má dve. */
+  skupina: string | string[];
   bezOdtlackov?: boolean;
 }
 
@@ -66,6 +67,8 @@ export interface SuborBlok {
 export interface Subor {
   aktualizovane: string;
   vydanieKatalogu: string;
+  /** Texty lehôt na páse karty vo vyhľadávači (ZADANIE.md, 6.7 a 5.6). */
+  lehoty: { skladom: string; skladomKratko: string; objednavka: string };
   vetaPodCenami: string;
   zdroje: Record<string, { nazov: string; subor: string }>;
   farebneSkupiny: { id: string; nazov: string }[];
@@ -78,7 +81,10 @@ export interface DekorPonuky {
   id: string;
   nazov: string;
   kod?: string;
-  skupina: string;
+  /** Paleta, z ktorej dekor je (podľa nej sa hľadá obrázok vzorky). */
+  paleta: string;
+  /** Farebné skupiny pre filter – jedna, pri sporných dekoroch dve. */
+  skupiny: string[];
   bezOdtlackov: boolean;
 }
 
@@ -132,6 +138,9 @@ export function slug(text: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+/** Farebné skupiny dekoru vždy ako zoznam. */
+export const skupinyDekoru = (dekor: SuborDekor): string[] => (Array.isArray(dekor.skupina) ? dekor.skupina : [dekor.skupina]);
+
 /** Dekory jedného riadka podľa výberu z paliet, v poradí zápisu. */
 export function dekoryRiadka(subor: Subor, riadok: SuborRiadok, kde: string): DekorPonuky[] {
   const vysledok: DekorPonuky[] = [];
@@ -151,7 +160,8 @@ export function dekoryRiadka(subor: Subor, riadok: SuborRiadok, kde: string): De
         id: dekor.id ?? slug(dekor.nazov),
         nazov: dekor.nazov,
         kod: dekor.kod,
-        skupina: dekor.skupina,
+        paleta: vyber.paleta,
+        skupiny: skupinyDekoru(dekor),
         bezOdtlackov: dekor.bezOdtlackov === true,
       });
     }
@@ -172,8 +182,10 @@ export function rozbal(subor: Subor): ModelDveri[] {
   const skupiny = new Set(subor.farebneSkupiny.map((skupina) => skupina.id));
   for (const [nazov, paleta] of Object.entries(subor.palety)) {
     for (const dekor of paleta) {
-      if (!skupiny.has(dekor.skupina)) {
-        throw new Error(`Paleta „${nazov}“, dekor „${dekor.nazov}“: neznáma farebná skupina „${dekor.skupina}“.`);
+      for (const skupina of skupinyDekoru(dekor)) {
+        if (!skupiny.has(skupina)) {
+          throw new Error(`Paleta „${nazov}“, dekor „${dekor.nazov}“: neznáma farebná skupina „${skupina}“.`);
+        }
       }
     }
   }
