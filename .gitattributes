@@ -6,3 +6,5 @@
 *.avif binary
 *.pdf binary
 *.woff2 binary
+# Vzorové tabuľky výnimiek – zámerne s koncami riadkov z Windows (CRLF) a BOM, nemeniť
+scripts/vzorky-vynimiek/*.csv -text
