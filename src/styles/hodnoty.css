@@ -1,0 +1,72 @@
+/*
+ * DIZAJNOVÉ HODNOTY – jedno miesto pre farby, písmo a rozostupy
+ * (ZADANIE.md, kapitola 3). Zmena tu sa prejaví na celom webe.
+ */
+:root {
+  /* --- Farby (3.2) ------------------------------------------------------- */
+  --zlta: #fdcc03; /* hlavné tlačidlo, zvýrazňovač, žlté dvere */
+  --cierna: #000000; /* text, logo, pätička */
+  --papier: #ffffff; /* základné pozadie */
+  --letakova-siva: #eef0f2; /* striedavé sekcie so šikmými pruhmi */
+  --kovanie: #5b6066; /* druhotný text, linky, obrysy */
+  --dub: #b98a55; /* len drobné detaily */
+
+  /* Svetlo za pootvorenými dverami – zosvetlená ABC žltá. */
+  --svetlo: #fff3c4;
+  /* Jemná deliaca čiara. */
+  --ciara: #d9dce0;
+
+  /* --- Písmo (3.3) ------------------------------------------------------- */
+  --pismo: 'Archivo Variable', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  /* Šírková os písma: úzke nadpisy (ako „ABC“ v logu), široké popisky (ako „DVERE“). */
+  --sirka-uzka: 68%;
+  --sirka-siroka: 118%;
+  --vaha-nadpis: 850;
+  --vaha-popisok: 650;
+
+  --text: 1.0625rem; /* 17 px – najmenší bežný text */
+  --text-maly: 0.9375rem; /* 15 px – len doplnkové údaje */
+  --text-velky: clamp(1.125rem, 0.55vw + 1rem, 1.375rem);
+  --nadpis-1: clamp(2.25rem, min(10.6vw, 6.4svh), 3.5rem);
+  --nadpis-2: clamp(1.75rem, 3.2vw, 2.75rem);
+  --riadok: 1.5;
+  --riadok-nadpis: 0.96;
+
+  /* --- Rozostupy (násobky 4 px) ------------------------------------------- */
+  --r-1: 0.25rem;
+  --r-2: 0.5rem;
+  --r-3: 0.75rem;
+  --r-4: 1rem;
+  --r-5: 1.5rem;
+  --r-6: 2rem;
+  --r-7: 3rem;
+  --r-8: 4rem;
+  --r-9: 6rem;
+
+  /* Bočný okraj stránky a najväčšia šírka obsahu. */
+  --okraj: clamp(1rem, 3.4vw, 3rem);
+  --sirka-obsahu: 88rem;
+
+  /* --- Tvary (3.6): ostré rohy, zaoblené sú len tlačidlá ------------------- */
+  --pilulka: 999px;
+
+  /* --- Pohyb ---------------------------------------------------------------- */
+  --plynulo: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --rychlo: 160ms;
+
+  /* --- Hlavička ------------------------------------------------------------- */
+  /* Na mobile má hlavička dva riadky: pás so stavom otvorenia (pri skrolovaní
+     odíde) a lištu s logom a telefónom (ostáva stále hore). */
+  --pas-stavu: 1.875rem;
+  --lista: 3.25rem;
+  --hlavicka-vyska: calc(var(--pas-stavu) + var(--lista));
+  --hlavicka-lepkava: var(--lista);
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --pas-stavu: 0rem;
+    --lista: 4.75rem;
+    --nadpis-1: clamp(2.75rem, 4.7vw, 4.25rem);
+  }
+}
