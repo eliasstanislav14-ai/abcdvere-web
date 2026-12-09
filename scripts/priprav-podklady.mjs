@@ -15,13 +15,16 @@
  * a zmenšené PDF (etapa 3).
  */
 import sharp from 'sharp';
-import { mkdir, readdir, stat, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { obkresli, svgSubor } from './lib/krivky.mjs';
 
 const KOREN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PODKLADY = path.join(KOREN, 'podklady');
+/** Obrázky stiahnuté z oficiálnych webov výrobcov (zdroje: podklady/ZDROJE-OBRAZKOV.md). */
+const WEBY = path.join(PODKLADY, 'z-webov-vyrobcov');
 const ZLTA = '#FDCC03';
 
 /** Šírky, v ktorých sa ukladá každá fotka (prehliadač si vyberie najvhodnejšiu). */
@@ -123,10 +126,12 @@ async function logo() {
  */
 const DEKORY = [
   {
+    // Čistá plocha dverí Kleopatra v dekore dub wotan z webu výrobcu Defendoor
+    // (posuvné krídlo – výrez je vpravo od úchytu, bez kovania).
     nazov: 'dub-wotan',
-    letak: 'NOva_akcia_2.jpg',
-    vyrez: { left: 289, top: 439, width: 154, height: 645 },
-    nalepka: true,
+    web: 'defendoor/kleopatra-03-Kleopatra_przesuwne_D.Wotan_srebrny_pochwyt.png',
+    vyrez: { left: 440, top: 262, width: 745, height: 2088 },
+    sirka: 520,
   },
   {
     nazov: 'colum-tmavy',
@@ -210,6 +215,17 @@ async function dekory() {
   await mkdir(ciel, { recursive: true });
 
   for (const dekor of DEKORY) {
+    if (dekor.web) {
+      const vystup = path.join(ciel, `${dekor.nazov}.webp`);
+      await sharp(path.join(WEBY, dekor.web))
+        .extract(dekor.vyrez)
+        .flatten({ background: '#ffffff' })
+        .resize({ width: dekor.sirka, kernel: 'lanczos3' })
+        .webp({ quality: 86 })
+        .toFile(vystup);
+      await vypis(vystup);
+      continue;
+    }
     const { data, info } = await sharp(path.join(zdroje, dekor.letak))
       .extract(dekor.vyrez)
       .removeAlpha()
@@ -263,6 +279,52 @@ async function dekory() {
  * Súradnice sú v pixeloch letáka (1414 × 2000).
  */
 const SIRKA_KRIDLA = 560;
+const VYSKA_KRIDLA = { 'enzo-pokoj': 1313, kleopatra: 1350 };
+
+/**
+ * Obrázky, ktoré výrobca zverejňuje na svojom webe presne v našom modeli a dekore.
+ * Majú prednosť pred výrezmi z letákov a z Akciového katalógu (spracujú sa po nich
+ * a prepíšu ich). Odkiaľ presne sú: podklady/ZDROJE-OBRAZKOV.md.
+ *
+ *   Defendoor – krídlo na priehľadnom pozadí; oreže sa na krídlo.
+ *   Erkado – dvere so zárubňou cez celý obrázok, kľučka vpravo → zrkadlí sa,
+ *            aby mali všetky modely kľučku vľavo.
+ *
+ * Kleopatra dub wotan je na webe výrobcu len ako posuvné krídlo: úchyt a dva
+ * otvory pre vodiacu lištu sú prekryté drevom z toho istého krídla a je
+ * nakreslená rovnaká kľučka ako pri ostatných dekoroch (súradnice záplat sú
+ * v bodoch pôvodného obrázka).
+ */
+const WEB_DVERE = [
+  { model: 'enzo-pokoj', dekor: 'dub-wotan', subor: 'defendoor/enzo-01-Enzo_d.wotan.png', kridlo: true },
+  { model: 'kleopatra', dekor: 'dub-halifax', subor: 'defendoor/kleopatra-02-Kleopatra_d.halifax.png', kridlo: true },
+  {
+    model: 'kleopatra', dekor: 'dub-wotan', kridlo: true, klucka: 'cierna',
+    subor: 'defendoor/kleopatra-03-Kleopatra_przesuwne_D.Wotan_srebrny_pochwyt.png',
+    zaplaty: [
+      { typ: 'sprava', x: 350, y: 1178, w: 72, h: 170, makko: true },
+      { typ: 'zvislo', x: 375, y: 313, w: 17, h: 17, makko: true },
+      { typ: 'zvislo', x: 1118, y: 313, w: 17, h: 17, makko: true },
+    ],
+  },
+  { model: 'laurencia-1', dekor: 'dub-st', subor: 'erkado/laurencja-1-dab-st-cpl.jpg', zrkadlo: true, vzorka: { x: 0.62, y: 0.27 } },
+  { model: 'laurencia-1', dekor: 'biela-st', subor: 'erkado/laurencja-1-bialy-st-cpl-scaled-1.jpg', zrkadlo: true, vzorka: { x: 0.62, y: 0.27 } },
+  { model: 'altamura-1', dekor: 'dub-st', subor: 'erkado/altamura-1-dab-st-cpl.jpg', zrkadlo: true, vzorka: { x: 0.62, y: 0.27 } },
+  { model: 'altamura-1', dekor: 'biela-st', subor: 'erkado/altamura-1-bialy-st-cpl-scaled-1.jpg', zrkadlo: true, vzorka: { x: 0.62, y: 0.27 } },
+];
+
+/** Vzorky dekorov z webu výrobcu Defendoor (platia pre všetky jeho modely). */
+const WEB_VZORKY = {
+  modely: ['negra-pokoj', 'enzo-pokoj', 'kleopatra'],
+  dekory: {
+    biela: 'defendoor/dekor-bialy-048.png',
+    'dub-wotan': 'defendoor/dekor-dab-wotan-385.png',
+    'dub-sonoma': 'defendoor/dekor-dab-sonoma-277.png',
+    'colum-tmavy': 'defendoor/dekor-ciemny-colium-363.png',
+    'dub-halifax': 'defendoor/dekor-dab-halifax-466.png',
+    'kasmir-premium': 'defendoor/dekor-kaszmir-premium-486.png',
+  },
+};
 
 const LETAK_DVERE = [
   // --- Negra pokoj (leták 1) -------------------------------------------------
@@ -415,15 +477,16 @@ const KATALOG_DVERE = [
     model: 'larisa', pdf: 'Katalog-skladoviek-2026-1.pdf', strana: 4,
     dekory: { biela: 6, 'dub-halifax': 7, kasmir: 8, 'biela-cierna-hrana': 5 },
   },
-  // Erkado – Akciový katalóg, s. 8. Obrázky sú v katalógu malé (asi 150 × 340 px),
-  // preto sa ukladajú užšie. Altamura je v súbore otočená kľučkou vpravo → zrkadlí sa.
+  // Erkado – Akciový katalóg, s. 8. Obrázky sú v katalógu malé (asi 150 × 340 px).
+  // Dekory dub st a biela st ich nahrádzajú obrázky z webu výrobcu (WEB_DVERE), z katalógu
+  // ostáva kašmír st. Altamura je v súbore otočená kľučkou vpravo → zrkadlí sa.
   {
-    model: 'laurencia-1', pdf: 'Akciovy-katalog-10_26-4.pdf', strana: 8, najmensiaSirka: 120, sirka: 400,
+    model: 'laurencia-1', pdf: 'Akciovy-katalog-10_26-4.pdf', strana: 8, najmensiaSirka: 120, vyska: 1238,
     vzorka: { x: 0.62, y: 0.27 },
     dekory: { 'biela-st': 4, 'dub-st': 5, 'kasmir-st': 6 },
   },
   {
-    model: 'altamura-1', pdf: 'Akciovy-katalog-10_26-4.pdf', strana: 8, najmensiaSirka: 120, sirka: 400,
+    model: 'altamura-1', pdf: 'Akciovy-katalog-10_26-4.pdf', strana: 8, najmensiaSirka: 120, vyska: 1238,
     vzorka: { x: 0.62, y: 0.27 }, zrkadlo: true,
     dekory: { 'kasmir-st': 1, 'biela-st': 2, 'dub-st': 3 },
   },
@@ -761,7 +824,8 @@ async function ulozKridlo(obrazok, model, dekor, { priehladne = false, vzorka = 
 
 async function modelyZLetakov() {
   const zdroje = path.join(PODKLADY, '_podklady-pre-web', 'letaky');
-  const vyskyModelov = {};
+  // Enzo a Kleopatra majú pomer strán podľa obrázkov výrobcu (letáky ich kreslia o niečo širšie).
+  const vyskyModelov = { ...VYSKA_KRIDLA };
 
   for (const d of LETAK_DVERE) {
     const { data, info } = await sharp(path.join(zdroje, d.letak))
@@ -853,7 +917,7 @@ async function modelyZKatalogov() {
 
   for (const zaznam of KATALOG_DVERE) {
     const pdf = await otvorPdf(path.join(katalogy, zaznam.pdf));
-    let vyska;
+    let vyska = zaznam.vyska;
     const sirka = zaznam.sirka ?? SIRKA_KRIDLA;
     for (const [dekor, poradie] of Object.entries(zaznam.dekory)) {
       const surovy = await obrazokZPdf(pdf, zaznam.strana, poradie, zaznam.najmensiaSirka);
@@ -876,10 +940,83 @@ async function modelyZKatalogov() {
   }
 }
 
+/** Krídlo na priehľadnom pozadí: nájde obdĺžnik krídla (bez vyčnievajúcich pántov). */
+async function najdiKridlo(subor) {
+  const { data, info } = await sharp(subor).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const stlpce = new Array(info.width).fill(0);
+  const riadky = new Array(info.height).fill(0);
+  for (let y = 0; y < info.height; y++) {
+    for (let x = 0; x < info.width; x++) {
+      if (data[(y * info.width + x) * 4 + 3] > 250) {
+        stlpce[x] += 1;
+        riadky[y] += 1;
+      }
+    }
+  }
+  const rozsah = (pocty) => {
+    const prah = Math.max(...pocty) * 0.9;
+    const prvy = pocty.findIndex((p) => p > prah);
+    const posledny = pocty.length - 1 - [...pocty].reverse().findIndex((p) => p > prah);
+    return [prvy, posledny];
+  };
+  const [x0, x1] = rozsah(stlpce);
+  const [y0, y1] = rozsah(riadky);
+  return { left: x0, top: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 };
+}
+
+async function modelyZWebov() {
+  const rozmery = {};
+  for (const d of WEB_DVERE) {
+    const zdroj = path.join(WEBY, d.subor);
+    let obrazok = sharp(zdroj);
+    if (d.kridlo) {
+      const vyrez = await najdiKridlo(zdroj);
+      const { data, info } = await sharp(zdroj)
+        .extract(vyrez)
+        .flatten({ background: '#ffffff' })
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      const o = { data, width: info.width, height: info.height };
+      for (const z of d.zaplaty ?? []) zaplataj(o, { ...z, x: z.x - vyrez.left, y: z.y - vyrez.top });
+      obrazok = sharp(o.data, { raw: { width: o.width, height: o.height, channels: 3 } });
+    }
+    // Rovnaký rozmer ako ostatné dekory toho istého modelu.
+    // (Súbor sa číta do pamäte – Windows by inak nedovolil prepísať ho.)
+    rozmery[d.model] ??= await sharp(
+      await readFile(path.join(KOREN, 'src', 'assets', 'modely', `${d.model}--${d.dekor}.webp`)),
+    ).metadata();
+    const { width, height } = rozmery[d.model];
+    const vrstvy = d.klucka ? [{ input: kluckaSvg(width, height, d.klucka), left: 0, top: 0 }] : [];
+    const hotovy = await obrazok
+      .flop(Boolean(d.zrkadlo))
+      .resize({ width, height, fit: 'fill', kernel: 'lanczos3' })
+      .composite(vrstvy)
+      .png()
+      .toBuffer();
+    await ulozKridlo(hotovy, d.model, d.dekor, { vzorka: d.vzorka });
+  }
+
+  // Vzorky dekorov Defendoor: štvorčeky, ktoré výrobca ukazuje vo svojom vzorkovníku.
+  const cielVzorky = path.join(KOREN, 'src', 'assets', 'vzorky');
+  for (const model of WEB_VZORKY.modely) {
+    for (const [dekor, subor] of Object.entries(WEB_VZORKY.dekory)) {
+      const vzorka = path.join(cielVzorky, `${model}--${dekor}.webp`);
+      if (!existsSync(vzorka)) continue; // model tento dekor nemá
+      await sharp(path.join(WEBY, subor))
+        .flatten({ background: '#ffffff' })
+        .resize(96, 96, { fit: 'cover' })
+        .webp({ quality: 86 })
+        .toFile(vzorka);
+    }
+  }
+  console.log('  vzorky dekorov Negra pokoj, Enzo pokoj a Kleopatra: z webu výrobcu');
+}
+
 async function modely() {
   console.log('Obrázky modelov dverí:');
   await modelyZLetakov();
   await modelyZKatalogov();
+  await modelyZWebov();
 }
 
 // ---------------------------------------------------------------------------
