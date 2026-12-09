@@ -8,14 +8,20 @@
     "dev": "astro dev",
     "build": "astro check && astro build",
     "preview": "astro preview",
-    "priprav-podklady": "node scripts/priprav-podklady.mjs"
+    "priprav-podklady": "node scripts/priprav-podklady.mjs",
+    "snimky": "node scripts/snimky.mjs",
+    "test-otvorene": "node scripts/test-otvorene.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
     "astro": "^7.4.14",
     "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@napi-rs/canvas": "^1.2.1",
+    "pdfjs-dist": "^6.5.438",
+    "puppeteer-core": "^26.1.0",
     "typescript": "^6.0.3"
   }
 }
