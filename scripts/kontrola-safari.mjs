@@ -110,7 +110,18 @@ async function skontroluj(stranka, kde, koren = null) {
   over(vysledok.length === 0, `${kde}: nič sa neprekrýva, nevyteká z karty ani nepretŕča`, vysledok.join('\n      '));
 }
 
-const snimka = (stranka, nazov, cela = true) => stranka.screenshot({ path: path.join(CIEL, `${PREDPONA}-${nazov}.png`), fullPage: cela });
+/**
+ * Snímka stránky. Obrázok nesmie byť vyšší ako 32 767 bodov – dlhá hlavná stránka
+ * na telefóne (3 body na 1 px) sa preto fotí v jednoduchej hustote.
+ */
+async function snimka(stranka, nazov, cela = true) {
+  const moznosti = { path: path.join(CIEL, `${PREDPONA}-${nazov}.png`), fullPage: cela };
+  if (cela) {
+    const { vyska, hustota } = await stranka.evaluate(() => ({ vyska: document.documentElement.scrollHeight, hustota: window.devicePixelRatio }));
+    if (vyska * hustota > 32000) moznosti.scale = 'css';
+  }
+  return stranka.screenshot(moznosti);
+}
 
 // ---------------------------------------------------------------------------
 

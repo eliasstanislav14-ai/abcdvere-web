@@ -144,7 +144,7 @@ async function novaStranka(obrazovka, { bezPohybu = false } = {}) {
 }
 
 /** Sekcie hlavnej stránky (etapa 2) a šírky, na ktorých sa fotia jednotlivo. */
-const SEKCIE = ['skladom', 'showroom', 'sortiment', 'realizacie', 'spolupraca', 'otazky', 'rezervacia'];
+const SEKCIE = ['skladom', 'showroom', 'sortiment', 'realizacie', 'spolupraca', 'recenzie', 'otazky', 'rezervacia'];
 const SEKCIE_NA_SIRKACH = [1440, 768, 390];
 
 /** Prejde stránku odhora dole, aby sa načítali obrázky, ktoré sa načítavajú až pri skrolovaní. */

@@ -14,7 +14,9 @@
     "kontrola-cien": "node scripts/kontrola-cien.mjs",
     "snimky-podstranky": "node scripts/snimky-podstranky.mjs",
     "novy-katalog": "node scripts/novy-katalog.mjs",
-    "kontrola-safari": "node scripts/kontrola-safari.mjs"
+    "kontrola-safari": "node scripts/kontrola-safari.mjs",
+    "test-vynimky": "node scripts/test-vynimky.mjs",
+    "kontrola-etapa4": "node scripts/kontrola-etapa4.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",

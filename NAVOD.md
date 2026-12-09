@@ -1,10 +1,61 @@
 # Návod – ako sa stará o web ABC DVERE
 
-Návod je písaný pre človeka, ktorý nie je programátor. Zatiaľ obsahuje dva postupy z etapy 3;
-ostatné (zmena ceny, hodín, pridanie fotky do galérie, dovolenka) pribudnú v etape 6.
+Návod je písaný pre človeka, ktorý nie je programátor. Zatiaľ obsahuje dovolenku a iné hodiny
+(etapa 4) a dva postupy z etapy 3; ostatné (zmena ceny, hodín, pridanie fotky do galérie)
+pribudnú v etape 6.
 
 Príkazy sa píšu do okna „Terminál“ v priečinku webu. Najjednoduchšie je požiadať o ne Claude –
 napríklad vetou „vyšiel nový Akciový katalóg, sprav postup z návodu“.
+
+---
+
+## Dovolenka a iné otváracie hodiny (pre majiteľa)
+
+Zmenené hodiny si nastavujete sami v Google tabuľke „ABC DVERE – výnimky z hodín“. Netreba
+programátora a web sa neprerába. Stačí zapísať riadok – web si tabuľku prečíta pri každom
+otvorení stránky (zmena sa prejaví do pár minút).
+
+![Ukážka tabuľky s dovolenkou a skráteným Silvestrom](navod/vynimky-tabulka.png)
+
+*Ilustračný obrázok – ukazuje, čo kam patrí, nie presný vzhľad aplikácie.*
+
+### Krok 1: zápis do tabuľky (z telefónu)
+
+1. V telefóne otvorte aplikáciu **Tabuľky Google** a v nej tabuľku **ABC DVERE – výnimky z hodín**.
+   (Prvýkrát ju otvoríte z odkazu, ktorý dostanete pri jej založení. Potom ju nájdete v zozname tabuliek.)
+2. Ťuknite do prvého prázdneho riadku pod poslednou výnimkou, do stĺpca **Od**, a napíšte prvý deň,
+   napríklad `23.12.2026`.
+3. Do stĺpca **Do** napíšte posledný deň (aj ten sa počíta), napríklad `6.1.2027`.
+   Ak ide len o jeden deň, nechajte **Do** prázdne.
+4. Do stĺpca **Stav** napíšte `zatvorené` alebo `otvorené`.
+5. Len pri `otvorené`: do stĺpcov **Otvorené od** a **Otvorené do** napíšte čas, napríklad `9:00` a `12:00`.
+   Takto sa dá otvoriť aj v sobotu alebo vo sviatok, alebo skrátiť deň.
+6. **Oznam** je nepovinný. Ak ho vyplníte, počas výnimky sa navrchu webu ukáže čierny pás s týmto textom
+   (napríklad „Do 6. januára máme dovolenku. Dopyty vybavujeme e-mailom.“). Najviac asi 2 vety.
+7. Hotovo – tabuľka sa ukladá sama, nič sa neodosiela.
+
+Takto potom vyzerá web v telefóne počas dovolenky:
+
+![Web počas dovolenky: pás s oznamom a „Zatvorené, otvárame…“](navod/vynimky-na-webe.png)
+
+Na čo myslieť:
+
+- Prvý riadok (Od, Do, Stav, Otvorené od, Otvorené do, Oznam) nemeňte a nepresúvajte stĺpce.
+- Výnimka má prednosť pred bežnými hodinami aj pred sviatkom. Ak sa dva riadky prekrývajú,
+  platí ten **nižšie** – tak sa dá napríklad uprostred dovolenky otvoriť na jedno dopoludnie.
+- Staré riadky môžete nechať, web ukazuje len výnimky, ktoré platia alebo ešte prídu.
+  Pre prehľadnosť ich môžete raz za čas zmazať.
+- Dátum môžete písať aj s medzerami (`23. 12. 2026`), čas aj s bodkou (`9.00`).
+- Riadok, ktorému web nerozumie (napríklad neexistujúci dátum), sa ticho preskočí.
+  Ak sa tabuľka nedá načítať, web ukáže bežné hodiny – nikdy nie chybu.
+- Nemeňte, kto má prístup k tabuľke (Zdieľať → „Ktokoľvek s odkazom – čitateľ“). Bez toho ju web neprečíta.
+
+### Krok 2: zablokovať termíny v rezervačnom kalendári
+
+Rezervačný kalendár na webe (Cal.com) tabuľku nečíta – berie voľné termíny z vášho Google kalendára.
+Pri dovolenke preto do **Google kalendára** pridajte udalosť „Dovolenka“ na celé dni od–do a v nej
+nastavte **Zaneprázdnený** (Google celodenné udalosti predvolene označuje ako „Voľný“ a tie termíny
+neblokujú). Termíny v týchto dňoch z rezervácie zmiznú.
 
 ---
 
