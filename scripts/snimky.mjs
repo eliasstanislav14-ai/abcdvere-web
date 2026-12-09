@@ -305,7 +305,12 @@ for (const obrazovka of OBRAZOVKY) {
   const stranka = await novaStranka(obrazovka);
   await stranka.screenshot({ path: subor(`uvod-${obrazovka.nazov}`) });
   await prejdiStranku(stranka);
+  // Chrome nevie odfotiť obrázok vyšší ako 16 384 bodov (zvyšok by zopakoval odhora),
+  // preto sa veľmi dlhá stránka na telefóne fotí v jednoduchej hustote bodov.
+  const privysoka = (await stranka.evaluate(() => document.documentElement.scrollHeight)) * obrazovka.deviceScaleFactor > 16000;
+  if (privysoka) await stranka.setViewport({ ...obrazovka, deviceScaleFactor: 1, hasTouch: obrazovka.isMobile });
   await stranka.screenshot({ path: subor(`cela-${obrazovka.nazov}`), fullPage: true });
+  if (privysoka) await stranka.setViewport({ ...obrazovka, hasTouch: obrazovka.isMobile });
   if (SEKCIE_NA_SIRKACH.includes(obrazovka.width)) {
     for (const id of SEKCIE) {
       const sekcia = await stranka.$(`#${id}`);
@@ -637,10 +642,10 @@ for (const obrazovka of [OBRAZOVKY[0], OBRAZOVKY[1]]) {
   console.log('  … klávesnica');
   // Klávesnica: všetko, na čo sa dá kliknúť, má viditeľný obrys.
   if (!obrazovka.isMobile) {
-    await stranka.evaluate(() => { window.scrollTo({ top: 0, behavior: 'instant' }); document.activeElement?.blur(); });
+    await stranka.evaluate(() => { window.scrollTo({ top: 0, behavior: 'instant' }); document.querySelector('a[href], button')?.focus(); });
     const bezObrysu = [];
     let pocet = 0;
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 140; i++) {
       await stranka.keyboard.press('Tab');
       const p = await stranka.evaluate(() => {
         const prvok = document.activeElement;
