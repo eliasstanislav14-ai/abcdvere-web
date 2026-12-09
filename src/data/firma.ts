@@ -62,10 +62,33 @@ export const firma = {
     nedela: null,
   } satisfies Record<string, HodinyDna>,
   /**
-   * Dni, keď je zatvorené aj mimo víkendu (sviatky, dovolenka), vo formáte 'RRRR-MM-DD'.
-   * Zoznam sa doplní v etape 1 spolu so živým stavom „Dnes otvorené do…“ v hlavičke.
+   * Dni, keď je zatvorené, aj keď pripadnú na pracovný deň. Podľa nich sa
+   * riadi živý stav „Dnes otvorené do…“ v hlavičke.
+   *
+   * Zdroj: dni pracovného pokoja na Slovensku platné od 1. 1. 2027
+   * (8. máj a 15. september sú od roku 2027 opäť voľné; 1. september,
+   * 28. október a 17. november sú bežné pracovné dni).
    */
-  sviatky: [] as string[],
+  sviatky: {
+    /** Každý rok v ten istý deň, formát 'MM-DD' (mesiac-deň). */
+    kazdyRok: [
+      '01-01', // Deň vzniku Slovenskej republiky
+      '01-06', // Traja králi
+      '05-01', // Sviatok práce
+      '05-08', // Deň víťazstva nad fašizmom
+      '07-05', // Cyril a Metod
+      '08-29', // Výročie SNP
+      '09-15', // Sedembolestná Panna Mária
+      '11-01', // Všetkých svätých
+      '12-24', // Štedrý deň
+      '12-25', // 1. sviatok vianočný
+      '12-26', // 2. sviatok vianočný
+    ],
+    /** Veľký piatok a Veľkonočný pondelok – dátum si web každý rok vypočíta sám. */
+    velkaNoc: true,
+    /** Jednorazovo zatvorené dni (dovolenka, inventúra), formát 'RRRR-MM-DD'. */
+    jednorazovo: [] as string[],
+  },
 
   // --- Odkazy --------------------------------------------------------------
   odkazy: {
