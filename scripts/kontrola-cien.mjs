@@ -4,22 +4,30 @@
  * Každú cenu, hrúbku múru a názov modelu z `src/data/dvere.json` vyhľadá v texte
  * príslušnej strany PDF katalógu (alebo v prepise letáku) a vypíše, čo nenašiel.
  * Zároveň zapíše tabuľku `KONTROLA-CIEN.md` na odsúhlasenie majiteľom
- * (tabuľka sa nezverejňuje, je mimo gitu).
+ * (tabuľka sa nezverejňuje, je mimo gitu) a dve PDF do `test-vystupy/`,
+ * ktoré si majiteľ otvorí v telefóne:
+ *   „Kontrola cien – skladom.pdf“        len dvere skladom, najviac 2 strany
+ *   „Kontrola cien – všetky modely.pdf“  celá tabuľka
  *
- * Spustenie:  npm run kontrola-cien
+ * Spustenie:  npm run kontrola-cien            (s PDF)
+ *             npm run kontrola-cien -- --bez-pdf
  *
  * Skript vie overiť, že cena na danej strane naozaj je. Nevie overiť, že patrí
  * práve k tomu modelu a dekoru – preto je tu aj tabuľka pre človeka.
  */
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { otvorPdf, textStrany } from './lib/pdf.mjs';
-import { dekoryRiadka, nazovZdroja, rozbal } from '../src/lib/dvere-rozbal.ts';
+import { htmlDoPdf, spustPrehliadac } from './lib/prehliadac.mjs';
+import { dekoryRiadka, nazovZdroja, rozbal, skupinyDekoru } from '../src/lib/dvere-rozbal.ts';
 
 const KOREN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PREPIS_LETAKOV = path.join(KOREN, 'podklady', '_podklady-pre-web', 'letaky', 'PREPIS-LETAKOV.md');
 const VYSTUP = path.join(KOREN, 'KONTROLA-CIEN.md');
+const PDF_SKLADOM = path.join(KOREN, 'test-vystupy', 'Kontrola cien – skladom.pdf');
+const PDF_VSETKO = path.join(KOREN, 'test-vystupy', 'Kontrola cien – všetky modely.pdf');
+const BEZ_PDF = process.argv.includes('--bez-pdf');
 
 const subor = JSON.parse(await readFile(path.join(KOREN, 'src', 'data', 'dvere.json'), 'utf8'));
 
@@ -208,7 +216,7 @@ for (const { blok, riadok, dekory, sady, kde, chyby } of riadkyTabulky) {
 riadky.push('');
 riadky.push('## Dekory a farebné skupiny pre filter');
 riadky.push('');
-riadky.push('Názov dekoru je presne z katalógu. Farebnú skupinu som určil podľa obrázka vzorky – prosím skontrolovať, či sedí.');
+riadky.push('Názov dekoru je presne z katalógu. Farebná skupina je určená podľa obrázka vzorky. Dekor na hranici dvoch skupín je v oboch (napr. dub wotan) – ukáže sa pri oboch filtroch.');
 riadky.push('„Bez odtlačkov“ = katalóg Erkado 2026/2027 pri dekore uvádza povrch AntiFinger (s. 4, poznámka 1).');
 riadky.push('');
 riadky.push('| Paleta | Dekor | Kód | Farebná skupina | Bez odtlačkov |');
@@ -216,7 +224,7 @@ riadky.push('|---|---|---|---|---|');
 const nazvySkupin = Object.fromEntries(subor.farebneSkupiny.map((s) => [s.id, s.nazov]));
 for (const [paleta, dekory] of Object.entries(subor.palety)) {
   for (const dekor of dekory) {
-    riadky.push(`| ${paleta} | ${dekor.nazov} | ${dekor.kod ?? ''} | ${nazvySkupin[dekor.skupina]} | ${dekor.bezOdtlackov ? 'áno' : ''} |`);
+    riadky.push(`| ${paleta} | ${dekor.nazov} | ${dekor.kod ?? ''} | ${skupinyDekoru(dekor).map((id) => nazvySkupin[id]).join(' + ')} | ${dekor.bezOdtlackov ? 'áno' : ''} |`);
   }
 }
 
@@ -236,6 +244,136 @@ if (nezhody.length > 0) {
 riadky.push('');
 
 await writeFile(VYSTUP, riadky.join('\n'), 'utf8');
+
+// ---------- PDF pre majiteľa ----------
+
+const html = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** Riadky tabuľky ako HTML; riadky sú očíslované, aby sa na ne dalo odvolať („riadok 12“). */
+function tabulkaHtml(zaznamy, { cislovatOd = 1 } = {}) {
+  const casti = [];
+  let nadpis = '';
+  let cislo = cislovatOd;
+  for (const { blok, riadok, dekory, sady, kde, chyby } of zaznamy) {
+    const novy = `${blok.znacka} – ${dostupnostText[blok.dostupnost]}`;
+    if (novy !== nadpis) {
+      if (nadpis) casti.push('</tbody></table>');
+      nadpis = novy;
+      casti.push(`<h2>${html(novy)}</h2><table><colgroup><col class="s-c"><col class="s-model"><col><col class="s-cena"><col class="s-kridlo"><col class="s-kde"></colgroup><thead><tr><th class="c">č.</th><th>Model</th><th>Povrch a dekory</th><th>Komplet s DPH<br><small>podľa hrúbky múru</small></th><th>Krídlo</th><th>Kde to je</th></tr></thead><tbody>`);
+    }
+    const typy = new Map();
+    for (const model of blok.modely) {
+      const typ = blok.druh === 'vstupné' ? 'vchodové do bytu' : (model.typ ?? 'typ neurčený');
+      if (!typy.has(typ)) typy.set(typ, []);
+      typy.get(typ).push(model.nazov);
+    }
+    const modelyHtml = [...typy].map(([typ, nazvy]) => `<b>${html(skrat(nazvy))}</b> <span class="typ">${html(typ)}</span>`).join('<br>');
+    const povrch = [riadok.povrch, riadok.vyhotovenie].filter(Boolean).join(', ');
+    const cenyHtml = sady
+      .map(([konstrukcia, zoznam]) => `${konstrukcia ? `<i>${html(konstrukcia)}:</i> ` : ''}${zoznam.map(([mur, cena]) => `<span class="riadok"><span class="mur">${html(mur)}</span> <b class="cena">${cena} €</b></span>`).join('<br>')}`)
+      .join('<br>');
+    casti.push(
+      `<tr${chyby.length > 0 ? ' class="chyba"' : ''}><td class="c">${cislo}</td><td>${modelyHtml}</td><td>${povrch ? `<i>${html(povrch)}:</i> ` : ''}${html(dekory.map(dekorText).join(', '))}${riadok.stitok ? `<br><span class="typ">štítok: ${html(riadok.stitok)}</span>` : ''}</td><td>${cenyHtml}</td><td class="kridlo">${riadok.kridlo ? `${riadok.kridlo} €` : '–'}</td><td class="kde">${html(kde)}${chyby.length > 0 ? `<br><b>NENAŠLO SA: ${html(chyby.join('; '))}</b>` : ''}</td></tr>`,
+    );
+    cislo += 1;
+  }
+  if (nadpis) casti.push('</tbody></table>');
+  return casti.join('\n');
+}
+
+function dokumentHtml({ titulok, uvod, telo, pismo }) {
+  return `<!doctype html><html lang="sk"><head><meta charset="utf-8"><title>${html(titulok)}</title><style>
+    @page { size: A4; margin: 11mm 10mm 12mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: ${pismo}pt/1.3 "Segoe UI", Arial, sans-serif; color: #111; }
+    h1 { margin: 0 0 1mm; font-size: 1.9em; line-height: 1.1; }
+    h1 span { background: #fdcc03; padding: 0 0.2em; }
+    .uvod { margin: 0 0 2mm; }
+    .uvod p { margin: 0 0 1mm; }
+    h2 { margin: 3mm 0 1mm; padding: 0.6mm 2mm; background: #111; color: #fff; font-size: 1.05em; break-after: avoid; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .s-c { width: 7mm; } .s-model { width: 19%; } .s-cena { width: 27%; } .s-kridlo { width: 7.5%; } .s-kde { width: 16%; }
+    .male { table-layout: auto; }
+    .riadok { display: inline-block; }
+    thead { display: table-header-group; }
+    th { padding: 0.8mm 1.5mm; border-bottom: 1.5pt solid #111; text-align: left; font-size: 0.85em; vertical-align: bottom; }
+    th small { font-weight: 400; }
+    td { padding: 0.9mm 1.5mm; border-bottom: 0.5pt solid #b9bcc0; vertical-align: top; }
+    tr { break-inside: avoid; }
+    .c { text-align: right; color: #555; }
+    .typ { color: #555; font-size: 0.88em; }
+    .mur { color: #333; font-size: 0.9em; }
+    .cena { font-size: 1.12em; white-space: nowrap; }
+    .kridlo { white-space: nowrap; }
+    .kde { color: #333; font-size: 0.9em; }
+    .chyba td { background: #ffe1e1; }
+    ul { margin: 0; padding-left: 5mm; columns: 2; }
+    .male td, .male th { font-size: 0.92em; padding-block: 0.5mm; }
+  </style></head><body><h1><span>${html(titulok)}</span></h1><div class="uvod">${uvod}</div>${telo}</body></html>`;
+}
+
+async function zapisPdf() {
+  await mkdir(path.dirname(PDF_SKLADOM), { recursive: true });
+  const { prehliadac, zavri } = await spustPrehliadac();
+  try {
+    const datum = subor.aktualizovane.split('-').map(Number).reverse().join('. ');
+    const stav = `Stav: ${datum} · podľa letákov Nová akcia 1 – 4 a katalógu ${html(subor.vydanieKatalogu)}`;
+    const akoNaTo = '<p><b>Čo s tým:</b> každý riadok je jedna cena, ktorá bude na webe. Porovnajte ju s letákom alebo so stranou katalógu v poslednom stĺpci. Ak niečo nesedí (cena, dekor, typ dverí), napíšte číslo riadku a ako to má byť. Ceny sú v eurách s DPH.</p>';
+
+    // 1. Len dvere skladom – musí sa zmestiť na 2 strany, preto sa písmo zmenšuje, kým to nevyjde.
+    const skladom = riadkyTabulky.filter((zaznam) => zaznam.blok.dostupnost === 'skladom');
+    const pocetSkladom = new Set(skladom.flatMap((zaznam) => zaznam.blok.modely.map((m) => m.nazov))).size;
+    let strany = 0;
+    let pismo = 9.5;
+    for (; pismo >= 6.5; pismo -= 0.25) {
+      strany = await htmlDoPdf(
+        prehliadac,
+        dokumentHtml({
+          titulok: 'Kontrola cien – skladom',
+          uvod: `<p>${stav} · ${pocetSkladom} modelov skladom, ${skladom.length} riadkov</p>${akoNaTo}`,
+          telo: tabulkaHtml(skladom),
+          pismo,
+        }),
+        PDF_SKLADOM,
+      );
+      if (strany <= 2) break;
+    }
+    console.log(`PDF pre majiteľa: ${path.relative(KOREN, PDF_SKLADOM)} (${strany} strany, písmo ${pismo} b.)`);
+    if (strany > 2) console.log('  ! Tabuľka skladom sa nezmestila na 2 strany.');
+
+    // 2. Celá tabuľka + dekory + ceny, ktoré na webe nie sú.
+    const dekoryRiadky = [];
+    for (const [paleta, dekory] of Object.entries(subor.palety)) {
+      for (const dekor of dekory) {
+        dekoryRiadky.push(`<tr><td>${html(paleta)}</td><td><b>${html(dekor.nazov)}</b></td><td>${html(dekor.kod ?? '')}</td><td>${html(skupinyDekoru(dekor).map((id) => nazvySkupin[id]).join(' + '))}</td><td>${dekor.bezOdtlackov ? 'áno' : ''}</td></tr>`);
+      }
+    }
+    const telo = [
+      tabulkaHtml(riadkyTabulky),
+      '<h2>Dekory a farebné skupiny pre filter „Farba“</h2>',
+      '<p>Názov dekoru je presne z katalógu. Farebná skupina je určená podľa obrázka vzorky. Dekor na hranici dvoch skupín je v oboch a ukáže sa pri oboch filtroch. „Bez odtlačkov“ = katalóg Erkado 2026/2027 pri dekore uvádza povrch AntiFinger.</p>',
+      `<table class="male"><thead><tr><th>Paleta</th><th>Dekor</th><th>Kód</th><th>Farebná skupina</th><th>Bez odtlačkov</th></tr></thead><tbody>${dekoryRiadky.join('')}</tbody></table>`,
+      '<h2>Ceny, ktoré v katalógu na strane sú, ale na webe nie</h2>',
+      '<p>Pre istotu, aby nič nevypadlo. Sú to príplatky, kľučky, zárubne, ceny s vodeodolnou zárubňou Hydro Protect alebo modely, ktoré sú zámerne vynechané.</p>',
+      `<ul>${nepouzite.map(({ strana, ceny }) => `<li>s. ${strana}: ${ceny.map((c) => `${c} €`).join(', ')}</li>`).join('')}</ul>`,
+    ].join('\n');
+    const stranyVsetko = await htmlDoPdf(
+      prehliadac,
+      dokumentHtml({
+        titulok: 'Kontrola cien – všetky modely',
+        uvod: `<p>${stav} · ${modely.length} modelov, ${riadkyTabulky.length} riadkov</p>${akoNaTo}<p><b>Strojová kontrola:</b> ${pocetNazvov} názvov a ${pocetCien} cien vyhľadaných v texte zdroja – ${nezhody.length === 0 ? 'všetky sa na uvedenej strane našli' : `nenašlo sa ${nezhody.length} (riadky sú podfarbené)`}. Stroj vie potvrdiť, že cena na strane je – nie, že patrí k správnemu modelu.</p>`,
+        telo,
+        pismo: 9,
+      }),
+      PDF_VSETKO,
+    );
+    console.log(`PDF pre majiteľa: ${path.relative(KOREN, PDF_VSETKO)} (${stranyVsetko} strán)`);
+  } finally {
+    await zavri();
+  }
+}
+
+if (!BEZ_PDF) await zapisPdf();
 
 // ---------- výpis ----------
 
