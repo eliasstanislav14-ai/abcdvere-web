@@ -40,3 +40,11 @@ export const parkovanieText = 'Bezplatné a priestranné parkovanie';
  *   { subor: 'showroom-1.jpg', popis: 'Vystavené dvere v novom showroome' }
  */
 export const fotkyShowroomu: { subor: string; popis: string }[] = [];
+
+/**
+ * Fotka alebo nákres parkovacích miest pri novom showroome (číslo 15) – ukáže sa
+ * vedľa mapy, len pri novej adrese. Zatiaľ žiadna. Keď bude: uložte ju do
+ * src/assets/showroom/ a sem dopíšte názov súboru a popis, napr.
+ *   { subor: 'parkovanie.jpg', popis: 'Parkovisko pred showroomom na Čapajevovej 15' }
+ */
+export const nakresParkovania: { subor: string; popis: string } = { subor: '', popis: '' };

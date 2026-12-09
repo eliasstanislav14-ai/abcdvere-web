@@ -2,8 +2,8 @@
 /**
  * HLAVNÁ STRÁNKA (ZADANIE.md, kapitola 4)
  *
- * Poradie sekcií je dané zadaním. Zatiaľ chýbajú: upútavka na vizualizáciu
- * (etapa 5), mapa a recenzie z Google (etapa 4) a kalendár na rezerváciu (etapa 4).
+ * Poradie sekcií je dané zadaním. Zatiaľ chýba upútavka na vizualizáciu (etapa 5).
+ * Mapa je v žltom páse o showroome, kalendár (alebo „Zavolajte mi späť“) v kontakte.
  */
 import Zaklad from '../layouts/Zaklad.astro';
 import Uvod from '../components/Uvod.astro';
@@ -13,6 +13,7 @@ import Sortiment from '../components/Sortiment.astro';
 import Realizacie from '../components/Realizacie.astro';
 import Spolupraca from '../components/Spolupraca.astro';
 import Otazky from '../components/Otazky.astro';
+import Recenzie from '../components/Recenzie.astro';
 import Kontakt from '../components/Kontakt.astro';
 import { uvod } from '../data/uvod';
 ---
@@ -27,6 +28,7 @@ import { uvod } from '../data/uvod';
   <Sortiment />
   <Realizacie />
   <Spolupraca />
+  <Recenzie />
   <Otazky />
   <Kontakt />
 </Zaklad>

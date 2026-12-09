@@ -1,0 +1,257 @@
+---
+/**
+ * RECENZIE Z GOOGLE (ZADANIE.md, kapitola 6.4, krok 1)
+ *
+ * Súhrn hodnotenia sa berie zo src/data/recenzie.json (číslo, počet a dátum,
+ * ku ktorému platia). Kým tam čísla nie sú, ukážu sa len tlačidlá na profil
+ * a na napísanie recenzie – nič sa nevymýšľa. Texty recenzií sa ukážu, až keď
+ * sa do súboru doplnia v pôvodnom znení (meno, hviezdičky, text, dátum).
+ */
+import { firma } from '../data/firma';
+import { hodnotenie } from '../lib/nastavenia';
+import { datumSlovom } from '../lib/showroom';
+import { viazat } from '../lib/typografia';
+
+const { hodnotenie: priemer, pocet, stavK, recenzie } = hodnotenie;
+const maSuhrn = priemer !== null && pocet !== null && stavK !== '';
+const desatinne = (cislo: number) => cislo.toLocaleString('sk-SK', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+/** 1 hodnotenie, 2 – 4 hodnotenia, 5 a viac hodnotení */
+const slovoHodnotenie = (n: number) => (n === 1 ? 'hodnotenie' : n >= 2 && n <= 4 ? 'hodnotenia' : 'hodnotení');
+const kratkyDatum = (datum: string) => {
+  const [r, m, d] = datum.split('-').map(Number);
+  return `${d}. ${m}. ${r}`;
+};
+/** Päť hviezdičiek, vyplnené podľa hodnotenia (aj časť hviezdičky). */
+const vyplnenie = (hodnota: number) => Array.from({ length: 5 }, (_, i) => Math.max(0, Math.min(1, hodnota - i)));
+---
+
+<section class="sekcia recenzie" id="recenzie" aria-labelledby="recenzie-nadpis">
+  <div class="sekcia__vnutro recenzie__vnutro">
+    <p class="recenzie__uvodzovky" aria-hidden="true">„</p>
+
+    <div class="recenzie__suhrn">
+      <h2 class="sekcia__nadpis" id="recenzie-nadpis">Recenzie z Google</h2>
+      {
+        maSuhrn ? (
+          <div class="recenzie__hodnotenie">
+            <p class="recenzie__cislo">
+              <span class="len-pre-citacky">Hodnotenie </span>
+              <strong>{desatinne(priemer!)}</strong> <span class="recenzie__z5">z 5</span>
+            </p>
+            <p class="hviezdicky hviezdicky--velke" aria-hidden="true">
+              {vyplnenie(priemer!).map((cast) => (
+                <span class="hviezdicka" style={`--vyplnenie: ${cast * 100}%`} />
+              ))}
+            </p>
+            <p class="recenzie__pocet">
+              {pocet} {slovoHodnotenie(pocet!)} na Google · stav k {kratkyDatum(stavK)}
+            </p>
+          </div>
+        ) : (
+          <p class="sekcia__uvod">
+            {viazat('Skúsenosti našich zákazníkov nájdete na našom profile v Mapách Google. Ak ste u nás nakupovali, budeme radi aj za vaše hodnotenie.')}
+          </p>
+        )
+      }
+      <div class="recenzie__tlacidla">
+        <a class="tlacidlo tlacidlo--zlte" href={firma.google.profil} rel="noopener">
+          Všetky recenzie na Google
+        </a>
+        <a class="tlacidlo recenzie__tlacidlo-obrys" href={firma.google.napisatRecenziu} rel="noopener">
+          Napísať recenziu
+        </a>
+      </div>
+    </div>
+
+    {
+      recenzie.length > 0 && (
+        <div class="recenzie__texty">
+          <ul class="recenzie__zoznam">
+            {recenzie.map((recenzia) => (
+              <li>
+                <article class="recenzia">
+                  <p class="hviezdicky" role="img" aria-label={`${recenzia.hviezdicky} z 5 hviezdičiek`}>
+                    {vyplnenie(recenzia.hviezdicky).map((cast) => (
+                      <span class="hviezdicka" style={`--vyplnenie: ${cast * 100}%`} />
+                    ))}
+                  </p>
+                  <blockquote>
+                    <p>{recenzia.text}</p>
+                  </blockquote>
+                  <p class="recenzia__autor">
+                    <strong>{recenzia.meno}</strong> · <time datetime={recenzia.datum}>{datumSlovom(recenzia.datum)}</time>
+                  </p>
+                </article>
+              </li>
+            ))}
+          </ul>
+          <p class="recenzie__zdroj">Zdroj: Google. Recenzie uvádzame v pôvodnom znení.</p>
+        </div>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  /* Čierny pás ako hlavička letáku – jediný tmavý pás pred pätičkou. */
+  .recenzie {
+    position: relative;
+    overflow: hidden;
+    background: var(--cierna);
+    color: var(--papier);
+  }
+
+  .recenzie__vnutro {
+    position: relative;
+    display: grid;
+    gap: var(--r-7);
+  }
+
+  /* Veľké úvodzovky ako typografický prvok (len obrys, neprekážajú textu). */
+  .recenzie__uvodzovky {
+    display: none;
+    position: absolute;
+    top: -0.32em;
+    right: var(--okraj);
+    font-size: clamp(14rem, 40vw, 26rem);
+    font-weight: 900;
+    line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: 2px rgb(253 204 3 / 0.45);
+    user-select: none;
+    pointer-events: none;
+  }
+
+  .recenzie__suhrn {
+    position: relative;
+    display: grid;
+    justify-items: start;
+    gap: var(--r-4);
+    max-width: 40rem;
+  }
+
+  .recenzie__hodnotenie {
+    display: grid;
+    gap: var(--r-2);
+  }
+
+  .recenzie__cislo strong {
+    font-size: clamp(4rem, 10vw, 6.5rem);
+    font-stretch: var(--sirka-uzka);
+    font-weight: var(--vaha-nadpis);
+    line-height: 0.9;
+    color: var(--zlta);
+  }
+
+  .recenzie__z5 {
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+
+  .recenzie__pocet {
+    font-weight: 600;
+  }
+
+  .recenzie__tlacidla {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--r-3);
+    margin-top: var(--r-2);
+  }
+
+  .recenzie__tlacidlo-obrys {
+    border-color: var(--papier);
+    background: transparent;
+    color: var(--papier);
+  }
+
+  .recenzie__tlacidlo-obrys:hover {
+    background: var(--papier);
+    color: var(--cierna);
+  }
+
+  .recenzie .tlacidlo--zlte:hover {
+    border-color: var(--papier);
+    background: var(--papier);
+    color: var(--cierna);
+  }
+
+  /* Hviezdičky: obrys a výplň podľa hodnotenia (aj časť hviezdičky). */
+  .hviezdicky {
+    display: flex;
+    gap: 0.15em;
+    font-size: 1.25rem;
+  }
+
+  .hviezdicky--velke {
+    font-size: 2rem;
+  }
+
+  .hviezdicka {
+    width: 1em;
+    height: 1em;
+    background: linear-gradient(90deg, var(--zlta) var(--vyplnenie), rgb(255 255 255 / 0.25) var(--vyplnenie));
+    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  }
+
+  .recenzie__texty {
+    position: relative;
+    display: grid;
+    gap: var(--r-4);
+  }
+
+  .recenzie__zoznam {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: var(--r-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .recenzia {
+    display: grid;
+    align-content: start;
+    gap: var(--r-3);
+    height: 100%;
+    padding: var(--r-5);
+    background: var(--papier);
+    color: var(--cierna);
+  }
+
+  .recenzia .hviezdicka {
+    background: linear-gradient(90deg, var(--zlta) var(--vyplnenie), var(--ciara) var(--vyplnenie));
+  }
+
+  .recenzia blockquote {
+    margin: 0;
+  }
+
+  .recenzia__autor {
+    font-size: var(--text-maly);
+    color: var(--kovanie);
+  }
+
+  .recenzia__autor strong {
+    color: var(--cierna);
+  }
+
+  .recenzie__zdroj {
+    font-size: var(--text-maly);
+  }
+
+  /* Na telefóne by úvodzovky ležali cez text – ukážu sa až tam, kde je vedľa textu miesto.
+     Keď sú na webe karty s recenziami, úvodzovky netreba (vykúkali by spoza kariet). */
+  @media (min-width: 48rem) {
+    .recenzie__vnutro:not(:has(.recenzie__texty)) .recenzie__uvodzovky {
+      display: block;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .recenzie__vnutro:has(.recenzie__texty) {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
+      align-items: start;
+    }
+  }
+</style>

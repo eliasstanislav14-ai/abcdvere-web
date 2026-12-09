@@ -7,6 +7,7 @@
  * dátum sťahovania – pri zostavení aj v prehliadači (skript v layouts/Zaklad.astro).
  */
 import { Image } from 'astro:assets';
+import Mapa from './Mapa.astro';
 import type { ImageMetadata } from 'astro';
 import { firma } from '../data/firma';
 import { cielRezervacie } from '../data/navigacia';
@@ -99,6 +100,10 @@ const fotky = fotkyShowroomu.flatMap((fotka) => {
           }
         </dl>
       </div>
+    </div>
+
+    <div class="pas__mapa">
+      <Mapa />
     </div>
 
     {
@@ -229,6 +234,10 @@ const fotky = fotkyShowroomu.flatMap((fotka) => {
     white-space: nowrap;
   }
 
+  .pas__mapa {
+    position: relative;
+  }
+
   .pas__fotky {
     position: relative;
     display: grid;
@@ -254,7 +263,8 @@ const fotky = fotkyShowroomu.flatMap((fotka) => {
       margin-right: clamp(0rem, 4vw, 4rem);
     }
 
-    .pas__fotky {
+    .pas__fotky,
+    .pas__mapa {
       grid-column: 1 / -1;
     }
   }
