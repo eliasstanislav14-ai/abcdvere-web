@@ -28,7 +28,10 @@ const naObrazkoch = Object.values(
   import.meta.glob<{ default: { modely: Record<string, { dekor: string | null; zdroj: string }> } }>('../data/dvere-obrazky.json', { eager: true }),
 )[0]?.default.modely ?? {};
 
-/** Šírky, v ktorých sa ukladá obrázok krídla (karta ho ukazuje vysoký 168 – 208 px). */
+/**
+ * Šírky, v ktorých sa ukladá obrázok krídla (karta ho ukazuje vysoký 168 – 208 px).
+ * Navyše vždy aj skutočná šírka – tú použije zväčšenie dverí (karta si ju nevyberie).
+ */
 const SIRKY_KRIDLA = [110, 190, 300];
 export const SIZES_KRIDLA = '(min-width: 40rem) 6rem, 5rem';
 
@@ -40,7 +43,8 @@ export interface ObrazokKridla {
 }
 
 async function obrazok(zdroj: ImageMetadata): Promise<ObrazokKridla> {
-  const vysledok = await getImage({ src: zdroj, widths: SIRKY_KRIDLA.filter((s) => s < zdroj.width).concat(Math.min(zdroj.width, 380)), format: 'webp', quality: 82 });
+  const sirky = [...new Set(SIRKY_KRIDLA.filter((s) => s < zdroj.width).concat(Math.min(zdroj.width, 380), zdroj.width))];
+  const vysledok = await getImage({ src: zdroj, widths: sirky, format: 'webp', quality: 82 });
   return { src: vysledok.src, srcset: vysledok.srcSet.attribute, sirka: zdroj.width, vyska: zdroj.height };
 }
 

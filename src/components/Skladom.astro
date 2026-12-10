@@ -6,6 +6,7 @@
  * (vyhľadávač dverí na /skladom/). Modely, ceny a dekory sú v src/data/dvere.json.
  */
 import ModelKarta from './ModelKarta.astro';
+import ZvacsenieDveri from './ZvacsenieDveri.astro';
 import { cenyAktualizovane, modely, vetaPodCenami } from '../lib/dvere';
 import { cesta } from '../lib/cesta';
 import { viazat } from '../lib/typografia';
@@ -42,6 +43,7 @@ const male = modely.filter((model) => model.naHlavnej === 'maly');
       <span>Posledná aktualizácia cien: {cenyAktualizovane}.</span>
     </p>
   </div>
+  <ZvacsenieDveri />
 </section>
 
 <style>

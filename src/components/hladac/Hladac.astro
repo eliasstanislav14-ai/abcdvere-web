@@ -13,6 +13,7 @@ import { lehotaObjednavka, lehotySkladom, nacitajHladac, SIZES_KRIDLA } from '..
 import { CENOVE_PASMA, DOSTUPNOSTI, TYPY, cenovka, pocetViditelnych, poznamkaObrazka, slovoModel } from '../../lib/hladac-vyber';
 import { cesta } from '../../lib/cesta';
 import { viazat } from '../../lib/typografia';
+import ZvacsenieDveri from '../ZvacsenieDveri.astro';
 
 const hladac = await nacitajHladac();
 if (hladac.chybajuceObrazky.length > 0) {
@@ -168,6 +169,20 @@ const pocet = karty.length;
               ) : (
                 <div class="karta__kridlo karta__kridlo--chyba" data-kridlo data-bez-obrazka />
               )}
+              {karta.obrazok && (
+                <button type="button" class="zvacsit karta__zvacsit" aria-label={`Zväčšiť obrázok – ${karta.nazov}`} data-zvacsit data-na-obrazku hidden>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="10.5" cy="10.5" r="6" />
+                    <path d="M15 15l5 5M10.5 8v5M8 10.5h5" />
+                  </svg>
+                </button>
+              )}
+              {karta.obrazok && (
+                <span class="karta__velka-vzorka" aria-hidden="true" data-velka-vzorka data-na-obrazku>
+                  <span class="karta__velka-vzorka-obrazok" data-velka-vzorka-obrazok />
+                  <span class="karta__velka-vzorka-nazov" data-velka-vzorka-nazov />
+                </span>
+              )}
               <p class="karta__cenovka" data-na-obrazku>
                 <span class="karta__cenovka-popis" data-pole="druh-ceny">{karta.jeSet ? 'set od' : 'komplet od'}</span>
                 <strong aria-hidden="true" data-pole="cena">{cenovka(karta.cenaOd)}</strong>
@@ -257,6 +272,7 @@ const pocet = karty.length;
 
   <p class="len-pre-citacky" aria-live="polite" data-oznam></p>
   <script type="application/json" data-hladac-udaje set:html={udajePreSkript} />
+  <ZvacsenieDveri />
 </div>
 
 <style is:global>
@@ -634,6 +650,21 @@ const pocet = karty.length;
     box-shadow: none;
   }
 
+  /*
+   * Lupa v ľavom hornom rohu krídla: kliknutie na ňu (alebo na krídlo) otvorí veľký náhľad.
+   * Dole nemôže byť – na úzkom telefóne zaberá cenovka celú spodnú časť krídla. Vpravo
+   * hore visí veľká vzorka; na telefóne je lupa o kúsok menšia, aby sa s ňou nestretla.
+   */
+  .hladac .karta__zvacsit {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: start;
+    align-self: start;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin: 0.25rem;
+  }
+
   /* Nový dekor sa zasúva sprava ako posuvné dvere. */
   .hladac .karta__kridlo img.prichadza {
     z-index: 1;
@@ -643,6 +674,97 @@ const pocet = karty.length;
   .hladac .karta__kridlo img.prichadza.je-tu {
     transform: none;
     transition: transform 520ms var(--plynulo);
+  }
+
+  /*
+   * Veľká vzorka zvoleného dekoru – ako vzorka, ktorú si v showroome priložíte k dverám.
+   * Ukáže sa len vtedy, keď sú dvere odfotené v inom dekore, než je zvolený (katalóg fotí
+   * model len v jednom dekore). Visí cez pravý okraj krídla, v hornej časti, mimo kľučky.
+   * Tenký obrys a názov dekoru pod ňou: aj biela vzorka je jasne vzorka, nie prázdny papierik.
+   */
+  .hladac .karta__velka-vzorka {
+    --vzorka: 4.25rem;
+    --za-kridlom: 0rem;
+    --von: 55%;
+    position: relative;
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    align-self: start;
+    z-index: 3;
+    display: grid;
+    width: var(--vzorka);
+    margin-top: 0.375rem;
+    padding: 3px 3px 0;
+    background: var(--papier);
+    box-shadow: 0 0.6rem 1rem -0.35rem rgb(0 0 0 / 0.5), 0 0 0 1px rgb(0 0 0 / 0.2);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(calc(var(--von) - var(--za-kridlom))) translateY(0.5rem) scale(0.7) rotate(4deg);
+    transition:
+      opacity 200ms ease-out,
+      transform 360ms var(--plynulo),
+      visibility 0s linear 360ms;
+  }
+
+  /* Štítok („Novinka“…) je vpravo hore – vzorka aj lupa sú až pod ním (dlhý štítok siaha cez celú šírku). */
+  .hladac .karta__javisko:has(.karta__stitok:not([hidden])) :is(.karta__velka-vzorka, .karta__zvacsit) {
+    margin-top: 1.75rem;
+  }
+
+  .hladac .karta__velka-vzorka[data-ukazana] {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(calc(var(--von) - var(--za-kridlom))) rotate(-3deg);
+    transition:
+      opacity 200ms ease-out,
+      transform 360ms cubic-bezier(0.34, 1.4, 0.64, 1),
+      visibility 0s;
+  }
+
+  .hladac .karta__velka-vzorka-obrazok {
+    position: relative;
+    isolation: isolate;
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+  }
+
+  .hladac .karta__velka-vzorka-obrazok img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Tenký obrys priamo na vzorke (nad obrázkom). */
+  .hladac .karta__velka-vzorka-obrazok::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border: 1px solid rgb(0 0 0 / 0.32);
+  }
+
+  .hladac .karta__velka-vzorka-nazov {
+    padding: 0.2rem 0.1rem 0.3rem;
+    font-size: 0.625rem;
+    font-weight: 650;
+    line-height: 1.12;
+    text-align: center;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    color: #33373b;
+  }
+
+  /* Pri zmene dekoru sa nová vzorka prelne cez starú. */
+  .hladac .karta__velka-vzorka-obrazok img.prichadza {
+    opacity: 0;
+  }
+
+  .hladac .karta__velka-vzorka-obrazok img.prichadza.je-tu {
+    opacity: 1;
+    transition: opacity 220ms ease-out;
   }
 
   /* Cenovka: žltý štítok s cenou „245,-“ ako na letáku. */
@@ -855,6 +977,27 @@ const pocet = karty.length;
       margin-right: 1.75rem;
     }
 
+    .hladac .karta__zvacsit {
+      width: 2rem;
+      height: 2rem;
+      margin: 0.375rem;
+    }
+
+    .hladac .karta__velka-vzorka {
+      --vzorka: 4.75rem;
+      --za-kridlom: 1.75rem;
+      --von: 50%;
+      margin-top: 0.5rem;
+    }
+
+    .hladac .karta__velka-vzorka-obrazok {
+      aspect-ratio: 5 / 4;
+    }
+
+    .hladac .karta__velka-vzorka-nazov {
+      font-size: 0.6875rem;
+    }
+
     .hladac .karta__stav {
       height: 2.25rem;
     }
@@ -1006,6 +1149,7 @@ const pocet = karty.length;
     type VariantZapis,
     type Zoradenie,
   } from '../../lib/hladac-vyber';
+  import { pripravZvacsenie, type PolozkaOkna } from '../../lib/zvacsenie';
 
   interface Udaje {
     dekory: DekorTabulky[];
@@ -1029,6 +1173,8 @@ const pocet = karty.length;
     /** Dekor, v ktorom sú dvere na obrázku, s ktorým bola karta zostavená. */
     povodneNaObrazku: string;
     naObrazku: string;
+    /** Dekor zvolený pri zostavení – pri ilustračnom obrázku (dekor na ňom nepoznáme) sa veľká vzorka ukáže až pri inom. */
+    vychodiskovyDekor: string;
     stav: StavKarty | null;
     vybrany: Variant | null;
     rozbalene: boolean;
@@ -1075,6 +1221,7 @@ const pocet = karty.length;
         varianty: sady[Number(d.sada)] ?? [],
         povodneNaObrazku: d.naObrazku ?? '',
         naObrazku: d.naObrazku ?? '',
+        vychodiskovyDekor: prvok.querySelector('[data-pole="dekor"]')?.textContent?.trim() ?? '',
         stav: null,
         vybrany: null,
         rozbalene: false,
@@ -1192,6 +1339,54 @@ const pocet = karty.length;
     }
 
     /**
+     * Veľká vzorka pri dverách: ukáže zvolený dekor, keď obrázok dverí ostáva v inom dekore.
+     * Pri modeloch, ktorým sa obrázok krídla mení, sa neukáže.
+     */
+    function velkaVzorka(karta: Karta, variant: Variant, plynulo: boolean) {
+      const vzorka = karta.prvok.querySelector<HTMLElement>('[data-velka-vzorka]');
+      const miesto = vzorka?.querySelector<HTMLElement>('[data-velka-vzorka-obrazok]');
+      const nazov = vzorka?.querySelector<HTMLElement>('[data-velka-vzorka-nazov]');
+      if (!vzorka || !miesto || !nazov) return;
+      const dekor = udaje.dekory[variant.d]!;
+      const naFotke = karta.naObrazku || karta.vychodiskovyDekor;
+      const ukazat = variant.o < 0 && dekor.v !== '' && dekor.n !== naFotke;
+      if (!ukazat) {
+        if (!plynulo || bezPohybu.matches) miesto.replaceChildren();
+        delete vzorka.dataset.ukazana;
+        return;
+      }
+      nazov.textContent = dekor.n;
+      const stare = [...miesto.querySelectorAll('img')];
+      if (stare.at(-1)?.getAttribute('src') !== dekor.v) {
+        const obrazok = document.createElement('img');
+        obrazok.src = dekor.v;
+        obrazok.alt = '';
+        obrazok.width = 96;
+        obrazok.height = 96;
+        obrazok.decoding = 'async';
+        const uzViditelna = vzorka.dataset.ukazana !== undefined && stare.length > 0;
+        if (uzViditelna && plynulo && !bezPohybu.matches) {
+          obrazok.classList.add('prichadza');
+          miesto.append(obrazok);
+          const dokonci = () => {
+            obrazok.classList.remove('prichadza', 'je-tu');
+            for (const stary of stare) stary.remove();
+          };
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              obrazok.classList.add('je-tu');
+              obrazok.addEventListener('transitionend', dokonci, { once: true });
+              window.setTimeout(dokonci, 400);
+            }),
+          );
+        } else {
+          miesto.replaceChildren(obrazok);
+        }
+      }
+      vzorka.dataset.ukazana = '';
+    }
+
+    /**
      * Nastaví na karte vybraný dekor. `cena` je cena na cenovke: pri prvom
      * zobrazení najnižšia cena modelu („od“), po kliknutí na vzorku cena dekoru.
      */
@@ -1204,6 +1399,7 @@ const pocet = karty.length;
         zmenObrazok(karta, variant, plynulo);
         karta.naObrazku = dekor.n;
       }
+      velkaVzorka(karta, variant, plynulo);
 
       const nastav = (nazov: string, text: string) => {
         const prvok = pole(karta, nazov);
@@ -1244,6 +1440,83 @@ const pocet = karty.length;
       for (const tlacidlo of karta.prvok.querySelectorAll<HTMLButtonElement>('[data-vzorka]')) {
         tlacidlo.setAttribute('aria-pressed', String(karta.stav?.vzorky[Number(tlacidlo.dataset.vzorka)] === variant));
       }
+    }
+
+    // ---------- zväčšenie dverí ----------
+
+    const polozkyOkna = new Map<Karta, PolozkaOkna>();
+
+    /** Karta pre okno so zväčšením: údaje berie z toho, čo je práve na karte. */
+    function polozkaOkna(karta: Karta): PolozkaOkna {
+      const hotova = polozkyOkna.get(karta);
+      if (hotova) return hotova;
+      const polozka: PolozkaOkna = {
+        udaje() {
+          karta.stav ??= stavKarty(karta.varianty, filtre, udaje.dekory, udaje.bitySkupin, karta.povodneNaObrazku);
+          const stav = karta.stav!;
+          const variant = karta.vybrany ?? stav.vybrany;
+          const dekor = udaje.dekory[variant.d]!;
+          const obrazky = karta.prvok.querySelectorAll<HTMLImageElement>('[data-kridlo] img');
+          const obrazok = obrazky[obrazky.length - 1]!;
+          const vCene = udaje.texty[variant.t] ?? '';
+          const naFotke = karta.naObrazku || karta.vychodiskovyDekor;
+          return {
+            nazov: karta.nazov,
+            popisok: karta.prvok.querySelector('.popisok')?.textContent?.trim() ?? '',
+            stav: variant.s ? udaje.stav.skladom[variant.s - 1]!.dlhy : udaje.stav.objednavka,
+            skladom: variant.s > 0,
+            stitok: udaje.stitky[variant.st] ?? '',
+            obrazok: {
+              src: obrazok.getAttribute('src') ?? '',
+              srcset: obrazok.getAttribute('srcset') ?? '',
+              sirka: Number(obrazok.getAttribute('width')),
+              vyska: Number(obrazok.getAttribute('height')),
+              alt: obrazok.alt,
+            },
+            nahlad: obrazok.currentSrc || obrazok.src,
+            naObrazku: karta.naObrazku,
+            velkaVzorka: variant.o < 0 && dekor.v !== '' && dekor.n !== naFotke ? { src: dekor.v, nazov: dekor.n } : null,
+            dekory: stav.vzorky.map((v) => ({ nazov: udaje.dekory[v.d]!.n, vzorka: udaje.dekory[v.d]!.v })),
+            vybrany: stav.vzorky.indexOf(variant),
+            cenovka: { popis: pole(karta, 'druh-ceny')?.textContent ?? '', cena: pole(karta, 'cena')?.textContent ?? '' },
+            riadky: [
+              ['Dekor', dekor.n],
+              ['V cene', `${vCene.replace(/^(set|komplet): /, '')}${variant.k === 3 ? '. Falcové aj bezfalcové.' : ''}`],
+              [vCene.startsWith('set') ? 'Cena setu' : 'Cena kompletu', `od ${pole(karta, 'cena-citacky')?.textContent ?? ''} s DPH`],
+            ],
+            poznamky: [poznamkaObrazka(karta.naObrazku, dekor.n), dekor.a === 1 ? 'Nevidno odtlačky prstov' : ''].filter(Boolean),
+          };
+        },
+        vyberDekor(index) {
+          const stav = karta.stav;
+          const variant = stav?.vzorky[index];
+          if (!stav || !variant || variant === karta.vybrany) return;
+          // Zvolený dekor musí byť vidno aj na karte – skryté vzorky („+2“) sa rozbalia.
+          const viditelne = pocetViditelnych(stav.vzorky.length);
+          if (!karta.rozbalene && index >= (pocitac.matches ? viditelne.pocitac : viditelne.mobil)) {
+            karta.rozbalene = true;
+            vykresliVzorky(karta);
+          }
+          vyber(karta, variant, variant.c, true);
+        },
+        kridlo: () => karta.prvok.querySelector<HTMLElement>('[data-kridlo]'),
+        spat: () => karta.prvok.querySelector<HTMLElement>('[data-zvacsit]'),
+        zaujem: () => karta.prvok.querySelector<HTMLElement>('[data-zaujem]'),
+      };
+      polozkyOkna.set(karta, polozka);
+      return polozka;
+    }
+
+    /** Poradie v okne = poradie kariet, ktoré návštevník práve vidí. */
+    const zvacsenie = pripravZvacsenie(() =>
+      [...zoznam.children]
+        .map((polozka) => kartaPodlaPrvku.get(polozka.querySelector<HTMLElement>('[data-karta]')!))
+        .filter((karta): karta is Karta => !!karta && !karta.polozka.hidden && !!karta.prvok.querySelector('[data-zvacsit]'))
+        .map(polozkaOkna),
+    );
+    if (zvacsenie) {
+      for (const lupa of koren.querySelectorAll<HTMLElement>('[data-zvacsit]')) lupa.hidden = false;
+      koren.classList.add('da-sa-zvacsit');
     }
 
     // ---------- filtre ----------
@@ -1389,6 +1662,12 @@ const pocet = karty.length;
       karta.stav ??= stavKarty(karta.varianty, filtre, udaje.dekory, udaje.bitySkupin, karta.povodneNaObrazku);
       if (!karta.stav) return;
       karta.vybrany ??= karta.stav.vybrany;
+
+      // Kliknutie na lupu alebo na obrázok krídla otvorí veľký náhľad.
+      if (zvacsenie && ciel.closest('[data-zvacsit], [data-kridlo]:not([data-bez-obrazka]), [data-velka-vzorka]')) {
+        zvacsenie.otvor(polozkaOkna(karta));
+        return;
+      }
 
       if (ciel.closest('[data-dalsie]')) {
         const predtym = pocitac.matches ? pocetViditelnych(karta.stav.vzorky.length).pocitac : pocetViditelnych(karta.stav.vzorky.length).mobil;

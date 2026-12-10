@@ -8,7 +8,7 @@
  * záujme o kartu, aby stránka nesťahovala desiatky obrázkov naraz.
  */
 import { getImage } from 'astro:assets';
-import { cenaText, detailCeny, obrazokKridla, obrazokVzorky, type Model } from '../lib/dvere';
+import { cenaText, detailCeny, obrazokKridla, obrazokVzorky, textSkladom, type Model } from '../lib/dvere';
 
 interface Props {
   model: Model;
@@ -37,6 +37,8 @@ const dekory = await Promise.all(
       povrch: dekor.bezOdtlackov ? VETA_BEZ_ODTLACKOV : '',
       // Pohľad na pootvorené krídlo (biela s čiernou hranou) má iný tvar – nesmie sa roztiahnuť.
       celeKridlo: Math.abs(zdroj.width / zdroj.height - 0.43) < 0.03,
+      sirka: zdroj.width,
+      vyska: zdroj.height,
     };
   }),
 );
@@ -46,7 +48,15 @@ const prvyObrazok = obrazokKridla(model.id, prvy.id);
 const idNadpisu = `model-${model.id}`;
 ---
 
-<article class:list={['model', velka && 'model--velky']} aria-labelledby={idNadpisu} data-model={model.nazov}>
+<article
+  class:list={['model', velka && 'model--velky']}
+  aria-labelledby={idNadpisu}
+  data-model={model.nazov}
+  data-lehota={textSkladom(model.dodanie)}
+  data-v-cene={model.vCene}
+  data-sirky={model.sirky}
+  data-poznamka={model.poznamka}
+>
   <div class="model__javisko">
     <p class="model__zvislo" aria-hidden="true" data-pole="nazov">{prvy.nazov}</p>
     <div class="model__kridlo" style={`aspect-ratio: ${prvyObrazok.width} / ${prvyObrazok.height}`} data-kridlo>
@@ -63,6 +73,12 @@ const idNadpisu = `model-${model.id}`;
         data-dekor={prvy.id}
       />
     </div>
+    <button type="button" class="zvacsit model__zvacsit" aria-label={`Zväčšiť obrázok – ${model.nazov}`} data-zvacsit data-na-obrazku hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="10.5" cy="10.5" r="6" />
+        <path d="M15 15l5 5M10.5 8v5M8 10.5h5" />
+      </svg>
+    </button>
     <p class="model__novinka" data-pole="novinka" hidden={!prvy.novinka}>Novinka</p>
   </div>
 
@@ -87,6 +103,8 @@ const idNadpisu = `model-${model.id}`;
             data-pohlad={dekor.celeKridlo ? 'nie' : 'ano'}
             data-src={dekor.src}
             data-srcset={dekor.srcset}
+            data-sirka={dekor.sirka}
+            data-vyska={dekor.vyska}
           >
             <img src={dekor.vzorka} alt="" width="96" height="96" loading="lazy" decoding="async" />
             <span class="len-pre-citacky">{dekor.nazov}</span>
@@ -138,6 +156,8 @@ const idNadpisu = `model-${model.id}`;
 
   /* Zvislý názov dekoru – ako nálepka na dverách v letáku. */
   .model__zvislo {
+    grid-column: 1;
+    grid-row: 1;
     align-self: center;
     justify-self: center;
     writing-mode: vertical-rl;
@@ -155,6 +175,7 @@ const idNadpisu = `model-${model.id}`;
   .model__kridlo {
     position: relative;
     grid-column: 2;
+    grid-row: 1;
     height: var(--vyska-kridla, 15rem);
     overflow: hidden;
     box-shadow: 0 0.75rem 1.25rem -0.75rem rgb(0 0 0 / 0.45);
@@ -182,6 +203,15 @@ const idNadpisu = `model-${model.id}`;
   .model__kridlo :global(img.prichadza.je-tu) {
     transform: none;
     transition: transform 520ms var(--plynulo);
+  }
+
+  /* Lupa v ľavom hornom rohu krídla (ako vo vyhľadávači): kliknutie na ňu alebo na krídlo otvorí veľký náhľad. */
+  .model__zvacsit {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: start;
+    align-self: start;
+    margin: 0.5rem;
   }
 
   .model__novinka {
@@ -306,6 +336,8 @@ const idNadpisu = `model-${model.id}`;
    * Prepínanie dekorov. Jedna obsluha pre všetky karty na stránke.
    * Bez skriptu ostane na karte prvý dekor – stránka sa dá čítať aj tak.
    */
+  import { pripravZvacsenie, type PolozkaOkna } from '../lib/zvacsenie';
+
   const bezPohybu = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   function zmenDekor(tlacidlo: HTMLButtonElement) {
@@ -373,8 +405,80 @@ const idNadpisu = `model-${model.id}`;
     }
   }
 
+  // ---------- zväčšenie dverí (okno je v ZvacsenieDveri.astro) ----------
+
+  const polozkyOkna = new Map<HTMLElement, PolozkaOkna>();
+
+  function polozkaOkna(karta: HTMLElement): PolozkaOkna {
+    const hotova = polozkyOkna.get(karta);
+    if (hotova) return hotova;
+    const vzorky = () => [...karta.querySelectorAll<HTMLButtonElement>('.model__vzorka')];
+    const polozka: PolozkaOkna = {
+      udaje() {
+        const tlacidla = vzorky();
+        const vybrana = tlacidla.find((t) => t.getAttribute('aria-pressed') === 'true') ?? tlacidla[0]!;
+        const d = vybrana.dataset;
+        const k = karta.dataset;
+        const obrazky = karta.querySelectorAll<HTMLImageElement>('[data-kridlo] img');
+        const naKarte = obrazky[obrazky.length - 1];
+        const vCene = k.vCene ?? '';
+        const jeSet = vCene.startsWith('set');
+        return {
+          nazov: k.model ?? '',
+          popisok: karta.querySelector('.popisok')?.textContent?.trim() ?? '',
+          stav: k.lehota ?? 'Skladom',
+          skladom: true,
+          stitok: d.novinka === 'ano' ? 'Novinka' : '',
+          obrazok: {
+            src: d.src ?? '',
+            srcset: d.srcset ?? '',
+            sirka: Number(d.sirka),
+            vyska: Number(d.vyska),
+            alt: `${k.model}, dekor ${d.nazov}`,
+          },
+          nahlad: naKarte?.currentSrc || naKarte?.src || '',
+          naObrazku: d.nazov ?? '',
+          velkaVzorka: null,
+          dekory: tlacidla.map((t) => ({ nazov: t.dataset.nazov ?? '', vzorka: t.querySelector('img')?.src ?? '' })),
+          vybrany: tlacidla.indexOf(vybrana),
+          cenovka: { popis: jeSet ? 'set' : 'komplet', cena: (d.cena ?? '').replace(/\s*€$/, ',-') },
+          riadky: [
+            ['Dekor', d.nazov ?? ''],
+            ['V cene', vCene.replace(/^(set|komplet): /, '')],
+            [jeSet ? 'Cena setu' : 'Cena kompletu', `${d.cena} s DPH`],
+            ...(k.sirky ? [['Šírky', k.sirky] as [string, string]] : []),
+          ],
+          poznamky: [d.detail ?? '', d.povrch ?? '', k.poznamka ?? ''].filter(Boolean),
+        };
+      },
+      vyberDekor(index) {
+        const tlacidlo = vzorky()[index];
+        if (tlacidlo) zmenDekor(tlacidlo);
+      },
+      kridlo: () => karta.querySelector<HTMLElement>('[data-kridlo]'),
+      spat: () => karta.querySelector<HTMLElement>('[data-zvacsit]'),
+      zaujem: () => karta.querySelector<HTMLElement>('[data-zaujem]'),
+    };
+    polozkyOkna.set(karta, polozka);
+    return polozka;
+  }
+
+  const zvacsenie = pripravZvacsenie(() => [...document.querySelectorAll<HTMLElement>('.model')].map(polozkaOkna));
+  if (zvacsenie) {
+    for (const karta of document.querySelectorAll<HTMLElement>('.model')) {
+      karta.classList.add('da-sa-zvacsit');
+      for (const lupa of karta.querySelectorAll<HTMLElement>('[data-zvacsit]')) lupa.hidden = false;
+    }
+  }
+
   document.addEventListener('click', (udalost) => {
-    const tlacidlo = (udalost.target as Element).closest<HTMLButtonElement>('.model__vzorka');
+    const ciel = udalost.target as Element;
+    const naZvacsenie = ciel.closest<HTMLElement>('.model [data-zvacsit], .model [data-kridlo]');
+    if (naZvacsenie && zvacsenie) {
+      zvacsenie.otvor(polozkaOkna(naZvacsenie.closest<HTMLElement>('.model')!));
+      return;
+    }
+    const tlacidlo = ciel.closest<HTMLButtonElement>('.model__vzorka');
     if (tlacidlo) zmenDekor(tlacidlo);
   });
 

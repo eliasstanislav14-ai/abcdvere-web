@@ -1,0 +1,675 @@
+---
+/**
+ * ZVÄČŠENIE DVERÍ (ZADANIE.md, kapitola 6.7) – okno s veľkým náhľadom krídla.
+ *
+ * Je na stránkach s kartami dverí (vyhľadávač /skladom/ a najpredávanejšie
+ * modely na hlavnej stránke). Obsah dopĺňa skript src/lib/zvacsenie.ts podľa
+ * karty, na ktorú človek klikol. Lupa na karte (`.zvacsit`) má štýl tu.
+ *
+ * Počítač: okno v strede, vľavo krídlo, vpravo údaje, šípky po stranách.
+ * Mobil (a tablet na výšku): celá obrazovka, dole „‹ Mám záujem ›“.
+ */
+import { vetaPodCenami } from '../lib/dvere';
+import { viazat } from '../lib/typografia';
+
+const ZAVRIET = '<path d="M6 6l12 12M18 6L6 18"/>';
+const SPAT = '<path d="M15 5l-7 7 7 7"/>';
+const DALEJ = '<path d="M9 5l7 7-7 7"/>';
+---
+
+<dialog class="zv" aria-labelledby="zv-nazov" data-zvacsenie>
+  <div class="zv__okno" data-zv-okno>
+    <div class="zv__hore">
+      <p class="zv__poradie" data-zv-poradie></p>
+      <button type="button" class="zv__zavriet" aria-label="Zavrieť" data-zv-zavriet>
+        <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ZAVRIET} />
+      </button>
+    </div>
+
+    <div class="zv__telo" data-zv-telo>
+      <div class="zv__javisko" data-zv-javisko>
+        <p class="zv__zvislo" aria-hidden="true" data-zv-zvislo></p>
+        <div class="zv__dvere" data-zv-dvere>
+          <div class="zv__kridlo" data-zv-kridlo></div>
+          <span class="zv__vzorka" aria-hidden="true" data-zv-vzorka data-na-obrazku hidden>
+            <span class="zv__vzorka-obrazok"><img alt="" width="96" height="96" data-zv-vzorka-obrazok /></span>
+            <span class="zv__vzorka-nazov" data-zv-vzorka-nazov></span>
+          </span>
+          <p class="zv__cenovka" aria-hidden="true" data-na-obrazku>
+            <span data-zv-cenovka-popis></span>
+            <strong data-zv-cenovka-cena></strong>
+            <span>s DPH</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="zv__text">
+        <p class="popisok zv__popisok" data-zv-popisok></p>
+        <h2 id="zv-nazov"><span class="zvyraznovac" data-zv-nazov></span></h2>
+        <p class="zv__stavy">
+          <span class="zv__stav" data-zv-stav></span>
+          <span class="zv__stitok" data-zv-stitok hidden></span>
+        </p>
+        <div class="zv__dekory" role="group" aria-label="Dekor" data-zv-dekory></div>
+        <dl class="zv__riadky" data-zv-riadky></dl>
+        <ul class="zv__poznamky" data-zv-poznamky></ul>
+        <p class="zv__akcia">
+          <button type="button" class="tlacidlo tlacidlo--zlte" data-zv-zaujem>Mám záujem</button>
+        </p>
+        <p class="zv__veta">{viazat(vetaPodCenami)}</p>
+      </div>
+    </div>
+
+    <div class="zv__spodok">
+      <button type="button" class="zv__sipka" aria-label="Predchádzajúci model" data-zv-spat>
+        <svg viewBox="0 0 24 24" aria-hidden="true" set:html={SPAT} />
+      </button>
+      <button type="button" class="tlacidlo tlacidlo--zlte" data-zv-zaujem>Mám záujem</button>
+      <button type="button" class="zv__sipka" aria-label="Ďalší model" data-zv-dalej>
+        <svg viewBox="0 0 24 24" aria-hidden="true" set:html={DALEJ} />
+      </button>
+    </div>
+  </div>
+
+  <button type="button" class="zv__sipka zv__sipka--mimo zv__sipka--spat" aria-label="Predchádzajúci model" data-zv-spat>
+    <svg viewBox="0 0 24 24" aria-hidden="true" set:html={SPAT} />
+  </button>
+  <button type="button" class="zv__sipka zv__sipka--mimo zv__sipka--dalej" aria-label="Ďalší model" data-zv-dalej>
+    <svg viewBox="0 0 24 24" aria-hidden="true" set:html={DALEJ} />
+  </button>
+  <p class="zv__napoveda" data-zv-mimo>
+    <span data-zv-poradie></span><span class="zv__klavesy"> · šípky ← → ďalší model · Esc zavrieť</span>
+  </p>
+  <p class="len-pre-citacky" aria-live="polite" data-zv-oznam></p>
+</dialog>
+
+<style is:global>
+  /* --- lupa na karte: krídlo sa dá zväčšiť ------------------------------------ */
+  .zvacsit {
+    position: relative;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--pilulka);
+    background: rgb(255 255 255 / 0.94);
+    box-shadow: 0 0.2rem 0.5rem rgb(0 0 0 / 0.3);
+    color: var(--cierna);
+    cursor: zoom-in;
+  }
+
+  .zvacsit svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+
+  @media (hover: hover) {
+    .zvacsit:hover {
+      background: var(--zlta);
+    }
+  }
+
+  .da-sa-zvacsit [data-kridlo]:not([data-bez-obrazka]) {
+    cursor: zoom-in;
+  }
+
+  /* --- okno ------------------------------------------------------------------ */
+  .zv {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: transparent;
+    color: inherit;
+  }
+
+  .zv::backdrop {
+    background: rgb(0 0 0 / 0.78);
+  }
+
+  .zv__okno {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    background: var(--papier);
+  }
+
+  .zv__hore {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--r-3);
+    padding: var(--r-2) var(--r-3) var(--r-2) var(--okraj);
+    border-bottom: 1px solid var(--ciara);
+  }
+
+  .zv__poradie {
+    font-weight: 650;
+    color: var(--kovanie);
+  }
+
+  .zv__zavriet,
+  .zv__sipka {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 2px solid var(--cierna);
+    border-radius: var(--pilulka);
+    background: var(--papier);
+    color: var(--cierna);
+    cursor: pointer;
+  }
+
+  .zv__zavriet svg,
+  .zv__sipka svg {
+    width: 1.4rem;
+    height: 1.4rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .zv__sipka:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .zv__telo {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* Javisko ako na letáku: šikmé pruhy a „podlaha“, krídlo na nej stojí. */
+  .zv__javisko {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    height: 52svh;
+    min-height: 17rem;
+    padding: 1.25rem 4rem 0.875rem 2.75rem;
+    background: repeating-linear-gradient(135deg, var(--letakova-siva) 0 22px, #e7e9ec 22px 24px);
+  }
+
+  .zv__javisko::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 1.75rem;
+    background: #d9dce0;
+  }
+
+  .zv__zvislo {
+    position: absolute;
+    left: 0.875rem;
+    top: 50%;
+    max-height: 90%;
+    writing-mode: vertical-rl;
+    transform: translateY(-50%) rotate(180deg);
+    font-size: 0.875rem;
+    font-stretch: var(--sirka-siroka);
+    font-weight: var(--vaha-popisok);
+    letter-spacing: 0.06em;
+    line-height: 1.1;
+    text-align: center;
+    text-transform: uppercase;
+    text-wrap: balance;
+    color: var(--kovanie);
+  }
+
+  .zv__dvere {
+    position: relative;
+    z-index: 1;
+    flex: none;
+  }
+
+  .zv__kridlo {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: var(--letakova-siva);
+    box-shadow: 0.9rem 1.2rem 1.6rem -0.6rem rgb(0 0 0 / 0.35);
+  }
+
+  .zv__kridlo img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Veľký obrázok sa po načítaní prelne cez menší z karty. */
+  .zv__obrazok {
+    opacity: 0;
+    transition: opacity 240ms ease-out;
+  }
+
+  .zv__obrazok.je-nacitany {
+    opacity: 1;
+  }
+
+  .zv__letiaci {
+    position: fixed;
+    z-index: 10;
+    margin: 0;
+    transform-origin: 0 0;
+    box-shadow: 0.9rem 1.2rem 1.6rem -0.6rem rgb(0 0 0 / 0.35);
+    pointer-events: none;
+  }
+
+  .zv__cenovka {
+    position: absolute;
+    right: 0;
+    bottom: 1.25rem;
+    z-index: 2;
+    display: grid;
+    justify-items: end;
+    padding: 0.4rem 0.65rem 0.4rem;
+    background: var(--zlta);
+    font-size: 0.75rem;
+    font-stretch: var(--sirka-siroka);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    transform: translateX(62%);
+  }
+
+  .zv__cenovka strong {
+    margin-block: 0.15rem;
+    font-size: 2.5rem;
+    font-stretch: var(--sirka-uzka);
+    font-weight: var(--vaha-nadpis);
+    letter-spacing: -0.01em;
+  }
+
+  /* Veľká vzorka zvoleného dekoru (rovnaká ako na karte, len väčšia). */
+  .zv__vzorka {
+    position: absolute;
+    top: 9%;
+    right: 0;
+    z-index: 2;
+    display: grid;
+    width: 5rem;
+    padding: 4px 4px 0;
+    background: var(--papier);
+    box-shadow: 0 0.6rem 1rem -0.35rem rgb(0 0 0 / 0.5), 0 0 0 1px rgb(0 0 0 / 0.2);
+    transform: translateX(50%) rotate(-3deg);
+  }
+
+  .zv__vzorka-obrazok {
+    position: relative;
+    isolation: isolate;
+    display: block;
+    aspect-ratio: 5 / 4;
+    overflow: hidden;
+  }
+
+  .zv__vzorka-obrazok img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .zv__vzorka-obrazok::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border: 1px solid rgb(0 0 0 / 0.32);
+  }
+
+  .zv__vzorka-nazov {
+    padding: 0.3rem 0.15rem 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 650;
+    line-height: 1.15;
+    text-align: center;
+    text-wrap: balance;
+    color: #33373b;
+  }
+
+  /* --- údaje ------------------------------------------------------------------ */
+  .zv__text {
+    display: grid;
+    align-content: start;
+    gap: var(--r-4);
+    padding: var(--r-5) var(--okraj) var(--r-6);
+  }
+
+  .zv__popisok {
+    color: var(--kovanie);
+  }
+
+  .zv__text h2 {
+    font-size: 2.25rem;
+    overflow-wrap: anywhere;
+  }
+
+  .zv__stavy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--r-2);
+  }
+
+  .zv__stav {
+    padding: 0.35rem 0.75rem;
+    border: 1px solid var(--cierna);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .zv__stav[data-skladom='1'] {
+    background: var(--cierna);
+    color: var(--papier);
+  }
+
+  .zv__stitok {
+    padding: 0.3rem 0.6rem;
+    border: 1px solid var(--cierna);
+    font-size: 0.75rem;
+    font-stretch: var(--sirka-siroka);
+    font-weight: 750;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  .zv__dekory {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--r-2) var(--r-1);
+  }
+
+  .zv__dekor {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 0.4rem;
+    width: 4.5rem;
+    padding: 0.375rem 0.125rem 0.25rem;
+    border: 0;
+    background: none;
+    font-size: 0.8125rem;
+    line-height: 1.15;
+    text-align: center;
+    color: #33373b;
+    cursor: pointer;
+  }
+
+  .zv__dekor img,
+  .zv__dekor-bez {
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid rgb(0 0 0 / 0.28);
+    background: var(--letakova-siva);
+  }
+
+  .zv__dekor[aria-pressed='true'] {
+    font-weight: 700;
+    color: var(--cierna);
+  }
+
+  .zv__dekor[aria-pressed='true'] img,
+  .zv__dekor[aria-pressed='true'] .zv__dekor-bez {
+    outline: 2px solid var(--cierna);
+    outline-offset: 3px;
+  }
+
+  @media (hover: hover) {
+    .zv__dekor:hover img,
+    .zv__dekor:hover .zv__dekor-bez {
+      outline: 2px solid var(--kovanie);
+      outline-offset: 3px;
+    }
+
+    .zv__dekor[aria-pressed='true']:hover img {
+      outline-color: var(--cierna);
+    }
+  }
+
+  .zv__riadky {
+    margin: 0;
+  }
+
+  .zv__riadky > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--r-4);
+    padding-block: 0.6rem;
+    border-top: 1px solid var(--ciara);
+  }
+
+  .zv__riadky > div:last-child {
+    border-bottom: 1px solid var(--ciara);
+  }
+
+  .zv__riadky dt {
+    flex: none;
+    color: var(--kovanie);
+  }
+
+  .zv__riadky dd {
+    margin: 0;
+    font-weight: 700;
+    text-align: right;
+  }
+
+  .zv__poznamky {
+    display: grid;
+    gap: var(--r-1);
+    font-size: var(--text-maly);
+    color: #33373b;
+  }
+
+  .zv__poznamky:empty {
+    display: none;
+  }
+
+  .zv__akcia {
+    display: none;
+  }
+
+  .zv__veta {
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: var(--kovanie);
+  }
+
+  .zv__spodok {
+    display: flex;
+    align-items: center;
+    gap: var(--r-2);
+    padding: var(--r-2) var(--r-3) calc(var(--r-2) + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--ciara);
+    background: var(--papier);
+    box-shadow: 0 -0.5rem 1rem -0.75rem rgb(0 0 0 / 0.35);
+  }
+
+  .zv__spodok .tlacidlo {
+    flex: 1;
+    min-height: 3.25rem;
+    font-size: 1.125rem;
+  }
+
+  .zv__spodok .zv__sipka {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+
+  .zv__sipka--mimo,
+  .zv__napoveda {
+    display: none;
+  }
+
+  /* --- počítač (a tablet či telefón naležato): okno v strede ------------------ */
+  @media (min-width: 64rem), (min-width: 48rem) and (orientation: landscape) {
+    .zv__okno {
+      inset: 2rem 0;
+      margin: auto;
+      width: min(64rem, calc(100vw - 11rem));
+      height: min(52rem, calc(100dvh - 4rem));
+      grid-template-rows: minmax(0, 1fr);
+      box-shadow: 0 2rem 4rem rgb(0 0 0 / 0.45);
+    }
+
+    .zv__hore {
+      position: absolute;
+      top: var(--r-4);
+      right: var(--r-4);
+      z-index: 3;
+      padding: 0;
+      border: 0;
+    }
+
+    .zv__hore .zv__poradie {
+      display: none;
+    }
+
+    .zv__zavriet {
+      width: 3rem;
+      height: 3rem;
+    }
+
+    .zv__telo {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(20rem, 1fr);
+      overflow: hidden;
+    }
+
+    .zv__javisko {
+      height: auto;
+      min-height: 0;
+      padding: 2.25rem 5.5rem 1.25rem 4.25rem;
+    }
+
+    .zv__javisko::after {
+      height: 2.25rem;
+    }
+
+    .zv__zvislo {
+      left: 1.5rem;
+      font-size: 1rem;
+    }
+
+    .zv__cenovka {
+      bottom: 2rem;
+      padding: 0.55rem 0.9rem 0.5rem;
+      font-size: 0.9375rem;
+    }
+
+    .zv__cenovka strong {
+      font-size: 3.4rem;
+    }
+
+    .zv__vzorka {
+      width: 6.5rem;
+      padding: 5px 5px 0;
+    }
+
+    .zv__vzorka-nazov {
+      font-size: 0.8125rem;
+    }
+
+    .zv__text {
+      overflow: auto;
+      overscroll-behavior: contain;
+      padding: 3.5rem 2.5rem 2rem;
+    }
+
+    .zv__text h2 {
+      font-size: clamp(2.5rem, 3.6vw, 3.25rem);
+      padding-right: 2.5rem;
+    }
+
+    .zv__akcia {
+      display: flex;
+    }
+
+    .zv__akcia .tlacidlo {
+      min-height: 3.25rem;
+      padding-inline: 1.75rem;
+      font-size: 1.125rem;
+    }
+
+    .zv__spodok {
+      display: none;
+    }
+
+    .zv__sipka--mimo {
+      position: fixed;
+      top: 50%;
+      display: grid;
+      width: 3.5rem;
+      height: 3.5rem;
+      margin-top: -1.75rem;
+      border-color: var(--papier);
+      background: transparent;
+      color: var(--papier);
+    }
+
+    .zv__sipka--spat {
+      left: max(1rem, calc(50vw - 37rem));
+    }
+
+    .zv__sipka--dalej {
+      right: max(1rem, calc(50vw - 37rem));
+    }
+
+    .zv__napoveda {
+      position: fixed;
+      inset: auto 0 0.4rem;
+      display: block;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      text-align: center;
+      color: var(--papier);
+    }
+
+    .zv__sipka--mimo:focus-visible,
+    .zv__napoveda :focus-visible {
+      outline-color: var(--zlta);
+    }
+  }
+
+  @media (min-width: 64rem) and (hover: hover) {
+    .zv__sipka--mimo:hover {
+      background: var(--papier);
+      color: var(--cierna);
+    }
+  }
+
+  @media not all and (hover: hover) {
+    .zv__klavesy {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .zv__obrazok {
+      transition: none;
+    }
+  }
+</style>

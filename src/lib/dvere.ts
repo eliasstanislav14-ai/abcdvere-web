@@ -92,6 +92,9 @@ export const modely: Model[] = subor.hlavnaStranka.map((polozka) => {
 
 export const vetaPodCenami: string = subor.vetaPodCenami;
 
+/** „Skladom, do 7 pracovných dní“ – ten istý text ako na páse karty vo vyhľadávači. */
+export const textSkladom = (dodanie?: string): string => (dodanie && subor.lehoty.skladom[dodanie]?.dlhy) || 'Skladom';
+
 /** '2026-12-09' → '9. 12. 2026' */
 export const cenyAktualizovane: string = subor.aktualizovane
   .split('-')
