@@ -1,18 +1,23 @@
 ---
 /**
- * MAPA SHOWROOMU (ZADANIE.md, kapitola 6.4)
+ * MAPA SHOWROOMU (ZADANIE.md v8, kapitola 6.4)
  *
- * Kým návštevník neklikne na „Zobraziť mapu“, je tu len náhľad nakreslený priamo
- * v stránke (nič sa nesťahuje z Google – rýchlosť a súkromie). Po kliknutí sa
- * vloží mapa Google s adresou showroomu. Adresa sa prepína podľa sťahovania
- * (data-plati, rovnako ako v kontaktoch). Veta o parkovaní je len pri novej
- * adrese číslo 15; pri čísle 9 sa parkovanie nespomína.
+ * Mapa je viditeľná hneď, bez klikania: podklad z OpenStreetMap, knižnica Leaflet je
+ * súčasťou webu (nič sa nenačítava z cudzích knižníc) a nepoužíva cookies. Knižnica
+ * sa načíta, až keď sa návštevník k mape priblíži (rýchlosť úvodnej obrazovky).
+ * Pod mapou je adresa a tlačidlo „Navigovať“ do Google Máp.
+ *
+ * Adresa sa prepína podľa sťahovania (data-plati, rovnako ako v kontaktoch). Kým
+ * pri adrese nie sú súradnice (nový showroom), ukáže sa len adresa s „Navigovať“.
+ * Veta o parkovaní je len pri novej adrese číslo 15; pri čísle 9 sa nespomína.
+ * Vnútro mapy (dlaždice, štítok, tlačidlá +/−) je označené data-prekryv-zamerny –
+ * kontrola rozloženia ho neporovnáva, prekrývanie je tu zámerné.
  */
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
-import { firma, type Adresa } from '../data/firma';
+import { firma } from '../data/firma';
 import { nakresParkovania } from '../data/showroom';
-import { stavShowroomu } from '../lib/showroom';
+import { odkazNavigacie, stavShowroomu } from '../lib/showroom';
 
 const { prestahovane } = stavShowroomu(new Date(), firma);
 const adresy = [
@@ -20,9 +25,9 @@ const adresy = [
   { plati: 'po', adresa: firma.adresa.nova, skryty: !prestahovane },
 ] as const;
 
-/** Mapa Google bez kľúča: hľadá firmu na adrese, takže ukáže jej profil aj špendlík. */
-const adresaMapy = (adresa: Adresa) =>
-  `https://www.google.com/maps?q=${encodeURIComponent(`${firma.znacka}, ${adresa.ulica}, ${adresa.psc} ${adresa.mesto}`)}&hl=sk&z=17&output=embed`;
+if (prestahovane && !firma.adresa.nova.suradnice) {
+  console.warn('[mapa] Nový showroom nemá v src/data/firma.ts súradnice – mapa sa nezobrazí, ostane len adresa a „Navigovať“.');
+}
 
 const subory = import.meta.glob<{ default: ImageMetadata }>('../assets/showroom/*', { eager: true });
 const nakres = nakresParkovania.subor ? subory[`../assets/showroom/${nakresParkovania.subor}`]?.default : undefined;
@@ -31,31 +36,31 @@ const nakres = nakresParkovania.subor ? subory[`../assets/showroom/${nakresParko
 {
   adresy.map(({ plati, adresa, skryty }) => (
     <div class="mapa" data-plati={plati} hidden={skryty}>
-      <div class="mapa__ram" data-mapa data-mapa-url={adresaMapy(adresa)} data-mapa-nazov={`Mapa: ${firma.znacka}, ${adresa.ulica}, ${adresa.mesto}`}>
-        <div class="mapa__nahlad">
-          <svg class="mapa__ulice" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <rect width="800" height="450" fill="#e3e6e9" />
-            <g fill="none" stroke="#fff" stroke-linecap="round">
-              <path d="M-20 300 L820 170" stroke-width="30" />
-              <path d="M120 -20 L230 470 M520 -20 L600 470" stroke-width="18" />
-              <path d="M-20 90 L820 40 M-20 410 L820 330 M330 -20 L380 470 M700 -20 L760 470" stroke-width="10" />
-              <path d="M230 210 C300 190 330 130 420 120" stroke-width="7" />
-            </g>
-            <path d="M610 360 h130 v70 h-130 z M20 140 h90 v60 h-90 z" fill="#d4d9d2" />
-          </svg>
-          <p class="mapa__miesto">
-            <span class="mapa__spendlik" aria-hidden="true" />
-            <span class="mapa__stitok">
-              <strong>{firma.znacka}</strong>
-              {adresa.ulica}, {adresa.mesto}
+      <div class="mapa__ram">
+        {adresa.suradnice && (
+          <div
+            class="mapa__plocha"
+            data-mapa
+            data-sirka={adresa.suradnice.sirka}
+            data-dlzka={adresa.suradnice.dlzka}
+            data-znacka={firma.znacka}
+            data-prekryv-zamerny
+            role="region"
+            aria-label={`Mapa: ${firma.znacka}, ${adresa.ulica}, ${adresa.mesto}`}
+          />
+        )}
+        <div class="mapa__lista">
+          <p class="mapa__adresa">
+            <strong>{firma.znacka}</strong> {adresa.ulica},{' '}
+            <span class="mapa__mesto">
+              {adresa.psc} {adresa.mesto}
             </span>
           </p>
-          <button type="button" class="tlacidlo tlacidlo--cierne mapa__tlacidlo" data-mapa-zobraz>
-            Zobraziť mapu
-          </button>
+          <a class="tlacidlo tlacidlo--cierne mapa__navigovat" href={odkazNavigacie(adresa)} rel="noopener">
+            Navigovať
+          </a>
         </div>
       </div>
-      <p class="mapa__poznamka">Mapa sa načíta z Google až po kliknutí.</p>
       {
         adresa.parkovanieZdarma && (
           <div class="mapa__parkovanie">
@@ -69,19 +74,70 @@ const nakres = nakresParkovania.subor ? subory[`../assets/showroom/${nakresParko
 }
 
 <script>
-  for (const ram of document.querySelectorAll<HTMLElement>('[data-mapa]')) {
-    ram.querySelector('[data-mapa-zobraz]')?.addEventListener('click', () => {
-      const mapa = document.createElement('iframe');
-      mapa.src = ram.dataset.mapaUrl ?? '';
-      mapa.title = ram.dataset.mapaNazov ?? 'Mapa';
-      mapa.className = 'mapa__google';
-      mapa.referrerPolicy = 'no-referrer-when-downgrade';
-      mapa.allowFullscreen = true;
-      ram.replaceChildren(mapa);
-      ram.dataset.zobrazena = '';
-      // Tlačidlo zmizlo – kurzor ostane na mape, nie niekde na začiatku stránky.
-      mapa.focus();
+  /**
+   * Mapa sa zostaví, keď je k nej návštevník blízko (alebo hneď, ak je viditeľná).
+   * Na dotykovom displeji sa mapa jedným prstom neťahá – prst posúva stránku;
+   * priblížiť sa dá dvoma prstami alebo tlačidlami +/−. Koliesko myši stránku
+   * posúva, mapu nepribližuje.
+   */
+  const plochy = [...document.querySelectorAll<HTMLElement>('[data-mapa]')];
+
+  async function zostav(plocha: HTMLElement) {
+    if (plocha.dataset.zostavena !== undefined) return;
+    plocha.dataset.zostavena = '';
+    const [{ default: L }] = await Promise.all([import('leaflet'), import('leaflet/dist/leaflet.css')]);
+    const bezPohybu = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const poloha = L.latLng(Number(plocha.dataset.sirka), Number(plocha.dataset.dlzka));
+
+    const mapa = L.map(plocha, {
+      center: poloha,
+      zoom: 16,
+      minZoom: 11,
+      maxZoom: 19,
+      scrollWheelZoom: false,
+      dragging: !L.Browser.mobile,
+      zoomAnimation: !bezPohybu,
+      fadeAnimation: !bezPohybu,
+      markerZoomAnimation: !bezPohybu,
+      zoomControl: false,
     });
+    L.control.zoom({ zoomInTitle: 'Priblížiť', zoomOutTitle: 'Oddialiť' }).addTo(mapa);
+    mapa.attributionControl.setPrefix(false);
+
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© <a href="https://www.openstreetmap.org/copyright" rel="noopener">prispievatelia OpenStreetMap</a>',
+    }).addTo(mapa);
+
+    // Značka predajne v štýle webu: žltý špendlík s čiernym obrysom a štítok s názvom.
+    const znacka = L.divIcon({
+      className: 'mapa__znacka',
+      html:
+        '<svg viewBox="0 0 36 48" width="36" height="48" aria-hidden="true"><path d="M18 46C18 46 3 28.5 3 17.5A15 15 0 0 1 33 17.5C33 28.5 18 46 18 46Z" fill="#FDCC03" stroke="#000" stroke-width="3" stroke-linejoin="round"/><circle cx="18" cy="17.5" r="5.5" fill="#000"/></svg>' +
+        `<span class="mapa__stitok">${plocha.dataset.znacka ?? ''}</span>`,
+      iconSize: [36, 48],
+      iconAnchor: [18, 47],
+    });
+    L.marker(poloha, { icon: znacka, keyboard: false, interactive: false }).addTo(mapa);
+  }
+
+  if ('IntersectionObserver' in window) {
+    const pozorovatel = new IntersectionObserver(
+      (zaznamy) => {
+        for (const zaznam of zaznamy) {
+          if (!zaznam.isIntersecting) continue;
+          const plocha = zaznam.target as HTMLElement;
+          // Skrytá mapa (iná adresa) má nulovú veľkosť – tú nezostavujeme.
+          if (plocha.offsetWidth === 0) continue;
+          pozorovatel.unobserve(plocha);
+          void zostav(plocha);
+        }
+      },
+      { rootMargin: '800px 0px' },
+    );
+    for (const plocha of plochy) pozorovatel.observe(plocha);
+  } else {
+    for (const plocha of plochy) if (plocha.offsetWidth > 0) void zostav(plocha);
   }
 </script>
 
@@ -94,81 +150,119 @@ const nakres = nakresParkovania.subor ? subory[`../assets/showroom/${nakresParko
 
   .mapa__ram {
     position: relative;
-    overflow: hidden;
-    aspect-ratio: 4 / 3;
+    display: grid;
     border: 3px solid var(--cierna);
-    background: #e3e6e9;
+    background: var(--papier);
     box-shadow: 0.5rem 0.75rem 0 rgb(0 0 0 / 0.14);
   }
 
-  .mapa__nahlad {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-content: center;
-    justify-items: center;
-    gap: var(--r-4);
-    padding: var(--r-4);
-  }
-
-  .mapa__ulice {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
-
-  .mapa__miesto {
+  .mapa__plocha {
     position: relative;
-    display: flex;
-    align-items: center;
-    gap: var(--r-3);
+    z-index: 0;
+    height: clamp(15rem, 62vw, 20rem);
+    background: #e3e6e9;
   }
 
-  /* Špendlík: žltá kvapka s čiernym obrysom. */
-  .mapa__spendlik {
+  .mapa__lista {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--r-3) var(--r-4);
+    padding: var(--r-3) var(--r-4);
+    border-top: 3px solid var(--cierna);
+  }
+
+  .mapa__plocha + .mapa__lista {
+    border-top-width: 3px;
+  }
+
+  .mapa__lista:only-child {
+    border-top: 0;
+  }
+
+  .mapa__adresa {
+    font-weight: 500;
+  }
+
+  .mapa__adresa strong {
+    margin-right: 0.35em;
+    font-stretch: var(--sirka-siroka);
+    font-weight: 700;
+  }
+
+  .mapa__mesto {
+    white-space: nowrap;
+  }
+
+  .mapa__navigovat {
     flex: none;
+  }
+
+  /* --- Mapa (Leaflet): ovládanie a označenie zdroja v štýle webu -------------------- */
+  .mapa__plocha:global(.leaflet-container) {
+    font-family: inherit;
+    font-size: 0.8125rem;
+    background: #e3e6e9;
+  }
+
+  .mapa__plocha :global(.leaflet-control-zoom) {
+    border: 3px solid var(--cierna);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .mapa__plocha :global(.leaflet-control-zoom a) {
     width: 2.5rem;
     height: 2.5rem;
-    border: 3px solid var(--cierna);
-    border-radius: 50% 50% 50% 0;
+    border-radius: 0 !important;
+    font: 700 1.5rem/2.4rem var(--pismo, inherit);
+    color: var(--cierna);
+  }
+
+  .mapa__plocha :global(.leaflet-control-zoom a:hover) {
     background: var(--zlta);
-    box-shadow: 0.2rem 0.3rem 0 rgb(0 0 0 / 0.18);
-    transform: rotate(-45deg);
   }
 
-  .mapa__stitok {
-    display: grid;
-    padding: var(--r-2) var(--r-3);
-    background: var(--papier);
-    box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.15);
-    font-size: var(--text-maly);
-    line-height: 1.3;
+  .mapa__plocha :global(.leaflet-control-attribution) {
+    padding: 0.1rem 0.4rem;
+    background: rgb(255 255 255 / 0.85);
+    color: var(--cierna);
   }
 
-  .mapa__stitok strong {
-    font-size: 1.0625rem;
-    font-stretch: var(--sirka-siroka);
+  .mapa__plocha :global(.leaflet-control-attribution a) {
+    color: var(--cierna);
+    text-decoration: underline;
   }
 
-  .mapa__tlacidlo {
-    position: relative;
+  .mapa__plocha:global(.leaflet-container) :global(a:focus-visible),
+  .mapa__plocha:global(.leaflet-container:focus-visible) {
+    outline: 3px solid var(--cierna);
+    outline-offset: -3px;
   }
 
-  .mapa__ram :global(.mapa__google) {
+  .mapa__plocha :global(.mapa__znacka) {
+    overflow: visible;
+  }
+
+  .mapa__plocha :global(.mapa__znacka svg) {
+    display: block;
+    filter: drop-shadow(0.15rem 0.25rem 0 rgb(0 0 0 / 0.2));
+  }
+
+  .mapa__plocha :global(.mapa__stitok) {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    border: 0;
-  }
-
-  .mapa__poznamka {
-    font-size: var(--text-maly);
-  }
-
-  .mapa__ram[data-zobrazena] + .mapa__poznamka {
-    visibility: hidden;
+    left: 2.6rem;
+    top: 0.35rem;
+    padding: 0.3rem 0.6rem;
+    border: 2px solid var(--cierna);
+    background: var(--papier);
+    box-shadow: 0.2rem 0.25rem 0 rgb(0 0 0 / 0.18);
+    font-size: 0.9375rem;
+    font-stretch: var(--sirka-siroka);
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
   }
 
   .mapa__parkovanie {
@@ -184,9 +278,8 @@ const nakres = nakresParkovania.subor ? subory[`../assets/showroom/${nakresParko
   }
 
   @media (min-width: 40rem) {
-    .mapa__ram {
-      aspect-ratio: auto;
-      height: clamp(16rem, 30vw, 22rem);
+    .mapa__plocha {
+      height: clamp(18rem, 32vw, 24rem);
     }
   }
 </style>

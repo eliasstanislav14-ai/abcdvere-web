@@ -5,6 +5,7 @@
  * Bez fotky: žltá plocha, veľké číslo domu 15 a naklonený biely panel s adresou
  * a hodinami. Texty pre všetky obdobia sú v stránke naraz; ktorý sa ukáže, určí
  * dátum sťahovania – pri zostavení aj v prehliadači (skript v layouts/Zaklad.astro).
+ * Tlačidlo „Navigovať“ je priamo pod mapou (Mapa.astro).
  */
 import { Image } from 'astro:assets';
 import Mapa from './Mapa.astro';
@@ -13,7 +14,7 @@ import { firma } from '../data/firma';
 import { cielRezervacie } from '../data/navigacia';
 import { fotkyShowroomu, parkovanieText, textyPasu } from '../data/showroom';
 import { NAZOV_DNA, zoskupHodiny } from '../lib/otvorene';
-import { datumSlovom, odkazNavigacie, stavShowroomu, type FazaShowroomu } from '../lib/showroom';
+import { datumSlovom, stavShowroomu, type FazaShowroomu } from '../lib/showroom';
 import { viazat } from '../lib/typografia';
 
 const { faza: aktualna, prestahovane } = stavShowroomu(new Date(), firma);
@@ -56,20 +57,7 @@ const fotky = fotkyShowroomu.flatMap((fotka) => {
         ))
       }
       <div class="pas__tlacidla">
-        {
-          adresy.map(({ plati, adresa, skryty }) => (
-            <a
-              class="tlacidlo tlacidlo--cierne"
-              href={odkazNavigacie(adresa)}
-              rel="noopener"
-              data-plati={plati}
-              hidden={skryty}
-            >
-              Navigovať
-            </a>
-          ))
-        }
-        <a class="tlacidlo" href={cielRezervacie}>Rezervovať návštevu</a>
+        <a class="tlacidlo tlacidlo--cierne" href={cielRezervacie}>Rezervovať návštevu</a>
       </div>
     </div>
 
@@ -174,11 +162,6 @@ const fotky = fotkyShowroomu.flatMap((fotka) => {
     display: flex;
     flex-wrap: wrap;
     gap: var(--r-3);
-  }
-
-  .pas__tlacidla .tlacidlo:not(.tlacidlo--cierne):hover {
-    background: var(--cierna);
-    color: var(--papier);
   }
 
   /* Naklonený biely panel – jeden z mála zaoblených prvkov (3.6). */
