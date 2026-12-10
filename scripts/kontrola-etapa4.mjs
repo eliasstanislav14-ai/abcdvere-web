@@ -13,9 +13,10 @@
  *     „Navigovať“ do Google Máp, posúvanie stránky cez mapu, klávesnica.
  *  3. „Zavolajte mi späť“: chybové hlásenia a skúšobný režim; na webe nie je sľub
  *     online kalendára cudzej služby.
- *  4. Recenzie: súhrn 4,6 z 5, šesť recenzií doslova podľa podkladu, pás sa sám
- *     posúva a zastaví (kurzor, šípky, dotyk, prefers-reduced-motion), najdlhšia
- *     recenzia na 360 px; v jadre Safari pás a mapa.
+ *  4. Recenzie: súhrn 4,6 z 5, šesť recenzií doslova podľa podkladu; vždy jedna ako
+ *     veľký citát na čiernom páse (bez kartičky), krátka väčším písmom, pás stále rovnako
+ *     vysoký; samé striedanie a zastavenie (kurzor, šípky, čiarky, prst, prefers-reduced-
+ *     motion), najdlhšia recenzia na 360 px; v jadre Safari recenzie a mapa.
  *  5. Skúšobné zostavenie (test-vystupy/dist-skuska/, nikdy sa nenasadzuje) bez
  *     textov recenzií: ostane len hodnotenie a tlačidlá.
  *
@@ -391,24 +392,27 @@ async function formular() {
 }
 
 // =====================================================================================
-// 4. Recenzie z Google: súhrn a posuvný pás so skutočnými recenziami
+// 4. Recenzie z Google: súhrn a jedna recenzia ako veľký citát (6.4, zmena 10. 12. 2026)
 // =====================================================================================
 const RECENZIE = JSON.parse(readFileSync(path.join(KOREN, 'src', 'data', 'recenzie.json'), 'utf8'));
 const PODKLAD_RECENZII = path.join(KOREN, 'podklady', 'recenzie-google.md');
+const NAJKRATSIA = RECENZIE.recenzie.reduce((a, r, i, v) => (r.text.length < v[a].text.length ? i : a), 0);
+const NAJDLHSIA = RECENZIE.recenzie.reduce((a, r, i, v) => (r.text.length > v[a].text.length ? i : a), 0);
 
-/** Stav pásu: poloha, ktorá recenzia je na začiatku, stav tlačidiel. */
-const stavPasu = (s) =>
+/** Stav citátov: ktorá recenzia je na rade, koľko ich vidno, výška pásu a poloha čiarok. */
+const stavCitatov = (s) =>
   s.evaluate(() => {
-    const z = document.querySelector('[data-pas-zoznam]');
-    const p = [...z.querySelectorAll('[data-pas-polozka]')];
-    const zaciatok = z.getBoundingClientRect().left + (parseFloat(getComputedStyle(z).scrollPaddingLeft) || 0);
-    const prva = p.findIndex((e) => Math.abs(e.getBoundingClientRect().left - zaciatok) < 6);
+    const citaty = [...document.querySelectorAll('#recenzie [data-citat]')];
+    const viditelne = citaty.filter((c) => getComputedStyle(c).visibility === 'visible' && Number(getComputedStyle(c).opacity) > 0.5);
+    const pauza = document.querySelector('[data-citaty-pauza]');
     return {
-      posun: Math.round(z.scrollLeft),
-      prva,
-      spatDisabled: document.querySelector('[data-pas-spat]').disabled,
-      dalejDisabled: document.querySelector('[data-pas-dalej]').disabled,
-      pauza: document.querySelector('[data-pas-pauza]').hidden ? 'skryté' : document.querySelector('[data-pas-pauza]').dataset.stav,
+      aktivny: citaty.findIndex((c) => c.hasAttribute('data-aktivny')),
+      viditelnych: viditelne.length,
+      vyska: Math.round(document.querySelector('[data-citaty-javisko]').getBoundingClientRect().height),
+      ciarkyHore: Math.round(document.querySelector('[data-citaty-ciarky]').getBoundingClientRect().top - document.querySelector('[data-citaty-javisko]').getBoundingClientRect().top),
+      stlacena: [...document.querySelectorAll('[data-ciarka]')].findIndex((c) => c.getAttribute('aria-pressed') === 'true'),
+      pauza: pauza.hidden ? 'skryté' : pauza.dataset.stav,
+      trvanie: Number(citaty.find((c) => c.hasAttribute('data-aktivny'))?.dataset.trvanie),
     };
   });
 
@@ -432,127 +436,152 @@ async function recenzie() {
       await sekcia.scrollIntoViewIfNeeded();
       const text = textBez(await sekcia.textContent());
       over(text.includes('4,6 z 5') && text.includes('32 hodnotení na Google') && text.includes('stav k 10. 12. 2026'), `${nazov}: súhrn „4,6 z 5, 32 hodnotení, stav k 10. 12. 2026“`, text.slice(0, 120));
-      const karty = await s.$$eval('#recenzie .recenzia', (k) =>
-        k.map((e) => ({
-          text: e.querySelector('blockquote').innerText.trim(),
-          meno: e.querySelector('.recenzia__meno').innerText.trim(),
-          hviezdicky: e.querySelector('.hviezdicky').getAttribute('aria-label'),
-          odkaz: e.querySelector('a').href,
-          datum: !!e.querySelector('time'),
-        })),
+      const citaty = await s.$$eval('#recenzie [data-citat]', (k) =>
+        k.map((e) => {
+          const styl = getComputedStyle(e);
+          return {
+            text: e.querySelector('blockquote').textContent.trim(),
+            meno: e.querySelector('.citat__meno').textContent.trim(),
+            hviezdicky: e.querySelector('.hviezdicky').getAttribute('aria-label'),
+            odkaz: e.querySelector('a').href,
+            datum: !!e.querySelector('time'),
+            pozadie: styl.backgroundColor,
+            ramik: styl.borderTopWidth !== '0px' || styl.boxShadow !== 'none',
+            farba: getComputedStyle(e.querySelector('blockquote')).color,
+            uvodzovka: getComputedStyle(e.querySelector('.citat__uvodzovka')).color,
+            pismo: parseFloat(getComputedStyle(e.querySelector('blockquote')).fontSize),
+          };
+        }),
       );
-      over(karty.length === 6, `${nazov}: v páse je 6 recenzií`, String(karty.length));
-      over(karty.every((k, i) => k.text === RECENZIE.recenzie[i].text && k.meno === RECENZIE.recenzie[i].meno), `${nazov}: texty a mená na stránke sa zhodujú s dátami (aj emoji a interpunkcia)`);
-      over(karty.every((k) => k.hviezdicky === '5 z 5 hviezdičiek' && !k.datum), `${nazov}: pri každej recenzii 5 hviezdičiek, žiadny dátum`);
-      over(karty.every((k) => k.odkaz.includes('place_id:ChIJN9WEKZzyPkcRN6RnuQTCXMY')), `${nazov}: kliknutie na recenziu vedie na profil firmy na Google`);
+      over(citaty.length === 6, `${nazov}: na stránke je 6 recenzií`, String(citaty.length));
+      over(citaty.every((k, i) => k.text === RECENZIE.recenzie[i].text && k.meno === RECENZIE.recenzie[i].meno), `${nazov}: texty a mená na stránke sa zhodujú s dátami (aj emoji a interpunkcia)`);
+      over(citaty.every((k) => k.hviezdicky === '5 z 5 hviezdičiek' && !k.datum), `${nazov}: pri každej recenzii 5 hviezdičiek, žiadny dátum`);
+      over(citaty.every((k) => k.odkaz.includes('place_id:ChIJN9WEKZzyPkcRN6RnuQTCXMY')), `${nazov}: recenzia vedie na profil firmy na Google`);
+      over(
+        citaty.every((k) => k.pozadie === 'rgba(0, 0, 0, 0)' && !k.ramik && k.farba === 'rgb(255, 255, 255)' && k.uvodzovka === 'rgb(253, 204, 3)'),
+        `${nazov}: recenzia je biely text priamo na čiernom páse so žltou úvodzovkou – bez kartičky a rámčeka`,
+        JSON.stringify(citaty[0]),
+      );
+      over(
+        citaty[NAJKRATSIA].pismo > citaty[NAJDLHSIA].pismo * 1.3,
+        `${nazov}: krátka recenzia má väčšie písmo (${citaty[NAJKRATSIA].pismo} px) ako najdlhšia (${citaty[NAJDLHSIA].pismo} px)`,
+      );
       over(text.includes('Zdroj: Google') && text.includes('Všetky recenzie na Google') && text.includes('Napísať recenziu'), `${nazov}: „Zdroj: Google“ a tlačidlá „Všetky recenzie“ a „Napísať recenziu“`);
-      const naraz = await s.evaluate(() => {
-        const z = document.querySelector('[data-pas-zoznam]');
-        const r = z.getBoundingClientRect();
-        return [...z.querySelectorAll('[data-pas-polozka]')].filter((p) => {
-          const b = p.getBoundingClientRect();
-          return b.left >= r.left - 2 && b.right <= r.right + 2;
-        }).length;
-      });
-      over(naraz === (nazov === '1440' ? 3 : 1), `${nazov}: naraz celé vidno ${nazov === '1440' ? '3 recenzie' : '1 recenziu'}`, String(naraz));
 
-      // Pás sa sám posunie po ~6 s; nad kurzorom stojí.
-      await s.locator('[data-pas-zoznam]').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await s.locator('[data-citaty-javisko]').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
       await s.mouse.move(5, 5);
-      const zaciatok = await stavPasu(s);
-      over(zaciatok.prva === 0 && zaciatok.spatDisabled && !zaciatok.dalejDisabled && zaciatok.pauza === 'bezi', `${nazov}: na začiatku prvá recenzia, „späť“ nedostupné, pás beží`, JSON.stringify(zaciatok));
-      await s.waitForTimeout(6900);
-      const poKroku = await stavPasu(s);
-      over(poKroku.prva === 1, `${nazov}: po 6 sekundách sa pás sám posunie o jednu recenziu`, JSON.stringify(poKroku));
-      await snimka(s, `recenzie-pas-${nazov}`);
+      const zaciatok = await stavCitatov(s);
+      over(zaciatok.aktivny === 0 && zaciatok.viditelnych === 1 && zaciatok.stlacena === 0 && zaciatok.pauza === 'bezi', `${nazov}: vidno vždy len jednu recenziu, prvá čiarka je zvýraznená, striedanie beží`, JSON.stringify(zaciatok));
+      // Prvá recenzia je dlhšia – na rade je dlhšie ako 7 s.
+      over(zaciatok.trvanie > 7000, `${nazov}: dlhšia recenzia je na rade dlhšie (${zaciatok.trvanie / 1000} s)`);
+      await s.waitForTimeout(zaciatok.trvanie + 1200);
+      const poKroku = await stavCitatov(s);
+      over(poKroku.aktivny === 1 && poKroku.viditelnych === 1, `${nazov}: po ${zaciatok.trvanie / 1000} s sa recenzia sama prelnie na ďalšiu`, JSON.stringify(poKroku));
+      over(poKroku.vyska === zaciatok.vyska && poKroku.ciarkyHore === zaciatok.ciarkyHore, `${nazov}: pás má stále rovnakú výšku (${zaciatok.vyska} px), čiarky sa neposunú`);
+
       if (nazov === '1440') {
-        const karta = await s.locator('#recenzie .recenzia').nth(2).boundingBox();
-        await s.mouse.move(karta.x + karta.width / 2, karta.y + karta.height / 2);
-        await s.waitForTimeout(6900);
-        over((await stavPasu(s)).prva === 1, `${nazov}: pod kurzorom myši pás stojí`);
+        await s.locator('[data-citaty-javisko]').hover();
+        await s.waitForTimeout(poKroku.trvanie + 900);
+        over((await stavCitatov(s)).aktivny === 1, `${nazov}: pod kurzorom myši sa recenzie nestriedajú`);
         await s.mouse.move(5, 5);
-        // Šípka „ďalšia“ posunie o jednu recenziu a pás už sám nebeží.
-        await s.locator('[data-pas-dalej]').click();
-        await s.waitForTimeout(900);
-        const sipka = await stavPasu(s);
-        over(sipka.prva === 2 && sipka.pauza === 'zastavene', `${nazov}: tlačidlo „ďalšia“ posunie o jednu recenziu a pás zastaví`, JSON.stringify(sipka));
-        // Klávesnica: Tab na recenziu, šípka doľava.
-        await s.locator('#recenzie .recenzia__odkaz').nth(2).focus();
+        await s.locator('[data-citaty-dalej]').click();
+        await s.waitForTimeout(1100);
+        const sipka = await stavCitatov(s);
+        over(sipka.aktivny === 2 && sipka.pauza === 'zastavene', `${nazov}: tlačidlo „ďalšia“ ukáže ďalšiu recenziu a striedanie zastaví`, JSON.stringify(sipka));
+        await s.locator('#recenzie [data-citat][data-aktivny] a').focus();
         await s.keyboard.press('ArrowLeft');
-        await s.waitForTimeout(900);
-        over((await stavPasu(s)).prva === 1, `${nazov}: šípka na klávesnici posúva po jednej recenzii`);
-        const ramik = await s.evaluate(() => getComputedStyle(document.activeElement.closest('.recenzia')).boxShadow);
-        over(ramik.includes('253, 204, 3'), `${nazov}: recenzia s fokusom má žltý rámik`, ramik);
-        // Až na koniec: „ďalšia“ nedostupná.
-        for (let i = 0; i < 5; i++) await s.locator('[data-pas-dalej]').click({ force: true });
-        await s.waitForTimeout(900);
-        over((await stavPasu(s)).dalejDisabled, `${nazov}: na konci pásu je „ďalšia“ nedostupná`);
-        // „Spustiť posúvanie“ pás znova rozbehne (aj z konca – vráti sa na začiatok).
-        await s.locator('[data-pas-pauza]').click();
+        await s.waitForTimeout(1100);
+        const klav = await s.evaluate(() => ({
+          aktivny: [...document.querySelectorAll('#recenzie [data-citat]')].findIndex((c) => c.hasAttribute('data-aktivny')),
+          fokusVAktivnej: !!document.activeElement?.closest('[data-citat][data-aktivny]'),
+          obrys: getComputedStyle(document.activeElement).outlineColor,
+        }));
+        over(klav.aktivny === 1 && klav.fokusVAktivnej, `${nazov}: šípka na klávesnici prepne recenziu a fokus ostane na nej`, JSON.stringify(klav));
+        over(klav.obrys === 'rgb(253, 204, 3)', `${nazov}: odkaz recenzie s fokusom má žltý obrys`, klav.obrys);
+        // Čiarky: každá prepne na svoju recenziu a pás sa pritom nehýbe.
+        const vysky = new Set();
+        const polohy = new Set();
+        for (let i = 0; i < 6; i++) {
+          await s.locator('[data-ciarka]').nth(i).click();
+          await s.waitForTimeout(1100);
+          const st = await stavCitatov(s);
+          if (st.aktivny !== i || st.stlacena !== i || st.viditelnych !== 1) over(false, `${nazov}: čiarka ${i + 1} ukáže recenziu ${i + 1}`, JSON.stringify(st));
+          vysky.add(st.vyska);
+          polohy.add(st.ciarkyHore);
+          if (i === NAJKRATSIA || i === NAJDLHSIA) await sekcia.screenshot({ path: path.join(CIEL, `etapa4-recenzie-${i === NAJKRATSIA ? 'najkratsia' : 'najdlhsia'}-${nazov}.png`) });
+        }
+        over(vysky.size === 1 && polohy.size === 1, `${nazov}: čiarky prepnú každú zo 6 recenzií, výška pásu sa nemení`, `${[...vysky]} / ${[...polohy]}`);
+        await s.locator('[data-citaty-pauza]').click();
         await s.mouse.move(5, 5);
-        await s.waitForTimeout(7200);
-        const znova = await stavPasu(s);
-        over(znova.pauza === 'bezi' && znova.prva === 0, `${nazov}: „Spustiť posúvanie“ – pás beží a z konca sa vráti na začiatok`, JSON.stringify(znova));
+        const pred = await stavCitatov(s);
+        await s.waitForTimeout(pred.trvanie + 1200);
+        const znova = await stavCitatov(s);
+        over(znova.pauza === 'bezi' && znova.aktivny === (pred.aktivny + 1) % 6, `${nazov}: „Spustiť striedanie“ – recenzie sa znova striedajú (aj z poslednej na prvú)`, JSON.stringify(znova));
       } else {
-        // Dotyk: potiahnutie prstom posunie pás a ten už sám nebeží.
-        const zoznam = await s.locator('[data-pas-zoznam]').boundingBox();
-        const y = zoznam.y + zoznam.height / 2;
+        // Prst: potiahnutie doľava ukáže ďalšiu recenziu a striedanie zastaví.
+        const javisko = await s.locator('[data-citaty-javisko]').boundingBox();
+        const y = javisko.y + javisko.height / 2;
         const cdp = await kontext.newCDPSession(s);
         const dotyk = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-        await dotyk('touchStart', zoznam.x + zoznam.width * 0.8);
-        for (let k = 1; k <= 8; k++) await dotyk('touchMove', zoznam.x + zoznam.width * (0.8 - k * 0.07));
+        await dotyk('touchStart', javisko.x + javisko.width * 0.8);
+        for (let k = 1; k <= 8; k++) await dotyk('touchMove', javisko.x + javisko.width * (0.8 - k * 0.07));
         await dotyk('touchEnd');
         await s.waitForTimeout(1200);
-        const poDotyku = await stavPasu(s);
-        over(poDotyku.prva === 2 && poDotyku.pauza === 'zastavene', `${nazov}: potiahnutie prstom posunie na ďalšiu recenziu a pás zastaví`, JSON.stringify(poDotyku));
-        await s.waitForTimeout(6900);
-        over((await stavPasu(s)).prva === 2, `${nazov}: po dotyku sa pás už sám nehýbe`);
+        const poDotyku = await stavCitatov(s);
+        over(poDotyku.aktivny === 2 && poDotyku.pauza === 'zastavene', `${nazov}: potiahnutie prstom ukáže ďalšiu recenziu a striedanie zastaví`, JSON.stringify(poDotyku));
+        over(s.url().startsWith(ADRESA), `${nazov}: potiahnutie prstom neotvorí odkaz na Google`, s.url());
+        await s.waitForTimeout(poDotyku.trvanie + 900);
+        over((await stavCitatov(s)).aktivny === 2, `${nazov}: po dotyku sa recenzie už samy nestriedajú`);
+        for (const i of [NAJKRATSIA, NAJDLHSIA]) {
+          await s.locator('[data-ciarka]').nth(i).click();
+          await s.waitForTimeout(1100);
+          await sekcia.screenshot({ path: path.join(CIEL, `etapa4-recenzie-${i === NAJKRATSIA ? 'najkratsia' : 'najdlhsia'}-${nazov}.png`) });
+        }
       }
       over(chyby.length === 0, `${nazov}: bez chýb v konzole`, chyby.slice(0, 2).join(' | '));
       await kontext.close();
     }
 
-    // Najdlhšia recenzia (č. 2) na najužšom telefóne: celý text v karte, karta celá na obrazovke.
+    // Najdlhšia recenzia na najužšom telefóne: celý text v páse, pás sa zmestí na obrazovku.
     for (const vyska of [640, 800]) {
       const kontext = await prehliadac.newContext({ viewport: { width: 360, height: vyska }, isMobile: true, hasTouch: true, locale: 'sk-SK', reducedMotion: 'reduce' });
       const s = await kontext.newPage();
       await s.goto(ADRESA, { waitUntil: 'networkidle' });
       await s.addStyleTag({ content: '.hlavicka{position:static!important}' });
-      await s.locator('[data-pas-dalej]').scrollIntoViewIfNeeded();
-      await s.locator('[data-pas-dalej]').click();
-      await s.waitForTimeout(500);
-      const druha = await s.evaluate(() => {
-        const z = document.querySelector('[data-pas-zoznam]').getBoundingClientRect();
-        const k = document.querySelectorAll('#recenzie .recenzia')[1];
-        const b = k.getBoundingClientRect();
-        const text = k.querySelector('blockquote');
+      const stav = await stavCitatov(s);
+      over(stav.pauza === 'skryté', `360 × ${vyska}, prefers-reduced-motion: tlačidlo „Zastaviť“ netreba`);
+      await s.locator('[data-ciarka]').nth(NAJDLHSIA).scrollIntoViewIfNeeded();
+      await s.locator('[data-ciarka]').nth(NAJDLHSIA).click();
+      await s.waitForTimeout(300);
+      const najdlhsia = await s.evaluate((i) => {
+        const javisko = document.querySelector('[data-citaty-javisko]').getBoundingClientRect();
+        const citat = document.querySelectorAll('#recenzie [data-citat]')[i];
+        const b = citat.getBoundingClientRect();
+        const pata = citat.querySelector('.citat__pata').getBoundingClientRect();
         return {
-          vnutri: b.left >= z.left - 1 && b.right <= z.right + 1,
-          vyskaKarty: Math.round(b.height),
-          textCely: text.scrollHeight <= text.clientHeight + 1 && text.getBoundingClientRect().bottom <= k.querySelector('.recenzia__pata').getBoundingClientRect().top + 1,
+          vnutri: b.left >= javisko.left - 1 && b.right <= javisko.right + 1 && b.bottom <= javisko.bottom + 1 && pata.bottom <= javisko.bottom + 1,
+          vSirke: b.right <= window.innerWidth,
+          vyskaPasu: Math.round(javisko.height),
           vyskaObrazovky: window.innerHeight,
-          rovnakeVysky: new Set([...document.querySelectorAll('#recenzie .recenzia')].map((e) => Math.round(e.getBoundingClientRect().height))).size === 1,
         };
-      });
-      over(druha.vnutri && druha.textCely, `360 × ${vyska}: najdlhšia recenzia (Patrik B.) je celá v karte, nič neorezané`, JSON.stringify(druha));
-      over(druha.vyskaKarty <= druha.vyskaObrazovky - 60, `360 × ${vyska}: karta s najdlhšou recenziou sa zmestí na obrazovku (${druha.vyskaKarty} px)`);
-      over(druha.rovnakeVysky, `360 × ${vyska}: všetky karty v páse majú rovnakú výšku (pás neskáče)`);
+      }, NAJDLHSIA);
+      over(najdlhsia.vnutri && najdlhsia.vSirke, `360 × ${vyska}: najdlhšia recenzia (${RECENZIE.recenzie[NAJDLHSIA].meno}) je celá v páse, nič neorezané`, JSON.stringify(najdlhsia));
+      over(najdlhsia.vyskaPasu <= najdlhsia.vyskaObrazovky - 60, `360 × ${vyska}: pás s najdlhšou recenziou sa zmestí na obrazovku (${najdlhsia.vyskaPasu} px)`);
       if (vyska === 640) {
-        await s.locator('#recenzie .recenzia').nth(1).evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        await s.locator('[data-citaty-javisko]').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
         await s.screenshot({ path: path.join(CIEL, 'etapa4-recenzie-najdlhsia-360.png') });
       }
-      // Bez pohybu: pás sa sám nehýbe a tlačidlo „Zastaviť“ netreba.
-      const stav = await stavPasu(s);
-      await s.waitForTimeout(6900);
-      const potom = await stavPasu(s);
-      over(potom.posun === stav.posun && potom.pauza === 'skryté', `360 × ${vyska}, prefers-reduced-motion: pás sa sám nehýbe`, JSON.stringify(potom));
+      const pred = await stavCitatov(s);
+      await s.waitForTimeout(9000);
+      const potom = await stavCitatov(s);
+      over(potom.aktivny === pred.aktivny, `360 × ${vyska}, prefers-reduced-motion: recenzie sa samy nestriedajú`, JSON.stringify(potom));
       await kontext.close();
     }
   } finally {
     await prehliadac.close();
   }
 
-  // Jadro Safari (telefón): pás sa dá posúvať tlačidlom a nič sa neprekrýva.
+  // Jadro Safari (telefón): recenzia sa dá prepnúť tlačidlom, mapa sa ukáže, nič sa neprekrýva.
   const safari = await webkit.launch();
   try {
     const { nazov, ...nastavenie } = TELEFON;
@@ -561,11 +590,11 @@ async function recenzie() {
     const chyby = [];
     s.on('pageerror', (e) => chyby.push(e.message));
     await s.goto(ADRESA, { waitUntil: 'load' });
-    await s.locator('[data-pas-dalej]').scrollIntoViewIfNeeded();
-    await s.locator('[data-pas-dalej]').click();
+    await s.locator('[data-citaty-dalej]').scrollIntoViewIfNeeded();
+    await s.locator('[data-citaty-dalej]').click();
     await s.waitForTimeout(1200);
-    const stav = await stavPasu(s);
-    over(stav.prva === 1 && stav.pauza === 'zastavene', `Safari (WebKit) ${nazov}: tlačidlo „ďalšia“ posunie pás`, JSON.stringify(stav));
+    const stav = await stavCitatov(s);
+    over(stav.aktivny === 1 && stav.viditelnych === 1 && stav.pauza === 'zastavene', `Safari (WebKit) ${nazov}: tlačidlo „ďalšia“ ukáže ďalšiu recenziu`, JSON.stringify(stav));
     await s.locator('.mapa:not([hidden]) [data-mapa]').scrollIntoViewIfNeeded();
     const mapaOk = await s
       .waitForFunction(() => document.querySelectorAll('.mapa:not([hidden]) .leaflet-tile-loaded').length >= 4, null, { timeout: 15000 })

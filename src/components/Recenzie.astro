@@ -1,16 +1,21 @@
 ---
 /**
- * RECENZIE Z GOOGLE (ZADANIE.md v8, kapitola 6.4)
+ * RECENZIE Z GOOGLE (ZADANIE.md v8, kapitola 6.4 – zmena 10. 12. 2026)
  *
- * Vľavo veľké hodnotenie (číslo, hviezdičky, počet a dátum, ku ktorému platí), vedľa
- * posuvný pás so skutočnými recenziami v pôvodnom znení. Všetko sa berie zo
- * src/data/recenzie.json – nič sa nevymýšľa ani neupravuje. Kým nie sú čísla, ukážu
- * sa len tlačidlá; kým nie sú texty, ukáže sa len hodnotenie a tlačidlá.
+ * Vľavo veľké hodnotenie (číslo, hviezdičky, počet a dátum, ku ktorému platí). Vedľa
+ * vždy len jedna recenzia ako veľký citát: biely text priamo na čiernom páse, veľká
+ * žltá úvodzovka, pod textom žlté hviezdičky a meno. Žiadna kartička, žiadny rámček.
+ * Všetko sa berie zo src/data/recenzie.json – nič sa nevymýšľa ani neupravuje.
+ * Kým nie sú čísla, ukážu sa len tlačidlá; kým nie sú texty, len hodnotenie a tlačidlá.
  *
- * Pás: naraz 1 (telefón) až 3 (počítač) recenzie. Sám sa posúva po jednej recenzii
- * zhruba každých 6 sekúnd; zastaví sa pod kurzorom, pri fokuse a natrvalo po dotyku,
- * šípke alebo tlačidle „Zastaviť“. Pri prefers-reduced-motion sa sám nehýbe.
- * Kliknutie na recenziu otvorí profil firmy na Google. Dátum recenzie sa neukazuje.
+ * Krátke recenzie majú väčšie písmo, dlhé menšie (tri stupne). Všetky recenzie ležia
+ * v jednom políčku mriežky cez seba, takže pás má vždy výšku najdlhšej z nich
+ * a pri striedaní nič neposkočí.
+ *
+ * Striedanie: pokojné prelínanie asi každých 7 sekúnd, pri dlhej recenzii dlhšie.
+ * Zastaví sa pod kurzorom a pri fokuse; po dotyku, čiarke, šípke alebo tlačidle
+ * „Zastaviť“ natrvalo. Pri prefers-reduced-motion sa samo nestrieda.
+ * Celá recenzia je odkaz na profil firmy na Google. Dátum recenzie sa neukazuje.
  */
 import { firma } from '../data/firma';
 import { hodnotenie } from '../lib/nastavenia';
@@ -27,6 +32,11 @@ const kratkyDatum = (datum: string) => {
 };
 /** Päť hviezdičiek, vyplnené podľa hodnotenia (aj časť hviezdičky). */
 const vyplnenie = (hodnota: number) => Array.from({ length: 5 }, (_, i) => Math.max(0, Math.min(1, hodnota - i)));
+
+/** Veľkosť písma podľa dĺžky textu: krátka recenzia veľká, dlhá menšia. */
+const velkost = (text: string) => (text.length <= 110 ? 'velka' : text.length <= 200 ? 'stredna' : 'mala');
+/** Ako dlho je recenzia na rade: 7 s, dlhšia o 1 s na každých 40 znakov nad 150. */
+const trvanie = (text: string) => 7000 + Math.max(0, Math.round(((text.length - 150) / 40) * 1000));
 ---
 
 <section class="sekcia recenzie" id="recenzie" aria-labelledby="recenzie-nadpis">
@@ -71,58 +81,71 @@ const vyplnenie = (hodnota: number) => Array.from({ length: 5 }, (_, i) => Math.
 
     {
       recenzie.length > 0 && (
-        <div class="pas-recenzii" data-pas>
-          <ul class="pas-recenzii__zoznam" id="pas-recenzii" aria-label="Recenzie zákazníkov z Google" data-pas-zoznam>
+        <div class="citaty" data-citaty>
+          <div class="citaty__javisko" id="citaty" role="group" aria-label="Recenzie zákazníkov z Google" aria-live="off" data-citaty-javisko>
             {recenzie.map((recenzia, i) => (
-              <li class="pas-recenzii__polozka" data-pas-polozka>
-                <article class="recenzia" aria-labelledby={`recenzia-${i}-meno`}>
-                  <p class="hviezdicky" role="img" aria-label={`${recenzia.hviezdicky} z 5 hviezdičiek`}>
+              <figure
+                class="citat"
+                data-citat
+                data-velkost={velkost(recenzia.text)}
+                data-trvanie={trvanie(recenzia.text)}
+                data-aktivny={i === 0 ? '' : undefined}
+              >
+                <span class="citat__uvodzovka" aria-hidden="true">
+                  <span>„</span>
+                </span>
+                <blockquote class="citat__text">
+                  <p>{recenzia.text}</p>
+                </blockquote>
+                <figcaption class="citat__pata">
+                  <span class="hviezdicky" role="img" aria-label={`${recenzia.hviezdicky} z 5 hviezdičiek`}>
                     {vyplnenie(recenzia.hviezdicky).map((cast) => (
                       <span class="hviezdicka" style={`--vyplnenie: ${cast * 100}%`} />
                     ))}
-                  </p>
-                  <blockquote class="recenzia__text">
-                    <p>{recenzia.text}</p>
-                  </blockquote>
-                  <p class="recenzia__pata">
-                    <strong class="recenzia__meno" id={`recenzia-${i}-meno`}>
-                      {recenzia.meno}
-                    </strong>
-                    <a
-                      class="recenzia__odkaz"
-                      href={firma.google.profil}
-                      rel="noopener"
-                      aria-describedby={`recenzia-${i}-meno`}
-                    >
-                      na Google
-                    </a>
-                  </p>
-                </article>
-              </li>
+                  </span>
+                  <strong class="citat__meno" id={`recenzia-${i}-meno`}>
+                    {recenzia.meno}
+                  </strong>
+                  <a class="citat__odkaz" href={firma.google.profil} rel="noopener" aria-describedby={`recenzia-${i}-meno`}>
+                    na Google
+                  </a>
+                </figcaption>
+              </figure>
             ))}
-          </ul>
+          </div>
 
-          <div class="pas-recenzii__spodok">
-            <p class="recenzie__zdroj">Zdroj: Google. Recenzie uvádzame v pôvodnom znení.</p>
-            <div class="pas-recenzii__ovladanie" data-pas-ovladanie hidden>
-              <button type="button" class="pas-recenzii__tlacidlo" data-pas-pauza aria-controls="pas-recenzii" hidden>
-                <svg class="pas-recenzii__ikona-pauza" viewBox="0 0 24 24" aria-hidden="true">
+          <div class="citaty__spodok">
+            <div class="citaty__ciarky" role="group" aria-label="Vybrať recenziu" data-citaty-ciarky hidden>
+              {recenzie.map((recenzia, i) => (
+                <button
+                  type="button"
+                  class="citaty__ciarka"
+                  aria-label={`Recenzia ${i + 1} z ${recenzie.length}: ${recenzia.meno}`}
+                  aria-pressed={i === 0 ? 'true' : 'false'}
+                  aria-controls="citaty"
+                  data-ciarka={i}
+                />
+              ))}
+            </div>
+            <div class="citaty__ovladanie" data-citaty-ovladanie hidden>
+              <button type="button" class="citaty__tlacidlo" data-citaty-pauza aria-controls="citaty" hidden>
+                <svg class="citaty__ikona-pauza" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M8 5v14M16 5v14" />
                 </svg>
-                <svg class="pas-recenzii__ikona-spustit" viewBox="0 0 24 24" aria-hidden="true">
+                <svg class="citaty__ikona-spustit" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M8 5.5v13l10.5-6.5Z" />
                 </svg>
-                <span class="len-pre-citacky" data-pas-pauza-text>
-                  Zastaviť posúvanie
+                <span class="len-pre-citacky" data-citaty-pauza-text>
+                  Zastaviť striedanie
                 </span>
               </button>
-              <button type="button" class="pas-recenzii__tlacidlo" data-pas-spat aria-controls="pas-recenzii">
+              <button type="button" class="citaty__tlacidlo" data-citaty-spat aria-controls="citaty">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M15 5l-7 7 7 7" />
                 </svg>
                 <span class="len-pre-citacky">Predchádzajúca recenzia</span>
               </button>
-              <button type="button" class="pas-recenzii__tlacidlo" data-pas-dalej aria-controls="pas-recenzii">
+              <button type="button" class="citaty__tlacidlo" data-citaty-dalej aria-controls="citaty">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M9 5l7 7-7 7" />
                 </svg>
@@ -130,6 +153,7 @@ const vyplnenie = (hodnota: number) => Array.from({ length: 5 }, (_, i) => Math.
               </button>
             </div>
           </div>
+          <p class="recenzie__zdroj">Zdroj: Google. Recenzie uvádzame v pôvodnom znení.</p>
         </div>
       )
     }
@@ -137,156 +161,129 @@ const vyplnenie = (hodnota: number) => Array.from({ length: 5 }, (_, i) => Math.
 </section>
 
 <script>
-  const INTERVAL_MS = 6000;
-
-  for (const pas of document.querySelectorAll<HTMLElement>('[data-pas]')) {
-    const zoznam = pas.querySelector<HTMLElement>('[data-pas-zoznam]')!;
-    const polozky = [...pas.querySelectorAll<HTMLElement>('[data-pas-polozka]')];
-    const ovladanie = pas.querySelector<HTMLElement>('[data-pas-ovladanie]')!;
-    const spat = pas.querySelector<HTMLButtonElement>('[data-pas-spat]')!;
-    const dalej = pas.querySelector<HTMLButtonElement>('[data-pas-dalej]')!;
-    const pauza = pas.querySelector<HTMLButtonElement>('[data-pas-pauza]')!;
-    const pauzaText = pas.querySelector<HTMLElement>('[data-pas-pauza-text]')!;
+  for (const koren of document.querySelectorAll<HTMLElement>('[data-citaty]')) {
+    const javisko = koren.querySelector<HTMLElement>('[data-citaty-javisko]')!;
+    const citaty = [...koren.querySelectorAll<HTMLElement>('[data-citat]')];
+    const ciarky = [...koren.querySelectorAll<HTMLButtonElement>('[data-ciarka]')];
+    const pauza = koren.querySelector<HTMLButtonElement>('[data-citaty-pauza]')!;
+    const pauzaText = koren.querySelector<HTMLElement>('[data-citaty-pauza-text]')!;
     const bezPohybu = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const pocet = citaty.length;
 
-    /** Natrvalo zastavené (dotyk, šípky, tlačidlo) – sám sa už nerozbehne. */
+    /** Natrvalo zastavené (dotyk, čiarka, šípka, tlačidlo) – samo sa už nerozbehne. */
     let zastavene = bezPohybu.matches;
-    /** Dočasne zastavené – kurzor nad pásom alebo fokus v ňom. */
+    /** Dočasne zastavené – kurzor nad recenziou alebo fokus v nej. */
     let podKurzorom = false;
     let fokus = false;
     let naObrazovke = false;
+    let aktivny = 0;
     let casovac = 0;
-    /** Kam sa pás práve plynulo posúva – rýchle kliky na šípku sa tak sčítajú. */
-    let ciel: number | null = null;
-    let koniecPosunu = 0;
 
-    const zaciatokZoznamu = () => parseFloat(getComputedStyle(zoznam).scrollPaddingLeft) || 0;
-    const najviac = () => zoznam.scrollWidth - zoznam.clientWidth;
-    const zmesti = () => najviac() <= 2;
-
-    /** Index recenzie, ktorá je teraz na začiatku pásu. */
-    function aktualna() {
-      const poloha = zoznam.scrollLeft + zaciatokZoznamu();
-      let najblizsia = 0;
-      polozky.forEach((polozka, i) => {
-        if (Math.abs(polozka.offsetLeft - poloha) < Math.abs(polozky[najblizsia]!.offsetLeft - poloha)) najblizsia = i;
-      });
-      return najblizsia;
-    }
-
-    /** Posledná recenzia, ktorá ešte môže byť na začiatku pásu (ďalej už pás nejde). */
-    function poslednyZaciatok() {
-      const i = polozky.findIndex((polozka) => polozka.offsetLeft - zaciatokZoznamu() >= najviac() - 2);
-      return i < 0 ? polozky.length - 1 : i;
-    }
-
-    function chodNa(index: number) {
-      ciel = Math.max(0, Math.min(poslednyZaciatok(), index));
-      const polozka = polozky[ciel]!;
-      zoznam.scrollTo({ left: Math.min(najviac(), polozka.offsetLeft - zaciatokZoznamu()), behavior: bezPohybu.matches ? 'auto' : 'smooth' });
-    }
-
-    /** Odkiaľ sa ráta ďalší krok: z cieľa rozbehnutého posunu, inak z aktuálnej polohy. */
-    const odkial = () => ciel ?? aktualna();
-
-    function aktualizujTlacidla() {
-      const vsetkoVidno = zmesti();
-      ovladanie.hidden = vsetkoVidno;
-      spat.disabled = zoznam.scrollLeft <= 2;
-      dalej.disabled = zoznam.scrollLeft >= najviac() - 2;
-      pauza.hidden = vsetkoVidno || bezPohybu.matches;
+    function aktualizujOvladanie() {
+      pauza.hidden = bezPohybu.matches;
       pauza.dataset.stav = zastavene ? 'zastavene' : 'bezi';
-      pauzaText.textContent = zastavene ? 'Spustiť posúvanie' : 'Zastaviť posúvanie';
+      pauzaText.textContent = zastavene ? 'Spustiť striedanie' : 'Zastaviť striedanie';
       pauza.setAttribute('aria-pressed', zastavene ? 'true' : 'false');
+      // Čítačka ohlási novú recenziu, len keď ju prepol návštevník (nie samé striedanie).
+      javisko.setAttribute('aria-live', zastavene ? 'polite' : 'off');
     }
 
-    function krok() {
-      if (zoznam.scrollLeft >= najviac() - 2) chodNa(0);
-      else chodNa(odkial() + 1);
+    function ukaz(index: number, { fokusNaOdkaz = false } = {}) {
+      aktivny = (index + pocet) % pocet;
+      citaty.forEach((citat, i) => citat.toggleAttribute('data-aktivny', i === aktivny));
+      ciarky.forEach((ciarka, i) => ciarka.setAttribute('aria-pressed', String(i === aktivny)));
+      if (fokusNaOdkaz) citaty[aktivny]!.querySelector<HTMLElement>('a')?.focus({ preventScroll: true });
+      nastavCasovac();
     }
 
-    /** Časovač beží, len keď má pás čo posúvať a nikto ho práve nečíta. */
+    /** Časovač beží, len keď sa recenzie smú striedať a nikto ich práve nečíta. */
     function nastavCasovac() {
-      const moze = !zastavene && !podKurzorom && !fokus && naObrazovke && !document.hidden && !zmesti();
-      if (moze && !casovac) casovac = window.setInterval(krok, INTERVAL_MS);
-      if (!moze && casovac) {
-        window.clearInterval(casovac);
-        casovac = 0;
-      }
+      window.clearTimeout(casovac);
+      casovac = 0;
+      const moze = !zastavene && !podKurzorom && !fokus && naObrazovke && !document.hidden && pocet > 1;
+      if (moze) casovac = window.setTimeout(() => ukaz(aktivny + 1), Number(citaty[aktivny]!.dataset.trvanie) || 7000);
     }
 
     function zastavNatrvalo() {
-      if (zastavene) return;
       zastavene = true;
+      aktualizujOvladanie();
       nastavCasovac();
-      aktualizujTlacidla();
     }
 
-    spat.addEventListener('click', () => {
+    ciarky.forEach((ciarka, i) =>
+      ciarka.addEventListener('click', () => {
+        zastavNatrvalo();
+        ukaz(i);
+      }),
+    );
+    koren.querySelector('[data-citaty-spat]')!.addEventListener('click', () => {
       zastavNatrvalo();
-      chodNa(odkial() - 1);
+      ukaz(aktivny - 1);
     });
-    dalej.addEventListener('click', () => {
+    koren.querySelector('[data-citaty-dalej]')!.addEventListener('click', () => {
       zastavNatrvalo();
-      chodNa(odkial() + 1);
+      ukaz(aktivny + 1);
     });
     pauza.addEventListener('click', () => {
       zastavene = !zastavene;
+      aktualizujOvladanie();
       nastavCasovac();
-      aktualizujTlacidla();
     });
 
-    // Šípky na klávesnici, keď je fokus na recenzii: presne o jednu recenziu.
-    zoznam.addEventListener('keydown', (udalost) => {
+    // Šípky na klávesnici, keď je fokus na recenzii.
+    javisko.addEventListener('keydown', (udalost) => {
       if (udalost.key !== 'ArrowRight' && udalost.key !== 'ArrowLeft') return;
       udalost.preventDefault();
       zastavNatrvalo();
-      chodNa(odkial() + (udalost.key === 'ArrowRight' ? 1 : -1));
+      ukaz(aktivny + (udalost.key === 'ArrowRight' ? 1 : -1), { fokusNaOdkaz: true });
     });
 
-    // Dotyk alebo ťahanie prstom = návštevník si pás ovláda sám.
-    zoznam.addEventListener('pointerdown', (udalost) => {
-      if (udalost.pointerType !== 'mouse') {
-        ciel = null;
-        zastavNatrvalo();
+    // Prst: dotyk recenzie striedanie zastaví, potiahnutie do strany prepne recenziu.
+    let start: { x: number; y: number } | null = null;
+    let potiahnute = false;
+    javisko.addEventListener('pointerdown', (udalost) => {
+      if (udalost.pointerType === 'mouse') return;
+      start = { x: udalost.clientX, y: udalost.clientY };
+      potiahnute = false;
+      zastavNatrvalo();
+    });
+    javisko.addEventListener('pointerup', (udalost) => {
+      if (!start) return;
+      const dx = udalost.clientX - start.x;
+      const dy = udalost.clientY - start.y;
+      start = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        potiahnute = true;
+        ukaz(aktivny + (dx < 0 ? 1 : -1));
       }
     });
-    zoznam.addEventListener('wheel', (udalost) => {
-      if (Math.abs(udalost.deltaX) > Math.abs(udalost.deltaY)) zastavNatrvalo();
-    }, { passive: true });
+    javisko.addEventListener('pointercancel', () => (start = null));
+    // Potiahnutie prstom nie je ťuknutie na odkaz.
+    javisko.addEventListener('click', (udalost) => {
+      if (potiahnute) {
+        udalost.preventDefault();
+        potiahnute = false;
+      }
+    });
 
-    // Kurzor a fokus na recenziách pás zastavia; na tlačidlách pod pásom nie
-    // (inak by sa po „Spustiť posúvanie“ pás nerozbehol).
-    zoznam.addEventListener('pointerenter', (udalost) => {
+    javisko.addEventListener('pointerenter', (udalost) => {
       if (udalost.pointerType !== 'mouse') return;
       podKurzorom = true;
       nastavCasovac();
     });
-    zoznam.addEventListener('pointerleave', () => {
+    javisko.addEventListener('pointerleave', () => {
       podKurzorom = false;
       nastavCasovac();
     });
-    zoznam.addEventListener('focusin', () => {
+    javisko.addEventListener('focusin', () => {
       fokus = true;
       nastavCasovac();
     });
-    zoznam.addEventListener('focusout', (udalost) => {
-      if (zoznam.contains(udalost.relatedTarget as Node | null)) return;
+    javisko.addEventListener('focusout', (udalost) => {
+      if (javisko.contains(udalost.relatedTarget as Node | null)) return;
       fokus = false;
       nastavCasovac();
     });
-
-    let snimka = 0;
-    zoznam.addEventListener('scroll', () => {
-      cancelAnimationFrame(snimka);
-      snimka = requestAnimationFrame(aktualizujTlacidla);
-      // Keď sa pás prestane hýbať, ďalší krok sa ráta znova z polohy (aj po ťahaní prstom).
-      window.clearTimeout(koniecPosunu);
-      koniecPosunu = window.setTimeout(() => {
-        ciel = null;
-        aktualizujTlacidla();
-      }, 180);
-    }, { passive: true });
 
     new IntersectionObserver(
       ([zaznam]) => {
@@ -294,20 +291,20 @@ const vyplnenie = (hodnota: number) => Array.from({ length: 5 }, (_, i) => Math.
         nastavCasovac();
       },
       { threshold: 0.6 },
-    ).observe(zoznam);
-
+    ).observe(javisko);
     document.addEventListener('visibilitychange', nastavCasovac);
     bezPohybu.addEventListener('change', () => {
       if (bezPohybu.matches) zastavene = true;
+      aktualizujOvladanie();
       nastavCasovac();
-      aktualizujTlacidla();
     });
-    new ResizeObserver(() => {
-      aktualizujTlacidla();
-      nastavCasovac();
-    }).observe(zoznam);
 
-    aktualizujTlacidla();
+    if (pocet > 1) {
+      koren.querySelector<HTMLElement>('[data-citaty-ciarky]')!.hidden = false;
+      koren.querySelector<HTMLElement>('[data-citaty-ovladanie]')!.hidden = false;
+    }
+    aktualizujOvladanie();
+    koren.dataset.pripravene = '';
   }
 </script>
 
@@ -326,7 +323,7 @@ const vyplnenie = (hodnota: number) => Array.from({ length: 5 }, (_, i) => Math.
     gap: var(--r-7);
   }
 
-  /* Veľké úvodzovky ako typografický prvok (len obrys, neprekážajú textu). */
+  /* Veľké úvodzovky ako typografický prvok, keď na webe ešte nie sú texty recenzií. */
   .recenzie__uvodzovky {
     display: none;
     position: absolute;
@@ -415,121 +412,144 @@ const vyplnenie = (hodnota: number) => Array.from({ length: 5 }, (_, i) => Math.
     clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
   }
 
-  /* --- Posuvný pás ------------------------------------------------------------ */
-  .pas-recenzii {
-    position: relative;
+  /* --- Jedna recenzia ako veľký citát ------------------------------------------ */
+  .citaty {
     display: grid;
-    gap: var(--r-4);
+    gap: var(--r-5);
     min-width: 0;
+    max-width: 52rem;
   }
 
-  .pas-recenzii__zoznam {
-    --medzera: var(--r-4);
+  /*
+   * Všetky recenzie v jednom políčku mriežky cez seba: políčko je vysoké ako najdlhšia
+   * recenzia, takže pás pri striedaní neposkočí. Na rade je vždy len jedna.
+   */
+  .citaty__javisko {
+    display: grid;
+    touch-action: pan-y;
+  }
+
+  /* Kratšia recenzia stojí v strede vyhradenej výšky – pod ňou tak nezíva prázdna plocha. */
+  .citat {
     position: relative;
-    display: flex;
-    gap: var(--medzera);
-    /* Na telefóne pás siaha až po okraj obrazovky – vykúka ďalšia recenzia. */
-    margin: calc(-1 * var(--r-2)) calc(-1 * var(--okraj));
-    padding: var(--r-2) var(--okraj);
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: var(--okraj);
-    scrollbar-width: none;
-    list-style: none;
-  }
-
-  .pas-recenzii__zoznam::-webkit-scrollbar {
-    display: none;
-  }
-
-  .pas-recenzii__polozka {
-    flex: 0 0 86%;
-    display: flex;
-    scroll-snap-align: start;
-  }
-
-  /* Recenzia ako biela karta s ostrými rohmi; celá karta vedie na profil na Google. */
-  .recenzia {
-    position: relative;
+    grid-area: 1 / 1;
     display: flex;
     flex-direction: column;
-    gap: var(--r-3);
-    width: 100%;
-    padding: var(--r-5);
-    background: var(--papier);
-    color: var(--cierna);
-    transition: box-shadow var(--rychlo);
-  }
-
-  /* Žlté úvodzovky v rohu karty, v riadku s hviezdičkami (nad textom) – ako nálepka na letáku. */
-  .recenzia::before {
-    content: '„';
-    position: absolute;
-    top: -1.85rem;
-    right: var(--r-4);
-    font-size: 4.5rem;
-    font-weight: 900;
-    line-height: 1;
-    color: var(--zlta);
-    pointer-events: none;
-  }
-
-  .recenzia:has(.recenzia__odkaz:focus-visible) {
-    box-shadow: 0 0 0 4px var(--zlta);
-  }
-
-  /* Rámik pod kurzorom len pri myši – na dotykovom displeji by po ťuknutí ostal visieť. */
-  @media (hover: hover) {
-    .recenzia:hover {
-      box-shadow: 0 0 0 4px var(--zlta);
-    }
-  }
-
-  .recenzia .hviezdicka {
-    background: linear-gradient(90deg, var(--zlta) var(--vyplnenie), var(--ciara) var(--vyplnenie));
-  }
-
-  .recenzia__text {
+    align-items: flex-start;
+    justify-content: center;
     margin: 0;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(0.5rem);
+    /* Odchádzajúca recenzia zhasne… */
+    transition:
+      opacity 420ms ease-in,
+      transform 420ms ease-in,
+      visibility 0s linear 420ms;
   }
 
-  .recenzia__pata {
+  /* …a nová sa rozsvieti, keď stará skoro zmizne. */
+  .citat[data-aktivny] {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+      opacity 650ms ease-out 300ms,
+      transform 650ms var(--plynulo) 300ms,
+      visibility 0s;
+  }
+
+  /*
+   * Veľká žltá úvodzovka nad textom. Znak „ leží dole pri základnej čiare, preto má
+   * vlastný rámik presne na výšku svojho tvaru (v písme Archivo 0,18 em nad čiarou
+   * a 0,19 em pod ňou) a do textu nikdy nezasiahne.
+   */
+  .citat__uvodzovka {
+    position: relative;
+    display: block;
+    flex: none;
+    width: 0.45em;
+    height: 0.37em;
+    margin-bottom: var(--r-4);
+    font-size: clamp(4.5rem, 3.5rem + 4vw, 6.5rem);
+    font-weight: 900;
+    color: var(--zlta);
+    user-select: none;
+  }
+
+  .citat__uvodzovka span {
+    position: absolute;
+    top: -0.655em;
+    left: -0.04em;
+    line-height: 1;
+  }
+
+  .citat__text {
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  /* Tri stupne písma podľa dĺžky recenzie. */
+  .citat[data-velkost='velka'] .citat__text {
+    font-size: clamp(1.625rem, 1.15rem + 2.1vw, 2.5rem);
+    font-weight: 600;
+    line-height: 1.22;
+    letter-spacing: -0.01em;
+  }
+
+  .citat[data-velkost='stredna'] .citat__text {
+    font-size: clamp(1.375rem, 1.05rem + 1.3vw, 1.875rem);
+    font-weight: 560;
+    line-height: 1.3;
+  }
+
+  .citat[data-velkost='mala'] .citat__text {
+    font-size: clamp(1.125rem, 0.98rem + 0.6vw, 1.375rem);
+    font-weight: 500;
+    line-height: 1.42;
+  }
+
+  .citat__pata {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--r-2) var(--r-4);
-    margin-top: auto;
-    padding-top: var(--r-3);
-    border-top: 1px solid var(--ciara);
+    align-items: center;
+    gap: var(--r-2) var(--r-3);
+    margin-top: var(--r-4);
   }
 
-  .recenzia__meno {
+  .citat__meno {
     font-stretch: var(--sirka-siroka);
     font-weight: 700;
   }
 
-  .recenzia__odkaz {
+  .citat__odkaz {
     font-size: var(--text-maly);
-    color: var(--kovanie);
+    color: rgb(255 255 255 / 0.75);
     text-decoration: underline;
     text-underline-offset: 0.15em;
   }
 
-  .recenzia__odkaz::after {
+  /* Celá recenzia je odkaz na profil na Google. */
+  .citat__odkaz::after {
     content: '';
     position: absolute;
     inset: 0;
   }
 
-  /* Fokus z klávesnice: obrys pri odkaze a žltý rámik okolo celej karty. */
-  .recenzia__odkaz:focus-visible {
-    outline: 2px solid var(--cierna);
-    outline-offset: 3px;
+  @media (hover: hover) {
+    .citat:hover .citat__odkaz {
+      color: var(--zlta);
+    }
   }
 
-  .pas-recenzii__spodok {
+  .citat__odkaz:focus-visible {
+    outline: 3px solid var(--zlta);
+    outline-offset: 3px;
+    color: var(--zlta);
+  }
+
+  /* --- Čiarky a tlačidlá pod citátom ------------------------------------------ */
+  .citaty__spodok {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -537,29 +557,70 @@ const vyplnenie = (hodnota: number) => Array.from({ length: 5 }, (_, i) => Math.
     gap: var(--r-3) var(--r-4);
   }
 
-  .recenzie__zdroj {
-    font-size: var(--text-maly);
+  .citaty__ciarky {
+    display: flex;
+    flex-wrap: wrap;
   }
 
-  .pas-recenzii__ovladanie {
+  /* Nenápadná čiarka; tlačidlo je vyššie, aby sa dalo trafiť prstom. */
+  .citaty__ciarka {
+    display: grid;
+    align-items: center;
+    width: 2.25rem;
+    height: 2.75rem;
+    padding: 0 0.25rem;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  .citaty__ciarka::before {
+    content: '';
+    height: 3px;
+    background: rgb(255 255 255 / 0.35);
+    transition: background-color var(--rychlo);
+  }
+
+  .citaty__ciarka[aria-pressed='true']::before {
+    height: 4px;
+    background: var(--zlta);
+  }
+
+  @media (hover: hover) {
+    .citaty__ciarka:hover::before {
+      background: var(--papier);
+    }
+
+    .citaty__ciarka[aria-pressed='true']:hover::before {
+      background: var(--zlta);
+    }
+  }
+
+  .citaty__ciarka:focus-visible {
+    outline: 3px solid var(--zlta);
+    outline-offset: -2px;
+  }
+
+  .citaty__ovladanie {
     display: flex;
     gap: var(--r-2);
     margin-left: auto;
   }
 
-  .pas-recenzii__ovladanie[hidden],
-  .pas-recenzii__tlacidlo[hidden] {
+  .citaty__ovladanie[hidden],
+  .citaty__tlacidlo[hidden],
+  .citaty__ciarky[hidden] {
     display: none;
   }
 
   /* Okrúhle tlačidlá (pilulka ako na letáku): biely obrys na čiernom. */
-  .pas-recenzii__tlacidlo {
+  .citaty__tlacidlo {
     display: grid;
     place-items: center;
-    width: 3rem;
-    height: 3rem;
+    width: 2.75rem;
+    height: 2.75rem;
     padding: 0;
-    border: 2px solid var(--papier);
+    border: 2px solid rgb(255 255 255 / 0.85);
     border-radius: var(--pilulka);
     background: transparent;
     color: var(--papier);
@@ -567,31 +628,25 @@ const vyplnenie = (hodnota: number) => Array.from({ length: 5 }, (_, i) => Math.
     transition:
       background-color var(--rychlo),
       color var(--rychlo),
-      border-color var(--rychlo),
-      opacity var(--rychlo);
+      border-color var(--rychlo);
   }
 
   @media (hover: hover) {
-    .pas-recenzii__tlacidlo:hover:not(:disabled) {
+    .citaty__tlacidlo:hover {
       border-color: var(--zlta);
       background: var(--zlta);
       color: var(--cierna);
     }
   }
 
-  .pas-recenzii__tlacidlo:focus-visible {
+  .citaty__tlacidlo:focus-visible {
     outline: 3px solid var(--zlta);
     outline-offset: 3px;
   }
 
-  .pas-recenzii__tlacidlo:disabled {
-    opacity: 0.35;
-    cursor: default;
-  }
-
-  .pas-recenzii__tlacidlo svg {
-    width: 1.375rem;
-    height: 1.375rem;
+  .citaty__tlacidlo svg {
+    width: 1.25rem;
+    height: 1.25rem;
     fill: none;
     stroke: currentColor;
     stroke-width: 2.5;
@@ -599,52 +654,57 @@ const vyplnenie = (hodnota: number) => Array.from({ length: 5 }, (_, i) => Math.
     stroke-linejoin: round;
   }
 
-  .pas-recenzii__ikona-spustit {
+  .citaty__ikona-spustit {
     fill: currentColor !important;
     stroke-width: 2 !important;
   }
 
-  .pas-recenzii__tlacidlo[data-stav='bezi'] .pas-recenzii__ikona-spustit,
-  .pas-recenzii__tlacidlo[data-stav='zastavene'] .pas-recenzii__ikona-pauza {
+  .citaty__tlacidlo[data-stav='bezi'] .citaty__ikona-spustit,
+  .citaty__tlacidlo[data-stav='zastavene'] .citaty__ikona-pauza {
     display: none;
   }
 
+  .recenzie__zdroj {
+    font-size: var(--text-maly);
+    color: rgb(255 255 255 / 0.75);
+  }
+
+  /* Bez skriptov sa recenzie ukážu všetky pod sebou. */
+  @media (scripting: none) {
+    .citaty__javisko {
+      gap: var(--r-6);
+    }
+
+    .citat {
+      grid-area: auto;
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .pas-recenzii__zoznam {
-      scroll-behavior: auto;
+    .citat,
+    .citat[data-aktivny] {
+      transform: none;
+      transition: none;
     }
   }
 
   /* Na telefóne by úvodzovky ležali cez text – ukážu sa až tam, kde je vedľa textu miesto.
-     Keď sú na webe recenzie, úvodzovky netreba (vykúkali by spoza kariet). */
+     Keď sú na webe recenzie, veľká úvodzovka je pri citáte. */
   @media (min-width: 48rem) {
-    .recenzie__vnutro:not(:has(.pas-recenzii)) .recenzie__uvodzovky {
+    .recenzie__vnutro:not(:has(.citaty)) .recenzie__uvodzovky {
       display: block;
-    }
-
-    .pas-recenzii__polozka {
-      flex-basis: calc((100% - var(--medzera)) / 2);
-    }
-
-    /* Malý okraj, aby žltý rámik pri kurzore a fokuse nebol orezaný. */
-    .pas-recenzii__zoznam {
-      margin-inline: calc(-1 * var(--r-2));
-      padding-inline: var(--r-2);
-      scroll-padding-inline: var(--r-2);
     }
   }
 
   @media (min-width: 64rem) {
-    .recenzie__vnutro:has(.pas-recenzii) {
+    .recenzie__vnutro:has(.citaty) {
       grid-template-columns: minmax(16rem, 0.62fr) minmax(0, 2fr);
       align-items: start;
-      column-gap: clamp(2rem, 4vw, 4rem);
+      column-gap: clamp(2.5rem, 6vw, 6rem);
     }
-  }
 
-  @media (min-width: 80rem) {
-    .pas-recenzii__polozka {
-      flex-basis: calc((100% - 2 * var(--medzera)) / 3);
-    }
   }
 </style>
