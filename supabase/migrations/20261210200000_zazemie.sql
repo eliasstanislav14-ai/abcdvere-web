@@ -197,6 +197,13 @@ begin
 exception when others then return null;
 end $$;
 
+create function interne.uuid_pola(p jsonb, p_kluc text) returns uuid
+language plpgsql immutable set search_path = '' as $$
+begin
+  return (p ->> p_kluc)::uuid;
+exception when others then return null;
+end $$;
+
 -- '0918 729 707', '+421918729707' aj '00421…' → '+421918729707'; nezmysel = null.
 create function interne.telefon_cislo(p text) returns text
 language plpgsql immutable set search_path = '' as $$
@@ -438,12 +445,12 @@ declare
   v_cislo text := interne.telefon_cislo(v_telefon);
   v_email text := interne.text_pola(p, 'email', 120);
   v_zaujem text := interne.text_pola(p, 'zaujem', 1000);
+  -- Číslo rezervácie si vymyslí prehliadač: keď vypadne spojenie a človek klikne znova, nevznikne druhá.
+  v_kod uuid := coalesce(interne.uuid_pola(p, 'kod'), gen_random_uuid());
   v_kto text[];
-  v_kod uuid;
+  v_ok jsonb := jsonb_build_object('vysledok', 'ok', 'kod', v_kod, 'zaciatok', interne.okamih(v_den, v_cas));
 begin
-  if interne.je_robot(p) then
-    return jsonb_build_object('vysledok', 'ok', 'kod', gen_random_uuid());
-  end if;
+  if interne.je_robot(p) then return v_ok; end if;
   if v_den is null or v_cas is null then return jsonb_build_object('vysledok', 'neplatne', 'pole', 'cas'); end if;
   if v_meno is null then return jsonb_build_object('vysledok', 'neplatne', 'pole', 'meno'); end if;
   if v_cislo is null then return jsonb_build_object('vysledok', 'neplatne', 'pole', 'telefon'); end if;
@@ -456,6 +463,9 @@ begin
 
   -- Od tejto chvíle ide vždy len jedna rezervácia naraz, ostatné počkajú.
   perform pg_advisory_xact_lock(729707);
+  if exists (select 1 from public.rezervacie r where r.kod = v_kod and r.telefon_cislo = v_cislo and r.stav = 'potvrdena') then
+    return v_ok;
+  end if;
   select * into n from public.nastavenia;
   if not n.rezervacie_zapnute or n.pozastavene is not null then
     return jsonb_build_object('vysledok', 'vypnute');
@@ -474,9 +484,8 @@ begin
   end if;
 
   begin
-    insert into public.rezervacie (zaciatok, dlzka_min, meno, telefon, telefon_cislo, email, zaujem, zdroj, vytvorene)
-    values (interne.okamih(v_den, v_cas), n.dlzka_min, v_meno, v_telefon, v_cislo, v_email, v_zaujem, 'web', interne.teraz())
-    returning kod into v_kod;
+    insert into public.rezervacie (zaciatok, dlzka_min, meno, telefon, telefon_cislo, email, zaujem, zdroj, kod, vytvorene)
+    values (interne.okamih(v_den, v_cas), n.dlzka_min, v_meno, v_telefon, v_cislo, v_email, v_zaujem, 'web', v_kod, interne.teraz());
   exception when sqlstate 'ABC01' then
     return jsonb_build_object('vysledok', 'obsadene');
   end;
@@ -489,7 +498,7 @@ begin
     update public.nastavenia set pozastavene = interne.teraz() where id;
   end if;
 
-  return jsonb_build_object('vysledok', 'ok', 'kod', v_kod);
+  return v_ok;
 end $$;
 
 -- Termín podľa kódu na zrušenie (má ho len ten, kto si ho rezervoval). Meno nevracia.
@@ -498,13 +507,12 @@ language plpgsql stable security definer set search_path = '' as $$
 declare
   r public.rezervacie;
 begin
-  select * into r from public.rezervacie x where x.kod = (p ->> 'kod')::uuid;
+  select * into r from public.rezervacie x where x.kod = interne.uuid_pola(p, 'kod');
   if not found then return jsonb_build_object('stav', 'nenajdene'); end if;
   return jsonb_build_object(
     'stav', case when r.stav = 'zrusena' then 'zrusena' when r.zaciatok <= interne.teraz() then 'prebehla' else 'plati' end,
     'den', (r.zaciatok at time zone 'Europe/Bratislava')::date,
     'cas', interne.cas_text((r.zaciatok at time zone 'Europe/Bratislava')::time));
-exception when invalid_text_representation then return jsonb_build_object('stav', 'nenajdene');
 end $$;
 
 create function public.zrus_moj_termin(p jsonb) returns jsonb
@@ -515,7 +523,7 @@ begin
   if t ->> 'stav' = 'plati' then
     update public.rezervacie
     set stav = 'zrusena', zrusil = 'zakaznik', zrusene = interne.teraz(), videne = false
-    where kod = (p ->> 'kod')::uuid and stav = 'potvrdena';
+    where kod = interne.uuid_pola(p, 'kod') and stav = 'potvrdena';
     t := t || '{"stav": "zrusena"}';
   end if;
   return t;

@@ -9,7 +9,7 @@ import VynimkaHodin from './VynimkaHodin.astro';
 import logo from '../assets/logo/abc-dvere-zlte.svg';
 import { firma } from '../data/firma';
 import { cesta } from '../lib/cesta';
-import { NAZOV_DNA, zoskupHodiny } from '../lib/otvorene';
+import { riadkyHodin } from '../lib/hodiny-web';
 import { stavShowroomu } from '../lib/showroom';
 import { viazat } from '../lib/typografia';
 
@@ -23,13 +23,7 @@ const adresy = [
   { plati: 'po', adresa: firma.adresa.nova },
 ] as const;
 
-const hodiny = zoskupHodiny(firma.otvaracieHodiny).map((skupina) => ({
-  dni:
-    skupina.od === skupina.po
-      ? NAZOV_DNA[skupina.od]
-      : `${NAZOV_DNA[skupina.od]} – ${NAZOV_DNA[skupina.po].toLowerCase()}`,
-  cas: skupina.hodiny ? `${skupina.hodiny.od} – ${skupina.hodiny.do}` : 'zatvorené',
-}));
+const hodiny = riadkyHodin(firma.otvaracieHodiny);
 ---
 
 <footer class="paticka">
@@ -79,7 +73,7 @@ const hodiny = zoskupHodiny(firma.otvaracieHodiny).map((skupina) => ({
 
       <section>
         <h2>Otváracie hodiny</h2>
-        <dl class="paticka__hodiny">
+        <dl class="paticka__hodiny" data-hodiny-zoznam>
           {
             hodiny.map((riadok) => (
               <div>
@@ -120,6 +114,7 @@ const hodiny = zoskupHodiny(firma.otvaracieHodiny).map((skupina) => ({
         <div><dt>IČ DPH</dt><dd>{firma.udajeFirmy.icDph}</dd></div>
       </dl>
       <p>Zápis: {firma.udajeFirmy.register}</p>
+      <p><a href={cesta('ochrana-osobnych-udajov/')}>Ochrana osobných údajov</a></p>
       <p>© {rok} {firma.nazov}</p>
     </div>
   </div>

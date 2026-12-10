@@ -3,14 +3,13 @@
  *
  * Kontrolné skripty si môžu pri skúšobnom zostavení podstrčiť iné hodnoty
  * (premenná prostredia ABC_SKUSKA = text JSON s náhradnými hodnotami), aby sa dal overiť
- * formulár, hodnotenie či výnimky bez skutočných údajov majiteľa. Na ostrom
+ * rezervácia, formulár či hodnotenie bez skutočných údajov majiteľa. Na ostrom
  * webe sa táto premenná nikdy nenastavuje – platí len firma.ts a recenzie.json.
  *
  * Používa sa len pri zostavení (nie v prehliadači).
  */
 import { firma } from '../data/firma';
 import recenzieSubor from '../data/recenzie.json';
-import { adresaCsv } from './vynimky';
 
 export interface Recenzia {
   meno: string;
@@ -30,22 +29,16 @@ export interface Hodnotenie {
 }
 
 interface Skuska {
-  formularKluc?: string;
-  vynimkyCsvUrl?: string;
+  zazemie?: { adresa: string; verejnyKluc: string };
   hodnotenie?: Hodnotenie;
 }
 
 const prostredie = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
 const skuska: Skuska = prostredie.ABC_SKUSKA ? (JSON.parse(prostredie.ABC_SKUSKA) as Skuska) : {};
 
-/** Kľúč služby formulárov pre „Zavolajte mi späť“ (prázdny = skúšobný režim). */
-export const formularKluc: string = skuska.formularKluc ?? firma.formular.kluc;
-
-/** Adresa CSV s výnimkami z otváracích hodín (prázdna = vypnuté). */
-export const vynimkyCsv: string = (() => {
-  const odkaz = skuska.vynimkyCsvUrl ?? firma.vynimkyCsvUrl;
-  return odkaz ? adresaCsv(odkaz) : '';
-})();
+/** Adresa a verejný kľúč zázemia (prázdne = zázemie ešte neexistuje). */
+export const zazemie: { adresa: string; verejnyKluc: string } = skuska.zazemie ?? firma.zazemie;
+export const jeZazemie = zazemie.adresa !== '' && zazemie.verejnyKluc !== '';
 
 /** Hodnotenie z Google a texty recenzií. */
 export const hodnotenie: Hodnotenie = skuska.hodnotenie ?? {

@@ -14,7 +14,7 @@ import OznamPas from '../components/OznamPas.astro';
 import { firma } from '../data/firma';
 import { nasadenie } from '../../nasadenie.config.mjs';
 import { cesta } from '../lib/cesta';
-import { vynimkyCsv } from '../lib/nastavenia';
+import { zazemie } from '../lib/nastavenia';
 
 interface Props {
   titulok: string;
@@ -38,7 +38,7 @@ const { titulok, popis } = Astro.props;
     <link rel="apple-touch-icon" href={cesta('ikona-180.png')} />
     <meta name="theme-color" content="#fdcc03" />
   </head>
-  <body data-stahovanie={firma.datumStahovania} data-pasmo={firma.casovePasmo} data-vynimky={vynimkyCsv}>
+  <body data-stahovanie={firma.datumStahovania} data-pasmo={firma.casovePasmo} data-zazemie={zazemie.adresa} data-zazemie-kluc={zazemie.verejnyKluc}>
     <a class="preskocit" href="#obsah">Preskočiť na obsah</a>
     <OznamPas />
     <Hlavicka />
@@ -57,6 +57,7 @@ const { titulok, popis } = Astro.props;
    *   data-faza="…"        ukáže sa len v danom období
    *   data-plati="pred|po" ukáže sa len pred presťahovaním / po ňom
    */
+  import { obnovZoznamyHodin } from '../lib/hodiny-web';
   import { fazaShowroomu } from '../lib/showroom';
 
   const { stahovanie = '', pasmo = 'Europe/Bratislava' } = document.body.dataset;
@@ -67,6 +68,9 @@ const { titulok, popis } = Astro.props;
   for (const prvok of document.querySelectorAll<HTMLElement>('[data-plati]')) {
     prvok.hidden = (prvok.dataset.plati === 'po') !== prestahovane;
   }
+
+  // Otváracie hodiny, ktoré si majiteľ zmenil v správe webu (6.9).
+  void obnovZoznamyHodin();
 </script>
 
 <style>

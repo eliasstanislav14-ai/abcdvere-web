@@ -1,13 +1,13 @@
 /**
  * KONTROLA ETAPY 4 – mapa, recenzie, „Zavolajte mi späť“ a výnimky z otváracích hodín
  * (podľa zadania v8: mapa z OpenStreetMap hneď viditeľná, recenzie ako posuvný pás,
- * bez Cal.com a bez Google tabuľky – zdroj výnimiek sa zmení v etape 5)
+ * bez Cal.com a bez Google tabuľky – výnimky posiela zázemie z etapy 5)
  *
- *  1. Výnimky z hodín (kapitola 6.8) na bežnom zostavení (dist/): vzorové tabuľky
- *     zo scripts/vzorky-vynimiek/ servíruje malý server na inej adrese (s povolením
- *     CORS) a stránka dostane jeho adresu. Dátum a čas sa nastaví „naoko“. Overí sa
- *     veta v hlavičke, riadok „Mimoriadne“ v kontakte a pätičke, pás s oznamom –
- *     aj pri prázdnej tabuľke, chybe servera a výpadku (> 3 s).
+ *  1. Výnimky z hodín (kapitola 6.8) na bežnom zostavení (dist/): vzorové výnimky
+ *     zo scripts/vzorky-vynimiek.mjs posiela malé falošné zázemie na inej adrese
+ *     (s povolením CORS) a stránka dostane jeho adresu. Dátum a čas sa nastaví „naoko“.
+ *     Overí sa veta v hlavičke, riadok „Mimoriadne“ v kontakte a pätičke, pás s oznamom –
+ *     aj bez výnimiek, pri chybe zázemia a výpadku (> 3 s).
  *     Beží v jadre Safari (telefón) aj v Chrome (počítač).
  *  2. Mapa: viditeľná bez klikania, len dlaždice OpenStreetMap, žiadne cookies,
  *     „Navigovať“ do Google Máp, posúvanie stránky cez mapu, klávesnica.
@@ -30,14 +30,15 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { firma } from '../src/data/firma.ts';
 import { kontrolaFokusu, kontrolaRozlozenia } from './lib/rozlozenie.mjs';
 import { spustServer } from './lib/server-dist.mjs';
+import { VZORKY } from './vzorky-vynimiek.mjs';
 
 const KOREN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(KOREN, 'dist');
 const DIST_SKUSKA = path.join(KOREN, 'test-vystupy', 'dist-skuska');
 const CIEL = path.join(KOREN, 'test-vystupy', 'snimky');
-const VZORKY = path.join(KOREN, 'scripts', 'vzorky-vynimiek');
 const ZAKLAD = '/abcdvere-web/';
 
 const TELEFON = { nazov: '390', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
@@ -64,37 +65,29 @@ if (!existsSync(DIST)) {
 }
 await mkdir(CIEL, { recursive: true });
 
-// --- Server so vzorovými tabuľkami (iná adresa ako web, ako pri Google) -----------
-const tabulky = http.createServer(async (poziadavka, odpoved) => {
-  const subor = new URL(poziadavka.url, 'http://x').pathname.slice(1);
+// --- Falošné zázemie so vzorovými výnimkami (iná adresa ako web, ako pri Supabase) -----------
+const zazemie = http.createServer(async (poziadavka, odpoved) => {
+  const [, vzorka, ...cesta] = new URL(poziadavka.url, 'http://x').pathname.split('/');
   odpoved.setHeader('Access-Control-Allow-Origin', '*');
-  if (subor === 'pomaly.csv') {
-    // Výpadok: tabuľka príde až po 6 sekundách – web má čakať najviac 3.
-    await cakaj(6000);
-    odpoved.end('Od,Do,Stav,Otvorené od,Otvorené do,Oznam\n2026-12-01,2026-12-31,zatvorené,,,Toto sa nesmie ukázať\n');
-    return;
-  }
-  if (subor === 'chyba.csv') {
+  odpoved.setHeader('Access-Control-Allow-Headers', 'apikey, content-type');
+  if (poziadavka.method === 'OPTIONS') return odpoved.end();
+  if (cesta.join('/') !== 'rest/v1/rpc/verejne_hodiny' || vzorka === 'chyba') {
     odpoved.statusCode = 500;
-    odpoved.end('Server Error');
-    return;
+    return odpoved.end('Server Error');
   }
-  try {
-    const obsah = readFileSync(path.join(VZORKY, path.basename(subor)));
-    odpoved.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    odpoved.end(obsah);
-  } catch {
-    odpoved.statusCode = 404;
-    odpoved.end();
-  }
+  // Výpadok: odpoveď príde až po 6 sekundách – web má čakať najviac 3.
+  if (vzorka === 'pomaly') await cakaj(6000);
+  const vynimky = vzorka === 'pomaly' ? [{ od: '2026-12-01', do: '2026-12-31', otvorene: false, hodiny: null, oznam: 'Toto sa nesmie ukázať' }] : VZORKY[vzorka];
+  odpoved.setHeader('Content-Type', 'application/json');
+  odpoved.end(JSON.stringify({ hodiny: firma.otvaracieHodiny, vynimky }));
 });
-await new Promise((hotovo) => tabulky.listen(0, '127.0.0.1', hotovo));
-const ADRESA_TABULIEK = `http://127.0.0.1:${tabulky.address().port}/`;
+await new Promise((hotovo) => zazemie.listen(0, '127.0.0.1', hotovo));
+const ADRESA_ZAZEMIA = `http://127.0.0.1:${zazemie.address().port}/`;
 
 const { server: webServer, adresa: ADRESA } = await spustServer(DIST, ZAKLAD);
 
-/** Nová stránka s nastaveným časom a (voliteľne) adresou tabuľky výnimiek. */
-async function stranka(prehliadac, obrazovka, { cas, tabulka, cesta = '', cakatNa = 'domcontentloaded' } = {}) {
+/** Nová stránka s nastaveným časom a (voliteľne) zázemím so vzorovými výnimkami. */
+async function stranka(prehliadac, obrazovka, { cas, vzorka, cesta = '', cakatNa = 'domcontentloaded' } = {}) {
   const { nazov, ...nastavenie } = obrazovka;
   const kontext = await prehliadac.newContext({ ...nastavenie, locale: 'sk-SK', timezoneId: 'Europe/Bratislava' });
   const s = await kontext.newPage();
@@ -104,13 +97,13 @@ async function stranka(prehliadac, obrazovka, { cas, tabulka, cesta = '', cakatN
   s.on('pageerror', (chyba) => chyby.push(chyba.message));
   s.on('request', (p) => poziadavky.push(p.url()));
   if (cas) await s.clock.setFixedTime(new Date(cas));
-  if (tabulka !== undefined) {
-    // Adresa tabuľky sa podstrčí skôr, než sa spustia skripty stránky (ako keby bola v firma.ts).
+  if (vzorka) {
+    // Adresa zázemia sa podstrčí skôr, než sa spustia skripty stránky (ako keby bola v firma.ts).
     await s.addInitScript((adresa) => {
       document.addEventListener('readystatechange', () => {
-        if (document.readyState === 'interactive') document.body.dataset.vynimky = adresa;
+        if (document.readyState === 'interactive') Object.assign(document.body.dataset, { zazemie: adresa, zazemieKluc: 'skuska' });
       });
-    }, tabulka ? ADRESA_TABULIEK + tabulka : '');
+    }, ADRESA_ZAZEMIA + vzorka);
   }
   await s.goto(ADRESA + cesta, { waitUntil: cakatNa });
   return { s, kontext, chyby, poziadavky };
@@ -134,7 +127,7 @@ const stavStranky = (s) =>
 const SCENARE = [
   {
     popis: 'dovolenka cez prelom roka, 28. 12. dopoludnia',
-    tabulka: 'dovolenka.csv',
+    vzorka: 'dovolenka',
     cas: '2026-12-28T11:00:00+01:00',
     hlavicka: 'Zatvorené, otvárame vo štvrtok o 9:00',
     riadok: 'Mimoriadne 23. 12. 2026 – 6. 1. 2027: zatvorené',
@@ -143,15 +136,15 @@ const SCENARE = [
   },
   {
     popis: 'dovolenka, 2. 1. (zvyšok už len zatvorené)',
-    tabulka: 'dovolenka.csv',
+    vzorka: 'dovolenka',
     cas: '2027-01-02T11:00:00+01:00',
     hlavicka: 'Zatvorené do 6. januára',
     riadok: 'Mimoriadne 23. 12. 2026 – 6. 1. 2027: zatvorené',
     oznam: 'Oznam Do 6. januára máme dovolenku. Dopyty vybavujeme e-mailom.',
   },
   {
-    popis: 'Silvester – v tabuľke otvorené 9:00 – 12:00',
-    tabulka: 'dovolenka.csv',
+    popis: 'Silvester – výnimka otvorené 9:00 – 12:00',
+    vzorka: 'dovolenka',
     cas: '2026-12-31T10:00:00+01:00',
     hlavicka: 'Dnes otvorené do 12:00',
     riadok: 'Mimoriadne 31. 12.: otvorené 9:00 – 12:00',
@@ -159,33 +152,33 @@ const SCENARE = [
   },
   {
     popis: 'otvorené vo sviatok (Traja králi)',
-    tabulka: 'sviatok.csv',
+    vzorka: 'sviatok',
     cas: '2027-01-06T10:00:00+01:00',
     hlavicka: 'Dnes otvorené do 12:00',
     riadok: 'Mimoriadne 6. 1.: otvorené 9:00 – 12:00',
     oznam: 'Oznam Na Troch kráľov máme otvorené dopoludnia, do 12:00.',
   },
   {
-    popis: 'prekrývajúce sa riadky (platí nižší)',
-    tabulka: 'prekryv.csv',
+    popis: 'prekrývajúce sa výnimky (platí novšia)',
+    vzorka: 'prekryv',
     cas: '2027-07-12T11:00:00+02:00',
     hlavicka: 'Dnes otvorené do 13:00',
     riadok: 'Mimoriadne 12. 7.: otvorené 10:00 – 13:00',
     oznam: null,
   },
   {
-    popis: 'chybné riadky sa preskočia',
-    tabulka: 'chybne.csv',
+    popis: 'chybné záznamy sa preskočia',
+    vzorka: 'chybne',
     cas: '2027-03-15T11:00:00+01:00',
     hlavicka: 'Dnes otvorené do 15:00',
     riadok: 'Mimoriadne 19. 3.: zatvorené',
     oznam: null,
   },
-  { popis: 'prázdna tabuľka', tabulka: 'prazdna.csv', cas: '2026-12-09T11:30:00+01:00', hlavicka: 'Dnes otvorené do 15:00', riadok: null, oznam: null },
-  { popis: 'chyba servera tabuľky', tabulka: 'chyba.csv', cas: '2026-12-09T11:30:00+01:00', hlavicka: 'Dnes otvorené do 15:00', riadok: null, oznam: null },
+  { popis: 'žiadne výnimky', vzorka: 'prazdne', cas: '2026-12-09T11:30:00+01:00', hlavicka: 'Dnes otvorené do 15:00', riadok: null, oznam: null },
+  { popis: 'chyba zázemia', vzorka: 'chyba', cas: '2026-12-09T11:30:00+01:00', hlavicka: 'Dnes otvorené do 15:00', riadok: null, oznam: null },
   {
-    popis: 'výpadok – tabuľka nepríde do 3 sekúnd',
-    tabulka: 'pomaly.csv',
+    popis: 'výpadok – odpoveď nepríde do 3 sekúnd',
+    vzorka: 'pomaly',
     cas: '2026-12-09T11:30:00+01:00',
     hlavicka: 'Dnes otvorené do 15:00',
     riadok: null,
@@ -200,7 +193,7 @@ async function vynimky(jadro, obrazovka) {
   console.log(`\nVýnimky z otváracích hodín – ${meno}, ${obrazovka.nazov} px`);
   try {
     for (const sc of SCENARE) {
-      const { s, kontext, chyby } = await stranka(prehliadac, obrazovka, { cas: sc.cas, tabulka: sc.tabulka });
+      const { s, kontext, chyby } = await stranka(prehliadac, obrazovka, { cas: sc.cas, vzorka: sc.vzorka });
       const hned = await stavStranky(s);
       await s.waitForTimeout(sc.pomaly ? 3800 : 1500);
       const stav = await stavStranky(s);
@@ -209,9 +202,9 @@ async function vynimky(jadro, obrazovka) {
       const riadkyOk = stav.riadky.length === 2 && stav.riadky.every((r) => r === sc.riadok);
       over(riadkyOk, `${kde} – riadok pod hodinami v kontakte aj pätičke: ${sc.riadok ? `„${sc.riadok}“` : 'žiadny'}`, JSON.stringify(stav.riadky));
       over(stav.oznam === sc.oznam, `${kde} – pás s oznamom: ${sc.oznam ? `„${sc.oznam}“` : 'žiadny'}`, `je ${JSON.stringify(stav.oznam)}`);
-      if (sc.pomaly) over(hned.hlavicka === 'Dnes otvorené do 15:00', `${kde} – stránka hneď ukáže bežné hodiny, nečaká na tabuľku`, hned.hlavicka);
-      // Pri chybe servera tabuľky zapíše hlásenie „Failed to load resource“ sám prehliadač – web ho nevie potlačiť.
-      const skutocneChyby = sc.tabulka === 'chyba.csv' ? chyby.filter((c) => !c.startsWith('Failed to load resource')) : chyby;
+      if (sc.pomaly) over(hned.hlavicka === 'Dnes otvorené do 15:00', `${kde} – stránka hneď ukáže bežné hodiny, nečaká na zázemie`, hned.hlavicka);
+      // Pri chybe zázemia zapíše hlásenie „Failed to load resource“ sám prehliadač – web ho nevie potlačiť.
+      const skutocneChyby = sc.vzorka === 'chyba' ? chyby.filter((c) => !c.startsWith('Failed to load resource')) : chyby;
       over(skutocneChyby.length === 0, `${kde} – bez chýb v konzole`, skutocneChyby.slice(0, 2).join(' | '));
       if (sc.snimka) {
         const rozlozenie = await s.evaluate(kontrolaRozlozenia, {});
@@ -226,7 +219,7 @@ async function vynimky(jadro, obrazovka) {
     }
 
     // Podstránka: hlavička, pás aj pätička fungujú aj mimo hlavnej stránky.
-    const { s, kontext } = await stranka(prehliadac, obrazovka, { cas: '2026-12-28T11:00:00+01:00', tabulka: 'dovolenka.csv', cesta: 'katalogy/' });
+    const { s, kontext } = await stranka(prehliadac, obrazovka, { cas: '2026-12-28T11:00:00+01:00', vzorka: 'dovolenka', cesta: 'katalogy/' });
     await s.waitForTimeout(1500);
     const stav = await stavStranky(s);
     over(
@@ -236,11 +229,11 @@ async function vynimky(jadro, obrazovka) {
     );
     await kontext.close();
 
-    // Bez adresy tabuľky (ako teraz na ostrom webe): žiadne sťahovanie, bežné hodiny.
+    // Bez adresy zázemia (ako teraz na ostrom webe): žiadne sťahovanie, bežné hodiny.
     const bez = await stranka(prehliadac, obrazovka, { cas: '2026-12-09T11:30:00+01:00', cakatNa: 'networkidle' });
     const stavBez = await stavStranky(bez.s);
-    const tabulkaStahovana = bez.poziadavky.some((u) => u.includes('docs.google.com') || u.startsWith(ADRESA_TABULIEK));
-    over(!tabulkaStahovana && stavBez.oznam === null && stavBez.riadky.every((r) => r === null), `${meno} ${obrazovka.nazov}: bez adresy tabuľky sa nič nesťahuje a platia bežné hodiny`);
+    const stahovane = bez.poziadavky.some((u) => u.startsWith(ADRESA_ZAZEMIA));
+    over(!stahovane && stavBez.oznam === null && stavBez.riadky.every((r) => r === null), `${meno} ${obrazovka.nazov}: bez adresy zázemia sa nič nesťahuje a platia bežné hodiny`);
     await bez.kontext.close();
   } finally {
     await prehliadac.close();
@@ -353,7 +346,7 @@ async function formular() {
     const { s, kontext, chyby } = await stranka(prehliadac, TELEFON, { cakatNa: 'networkidle' });
     const F = '#rezervacia [data-spatne]';
     await s.locator(F).scrollIntoViewIfNeeded();
-    over((await s.locator(`${F} [data-spatne-skuska]`).count()) === 1, 'bez kľúča formulára jasne hlási skúšobný režim');
+    over((await s.locator(`${F} [data-spatne-skuska]`).count()) === 1, 'bez zázemia jasne hlási skúšobný režim');
     await s.locator(`${F} [data-spatne-odoslat]`).click();
     await s.waitForTimeout(900);
     const chybyPoli = await s.$$eval(`${F} [data-chyba]:not([hidden])`, (p) => p.map((e) => e.dataset.chyba));
@@ -374,7 +367,7 @@ async function formular() {
     await s.locator(`${F} [data-spatne-odoslat]`).click();
     await s.waitForTimeout(400);
     const skuska = await s.locator(`${F} [data-spatne-sprava]`).textContent();
-    over(skuska?.startsWith('Skúšobný režim') && skuska.includes('Zavolajte mi späť – Skúška Kontroly'), 'skúšobný režim: nič neodošle a povie to', skuska ?? '');
+    over(skuska?.startsWith('Skúšobný režim') && skuska.includes('neodoslala'), 'skúšobný režim: nič neodošle a povie to', skuska ?? '');
     await snimka(s, 'zavolajte-skuska-390');
     over(chyby.length === 0, 'formulár bez chýb v konzole', chyby.slice(0, 2).join(' | '));
     await kontext.close();
@@ -693,7 +686,7 @@ try {
   over(false, 'kontrola spadla', chyba?.message?.split('\n')[0] ?? String(chyba));
 } finally {
   webServer.close();
-  tabulky.close();
+  zazemie.close();
 }
 
 const sprava = [`Kontrola etapy 4 – ${new Date().toLocaleString('sk-SK')}`, '', `V poriadku: ${hotove.length}`, `Problémy: ${problemy.length}`, ...problemy.map((p) => `  ! ${p}`)].join('\n');

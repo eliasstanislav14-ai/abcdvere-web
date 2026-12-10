@@ -1,0 +1,1051 @@
+---
+/**
+ * REZERVÁCIA NÁVŠTEVY SHOWROOMU (ZADANIE.md, kapitola 6.1)
+ *
+ * Deň → čas → údaje → hotovo, všetko v jednej karte. Voľné termíny dáva zázemie
+ * (src/lib/zazemie.ts); koľko miest v ktorom čase ostáva, sa človek nedozvie.
+ * Keď zázemie neodpovedá alebo majiteľ rezervácie vypol, karta odkáže na telefón
+ * a ponúkne „Zavolajte mi späť“.
+ */
+import { firma, type Adresa } from '../data/firma';
+import { odkazNavigacie } from '../lib/showroom';
+import { viazat } from '../lib/typografia';
+import OchranaUdajov from './OchranaUdajov.astro';
+import ZavolajteMi from './ZavolajteMi.astro';
+
+/** Adresa do potvrdenia. Ktorá platí, určí deň návštevy (sťahovanie, 5.4). */
+const miesto = (adresa: Adresa) => ({
+  // „Čapajevova 9“ → „na Čapajevovej 9“
+  kde: `na ${adresa.ulica.replace('Čapajevova', 'Čapajevovej')}`,
+  adresa: `${adresa.ulica}, ${adresa.psc} ${adresa.mesto}`,
+  navigacia: odkazNavigacie(adresa),
+});
+const miesta = { pred: miesto(firma.adresa.sucasna), po: miesto(firma.adresa.nova) };
+---
+
+<div
+  class="rez"
+  id="rezervacia-karta"
+  data-rezervacia
+  data-miesta={JSON.stringify(miesta)}
+  data-telefon={firma.telefon.text}
+>
+  <div class="rez__moj" data-moj hidden>
+    <p>Vaša návšteva: <strong data-moj-kedy></strong></p>
+    <button type="button" class="rez__odkaz" data-moj-zrusit>Zrušiť termín</button>
+  </div>
+
+  <ol class="rez__kroky" data-kroky>
+    <li data-krok="den" aria-current="step"><b aria-hidden="true">1</b>Deň</li>
+    <li data-krok="cas"><b aria-hidden="true">2</b>Čas</li>
+    <li data-krok="udaje"><b aria-hidden="true">3</b>Údaje</li>
+  </ol>
+
+  <!-- Kým prídu voľné termíny, je na ich mieste rovnako vysoká sivá mriežka. -->
+  <div data-panel="nacitava">
+    <p class="len-pre-citacky" role="status">Načítavame voľné termíny…</p>
+    <p class="rez__nadpis rez__kostra-nadpis" aria-hidden="true">&nbsp;</p>
+    <div class="rez__dni" aria-hidden="true">
+      {Array.from({ length: 28 }, () => <span class="rez__den rez__den--kostra" />)}
+    </div>
+  </div>
+
+  <div data-panel="den" hidden>
+    <h3 class="rez__nadpis" tabindex="-1" data-obdobie></h3>
+    <div class="rez__dni rez__dni--hlavicka" aria-hidden="true">
+      {['Po', 'Ut', 'St', 'Št', 'Pi', 'So', 'Ne'].map((den) => <span>{den}</span>)}
+    </div>
+    <div class="rez__dni" role="group" aria-label="Vyberte deň návštevy" data-dni></div>
+    <p class="rez__legenda" data-legenda>
+      <span><i></i>voľné termíny</span>
+      <span><i data-sive></i>{viazat('bez voľného termínu')}</span>
+    </p>
+    <p class="rez__oznam" data-nic-volne hidden>
+      Najbližšie dni sú už plné. Zavolajte nám, prosím, na <a href={firma.telefon.odkaz}>{firma.telefon.text}</a>.
+    </p>
+  </div>
+
+  <div data-panel="cas" hidden>
+    <div class="rez__zhrnutie">
+      <strong tabindex="-1" data-zvoleny-den></strong>
+      <button type="button" class="rez__odkaz" data-spat="den">Zmeniť deň</button>
+    </div>
+    <h3 class="rez__nadpis">Voľné časy</h3>
+    <div class="rez__casy" role="group" aria-label="Vyberte čas návštevy" data-casy></div>
+    <p class="rez__male">Návšteva trvá <span data-dlzka>45</span> minút.</p>
+  </div>
+
+  <form class="dopyt rez__formular" novalidate data-panel="udaje" hidden>
+    <div class="rez__zhrnutie">
+      <strong tabindex="-1" data-zvoleny-termin></strong>
+      <button type="button" class="rez__odkaz" data-spat="cas">Zmeniť</button>
+    </div>
+
+    <div class="dopyt__polia">
+      <div class="pole">
+        <label for="rez-meno">Meno a priezvisko</label>
+        <input id="rez-meno" name="meno" type="text" required maxlength="100" autocomplete="name" aria-describedby="rez-meno-chyba" />
+        <p class="pole__chyba" id="rez-meno-chyba" data-chyba="meno" hidden></p>
+      </div>
+      <div class="pole">
+        <label for="rez-telefon">Telefón</label>
+        <input id="rez-telefon" name="telefon" type="tel" required maxlength="30" autocomplete="tel" aria-describedby="rez-telefon-chyba" />
+        <p class="pole__chyba" id="rez-telefon-chyba" data-chyba="telefon" hidden></p>
+      </div>
+      <div class="pole pole--siroke">
+        <label for="rez-email">E-mail <span class="pole__nepovinne">(nepovinné)</span></label>
+        <input id="rez-email" name="email" type="email" maxlength="120" autocomplete="email" aria-describedby="rez-email-chyba" />
+        <p class="pole__chyba" id="rez-email-chyba" data-chyba="email" hidden></p>
+      </div>
+      <div class="pole pole--siroke">
+        <label for="rez-zaujem">O čo máte záujem? <span class="pole__nepovinne">(nepovinné)</span></label>
+        <textarea id="rez-zaujem" name="zaujem" rows="2" maxlength="1000" placeholder="Napríklad biele dvere do troch izieb"></textarea>
+      </div>
+
+      <!-- Pasca na roboty: človek toto pole nevidí a nevyplní. -->
+      <div class="dopyt__pasca" aria-hidden="true">
+        <label for="rez-web">Toto pole nechajte prázdne</label>
+        <input id="rez-web" name="web" type="text" tabindex="-1" autocomplete="off" />
+      </div>
+
+      <div class="pole pole--siroke">
+        <label class="volba volba--suhlas">
+          <input type="checkbox" name="suhlas" required aria-describedby="rez-suhlas-chyba" />
+          <span>Súhlasím so spracovaním údajov na vybavenie návštevy.</span>
+        </label>
+        <OchranaUdajov doba="12 mesiacov po návšteve" />
+        <p class="pole__chyba" id="rez-suhlas-chyba" data-chyba="suhlas" hidden></p>
+      </div>
+
+      <div class="rez__oznam pole--siroke" role="alert" tabindex="-1" data-hlasenie hidden>
+        <p><strong data-hlasenie-text></strong></p>
+        <div class="rez__casy" role="group" aria-label="Ďalšie voľné časy v tento deň" data-ine-casy hidden></div>
+      </div>
+
+      <div class="pole pole--siroke dopyt__odoslat">
+        <button type="submit" class="tlacidlo tlacidlo--zlte" data-odoslat>Rezervovať termín</button>
+      </div>
+    </div>
+  </form>
+
+  <div class="rez__hotovo" data-panel="hotovo" hidden>
+    <span class="rez__znak" aria-hidden="true">
+      <svg viewBox="0 0 24 24" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+    </span>
+    <p class="rez__veta" role="status" tabindex="-1">
+      Termín je rezervovaný: <strong data-hotovo-kedy></strong> Tešíme sa na vás <span data-hotovo-kde></span>.
+    </p>
+    <div class="rez__akcie">
+      <a class="tlacidlo tlacidlo--cierne" href="#" download="navsteva-abc-dvere.ics" data-kalendar>Pridať do kalendára</a>
+      <a class="tlacidlo" href="#" rel="noopener" target="_blank" data-navigovat>Navigovať</a>
+    </div>
+    <p class="rez__male">
+      Nehodí sa vám to? <button type="button" class="rez__odkaz" data-hotovo-zrusit>Zrušiť termín</button> alebo nám zavolajte na{' '}
+      <a href={firma.telefon.odkaz}>{firma.telefon.text}</a>.
+    </p>
+  </div>
+
+  <div class="rez__stav" data-panel="zrusit" hidden>
+    <h3 class="rez__nadpis rez__nadpis--velky" tabindex="-1" data-zrusit-nadpis></h3>
+    <p data-zrusit-text hidden></p>
+    <div class="rez__akcie">
+      <button type="button" class="tlacidlo tlacidlo--cierne" data-zrusit-ano>Áno, zrušiť termín</button>
+      <button type="button" class="tlacidlo" data-zrusit-nie>Nechať tak</button>
+    </div>
+  </div>
+
+  <div class="rez__stav" data-panel="vypadok" hidden>
+    <h3 class="rez__nadpis rez__nadpis--velky" tabindex="-1">
+      Rezerváciu sa teraz nepodarilo načítať. Zavolajte nám na <a href={firma.telefon.odkaz}>{firma.telefon.text}</a>.
+    </h3>
+    <div class="rez__akcie">
+      <button type="button" class="tlacidlo" data-znova>Skúsiť znova</button>
+    </div>
+  </div>
+
+  <div class="rez__stav" data-panel="vypnute" hidden>
+    <h3 class="rez__nadpis rez__nadpis--velky" tabindex="-1">
+      Termín si, prosím, dohodnite telefonicky na <a href={firma.telefon.odkaz}>{firma.telefon.text}</a>.
+    </h3>
+    <p>Rezervácie cez web sú teraz vypnuté.</p>
+  </div>
+
+  <!-- Náhrada za kalendár: pri výpadku sa ukáže sama, inak po kliknutí. -->
+  <div class="rez__nahrada" data-nahrada hidden>
+    <ZavolajteMi id="spatne" />
+  </div>
+  <p class="rez__pata" data-pata hidden>
+    Nevyhovuje vám žiadny termín? <button type="button" class="rez__odkaz" aria-expanded="false" data-ukaz-nahradu>Zavolajte mi späť</button>
+  </p>
+
+  <noscript>
+    <p>Termín návštevy si dohodnite telefonicky na <a href={firma.telefon.odkaz}>{firma.telefon.text}</a>.</p>
+  </noscript>
+</div>
+
+<script>
+  import { celyDen, cisloDna, citajTerminy, denVTyzdni, nazovObdobia, posunDen, skratkaMesiaca, suborKalendara, type VolneTerminy } from '../lib/rezervacia';
+  import { jeRobot } from '../lib/dopyt';
+  import { fazaShowroomu } from '../lib/showroom';
+  import { trvanie, zariadenie, zavolaj } from '../lib/zazemie';
+
+  type Panel = 'nacitava' | 'den' | 'cas' | 'udaje' | 'hotovo' | 'zrusit' | 'vypadok' | 'vypnute';
+  interface MojTermin {
+    kod: string;
+    den: string;
+    cas: string;
+    /** Okamih návštevy ako ho vrátilo zázemie. */
+    zaciatok: string;
+  }
+
+  const PAMAT = 'abc-rezervacia';
+  /** Po takejto dobe sa voľné časy pri návrate na stránku overia znova. */
+  const STARE_PO_MS = 60_000;
+
+  const karta = document.querySelector<HTMLElement>('[data-rezervacia]');
+  if (karta) spusti(karta);
+
+  function spusti(karta: HTMLElement) {
+    const najdi = <T extends HTMLElement = HTMLElement>(vyber: string) => karta.querySelector<T>(vyber)!;
+    const formular = najdi<HTMLFormElement>('[data-panel="udaje"]');
+    const telefon = karta.dataset.telefon ?? '';
+    const miesta = JSON.parse(karta.dataset.miesta ?? '{}') as Record<'pred' | 'po', { kde: string; adresa: string; navigacia: string }>;
+    const { stahovanie = '', pasmo = 'Europe/Bratislava' } = document.body.dataset;
+
+    let terminy: VolneTerminy | null = null;
+    let nacitane = 0;
+    let panel: Panel = 'nacitava';
+    let den = '';
+    let cas = '';
+    /** Číslo rozpracovanej rezervácie – pri opakovanom odoslaní ostáva rovnaké, aby nevznikla druhá. */
+    let kod = crypto.randomUUID();
+    let moj = citajMoj();
+    let rusim: { kod: string; nazov: string } | null = null;
+
+    const velkePrve = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+    const kedySlovom = (t: { den: string; cas: string }) => `${celyDen(t.den)} o\u00a0${t.cas}`;
+
+    // --- Prepínanie krokov ----------------------------------------------------------------
+    const KROKY: Panel[] = ['den', 'cas', 'udaje'];
+
+    function ukaz(novy: Panel, { fokus = true } = {}) {
+      const spat = KROKY.indexOf(novy) < KROKY.indexOf(panel);
+      const zmena = novy !== panel;
+      panel = novy;
+      for (const prvok of karta.querySelectorAll<HTMLElement>('[data-panel]')) prvok.hidden = prvok.dataset.panel !== novy;
+      karta.dataset.smer = spat ? 'spat' : 'dalej';
+
+      const poradie = novy === 'nacitava' ? 0 : KROKY.indexOf(novy);
+      najdi('[data-kroky]').hidden = poradie === -1;
+      for (const [i, krok] of [...karta.querySelectorAll<HTMLElement>('[data-krok]')].entries()) {
+        krok.toggleAttribute('data-hotovy', i < poradie);
+        if (i === poradie) krok.setAttribute('aria-current', 'step');
+        else krok.removeAttribute('aria-current');
+      }
+
+      const nahradny = novy === 'vypadok' || novy === 'vypnute';
+      if (nahradny || novy === 'hotovo' || novy === 'zrusit') nastavNahradu(nahradny);
+      najdi('[data-pata]').hidden = !KROKY.includes(novy) && novy !== 'nacitava';
+      ukazMoj();
+
+      if (!zmena || !fokus) return;
+      // Keď je začiatok karty nad obrazovkou (dlhší predošlý krok), vráti sa k nemu.
+      const aktivny = najdi(`[data-panel="${novy}"]`);
+      if (karta.getBoundingClientRect().top < 0) karta.scrollIntoView({ block: 'start' });
+      aktivny.querySelector<HTMLElement>('[tabindex="-1"]')?.focus({ preventScroll: true });
+    }
+
+    function nastavNahradu(viditelna: boolean) {
+      najdi('[data-nahrada]').hidden = !viditelna;
+      najdi('[data-ukaz-nahradu]').setAttribute('aria-expanded', String(viditelna));
+    }
+
+    // --- Voľné termíny --------------------------------------------------------------------
+    async function nacitaj(): Promise<boolean> {
+      try {
+        const odpoved = citajTerminy(await zavolaj('volne_terminy'));
+        if (!odpoved) throw new Error('nezrozumiteľná odpoveď');
+        terminy = odpoved;
+        nacitane = Date.now();
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    /** Načíta termíny a ukáže výber dňa (alebo prečo sa nedá). */
+    async function zacni({ fokus = false } = {}) {
+      if (!terminy) ukaz('nacitava', { fokus: false });
+      if (!(await nacitaj())) return ukaz('vypadok', { fokus });
+      if (terminy!.stav === 'vypnute') return ukaz('vypnute', { fokus });
+      kresliDni();
+      ukaz('den', { fokus });
+    }
+
+    /** Obnoví termíny potichu, bez toho, aby človeku zmizlo, čo práve robí. */
+    async function obnov() {
+      if (!(await nacitaj()) || !terminy) return;
+      if (terminy.stav === 'vypnute') {
+        if (KROKY.includes(panel)) ukaz('vypnute', { fokus: false });
+        return;
+      }
+      if (panel === 'den') kresliDni();
+      if (panel === 'cas') {
+        if (!terminy.dni[den]) {
+          kresliDni();
+          ukaz('den', { fokus: false });
+        } else kresliCasy(najdi('[data-casy]'));
+      }
+    }
+
+    function kresliDni() {
+      const t = terminy!;
+      const posledny = posunDen(t.dnes, t.pocetDni - 1);
+      najdi('[data-obdobie]').textContent = nazovObdobia(t.dnes, posledny);
+      const tlacidla: HTMLElement[] = Array.from({ length: denVTyzdni(t.dnes) }, () => {
+        const prazdny = document.createElement('span');
+        prazdny.setAttribute('aria-hidden', 'true');
+        return prazdny;
+      });
+      for (let i = 0; i < t.pocetDni; i++) {
+        const tentoDen = posunDen(t.dnes, i);
+        const volny = (t.dni[tentoDen]?.length ?? 0) > 0;
+        const tlacidlo = document.createElement('button');
+        tlacidlo.type = 'button';
+        tlacidlo.className = 'rez__den';
+        tlacidlo.disabled = !volny;
+        tlacidlo.dataset.den = tentoDen;
+        tlacidlo.setAttribute('aria-label', `${celyDen(tentoDen)}${volny ? '' : ', bez voľného termínu'}`);
+        tlacidlo.setAttribute('aria-pressed', String(tentoDen === den));
+        const cislo = document.createElement('b');
+        cislo.textContent = cisloDna(tentoDen);
+        const popis = document.createElement('small');
+        popis.textContent = i === 0 ? 'dnes' : skratkaMesiaca(tentoDen);
+        tlacidlo.append(cislo, popis);
+        tlacidla.push(tlacidlo);
+      }
+      najdi('[data-dni]').replaceChildren(...tlacidla);
+      const niecoVolne = Object.keys(t.dni).length > 0;
+      najdi('[data-nic-volne]').hidden = niecoVolne;
+      najdi('[data-legenda]').hidden = !niecoVolne;
+    }
+
+    function kresliCasy(kam: HTMLElement) {
+      kam.replaceChildren(
+        ...(terminy?.dni[den] ?? []).map((hodnota) => {
+          const tlacidlo = document.createElement('button');
+          tlacidlo.type = 'button';
+          tlacidlo.className = 'rez__cas';
+          tlacidlo.dataset.cas = hodnota;
+          tlacidlo.textContent = hodnota;
+          tlacidlo.setAttribute('aria-pressed', String(hodnota === cas));
+          return tlacidlo;
+        }),
+      );
+    }
+
+    najdi('[data-dni]').addEventListener('click', (udalost) => {
+      const tlacidlo = (udalost.target as Element).closest<HTMLButtonElement>('[data-den]');
+      if (!tlacidlo) return;
+      if (tlacidlo.dataset.den !== den) cas = '';
+      den = tlacidlo.dataset.den!;
+      najdi('[data-zvoleny-den]').textContent = velkePrve(celyDen(den));
+      najdi('[data-dlzka]').textContent = String(terminy!.dlzka);
+      kresliCasy(najdi('[data-casy]'));
+      ukaz('cas');
+    });
+
+    const zvolCas = (udalost: Event) => {
+      const tlacidlo = (udalost.target as Element).closest<HTMLButtonElement>('[data-cas]');
+      if (!tlacidlo) return;
+      cas = tlacidlo.dataset.cas!;
+      hlasenie('');
+      najdi('[data-zvoleny-termin]').textContent = velkePrve(kedySlovom({ den, cas }));
+      ukaz('udaje');
+    };
+    najdi('[data-casy]').addEventListener('click', zvolCas);
+    najdi('[data-ine-casy]').addEventListener('click', (udalost) => {
+      zvolCas(udalost);
+      najdi('[data-odoslat]').focus();
+    });
+
+    for (const tlacidlo of karta.querySelectorAll<HTMLElement>('[data-spat]')) {
+      tlacidlo.addEventListener('click', () => {
+        const kam = tlacidlo.dataset.spat as 'den' | 'cas';
+        hlasenie('');
+        if (kam === 'den' || !terminy?.dni[den]) {
+          kresliDni();
+          ukaz('den');
+        } else {
+          kresliCasy(najdi('[data-casy]'));
+          ukaz('cas');
+        }
+      });
+    }
+    najdi('[data-znova]').addEventListener('click', () => void zacni({ fokus: true }));
+    najdi('[data-ukaz-nahradu]').addEventListener('click', () => {
+      const ukazat = Boolean(najdi('[data-nahrada]').hidden);
+      nastavNahradu(ukazat);
+      if (ukazat) najdi('[data-nahrada] input').focus();
+    });
+
+    // --- Údaje a odoslanie ----------------------------------------------------------------
+    const text = (nazov: string) => ((formular.elements.namedItem(nazov) as HTMLInputElement | null)?.value ?? '').trim();
+
+    function skontroluj(): Record<string, string> {
+      const chyby: Record<string, string> = {};
+      if (!text('meno')) chyby.meno = 'Napíšte svoje meno.';
+      const cislic = (text('telefon').match(/\d/g) ?? []).length;
+      if (cislic === 0) chyby.telefon = 'Napíšte telefónne číslo. Ozveme sa, keby sa niečo zmenilo.';
+      else if (cislic < 9) chyby.telefon = 'Telefónne číslo je príliš krátke. Skontrolujte ho, prosím.';
+      if (text('email') && !/^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(text('email'))) chyby.email = 'E-mail nie je celý. Skontrolujte ho, prosím.';
+      if (!formular.querySelector<HTMLInputElement>('[name="suhlas"]')!.checked) chyby.suhlas = 'Bez súhlasu vám termín nemôžeme rezervovať.';
+      return chyby;
+    }
+
+    function ukazChyby(chyby: Record<string, string>) {
+      for (const prvok of formular.querySelectorAll<HTMLElement>('[data-chyba]')) {
+        const chyba = chyby[prvok.dataset.chyba!] ?? '';
+        prvok.textContent = chyba;
+        prvok.hidden = chyba === '';
+        const policko = formular.querySelector(`[name="${prvok.dataset.chyba}"]`);
+        if (chyba) policko?.setAttribute('aria-invalid', 'true');
+        else policko?.removeAttribute('aria-invalid');
+      }
+    }
+
+    /** Hlásenie nad tlačidlom; s `casy` ponúkne aj iné voľné časy v ten istý deň. */
+    function hlasenie(sprava: string, { casy = false } = {}) {
+      const okno = najdi('[data-hlasenie]');
+      najdi('[data-hlasenie-text]').textContent = sprava;
+      const zoznam = najdi('[data-ine-casy]');
+      zoznam.hidden = !casy;
+      if (casy) kresliCasy(zoznam);
+      okno.hidden = sprava === '';
+      if (sprava) {
+        okno.scrollIntoView({ block: 'nearest' });
+        okno.focus({ preventScroll: true });
+      }
+    }
+
+    formular.addEventListener('input', () => {
+      const viditelne = [...formular.querySelectorAll<HTMLElement>('[data-chyba]:not([hidden])')].map((p) => p.dataset.chyba!);
+      if (viditelne.length === 0) return;
+      const chyby = skontroluj();
+      ukazChyby(Object.fromEntries(viditelne.filter((k) => chyby[k]).map((k) => [k, chyby[k]!])));
+    });
+
+    formular.addEventListener('submit', async (udalost) => {
+      udalost.preventDefault();
+      const chyby = skontroluj();
+      ukazChyby(chyby);
+      const prva = Object.keys(chyby)[0];
+      if (prva) {
+        const policko = formular.querySelector<HTMLElement>(`[name="${prva}"]`)!;
+        policko.closest('.pole')?.scrollIntoView({ block: 'start' });
+        policko.focus({ preventScroll: true });
+        return;
+      }
+
+      hlasenie('');
+      const tlacidlo = najdi<HTMLButtonElement>('[data-odoslat]');
+      tlacidlo.disabled = true;
+      tlacidlo.textContent = 'Rezervujem…';
+      let vysledok = 'chyba';
+      let zaciatok = '';
+      try {
+        // Robot: vyplnená pasca alebo odoslanie hneď po načítaní. Tvárime sa, že je hotovo, a nič neposielame.
+        const odpoved = jeRobot(text('web'))
+          ? { vysledok: 'ok', zaciatok: new Date().toISOString() }
+          : await zavolaj<{ vysledok: string; zaciatok?: string }>('rezervuj', {
+              den, cas, kod,
+              meno: text('meno'), telefon: text('telefon'), email: text('email'), zaujem: text('zaujem'),
+              suhlas: true, trvanie: trvanie(), zariadenie: zariadenie(),
+            });
+        vysledok = odpoved.vysledok;
+        zaciatok = odpoved.zaciatok ?? '';
+      } catch {
+        vysledok = 'chyba';
+      }
+      tlacidlo.disabled = false;
+      tlacidlo.textContent = 'Rezervovať termín';
+
+      if (vysledok === 'ok') return hotovo({ kod, den, cas, zaciatok });
+      if (vysledok === 'vypnute') return ukaz('vypnute');
+      if (vysledok === 'limit') return hlasenie(`Dnes ste si rezervovali už viac termínov. Ďalší s vami radi dohodneme na ${telefon}.`);
+      if (vysledok === 'obsadene') {
+        await nacitaj();
+        cas = '';
+        const ostali = (terminy?.dni[den]?.length ?? 0) > 0;
+        return hlasenie(
+          `Tento termín si práve niekto rezervoval. Vyberte si, prosím, iný${ostali ? '.' : ' deň.'}`,
+          { casy: ostali },
+        );
+      }
+      if (vysledok === 'neplatne') return hlasenie(`Niektorý údaj sa nám nepozdáva. Skontrolujte ho, prosím, alebo zavolajte ${telefon}.`);
+      hlasenie(`Rezerváciu sa nepodarilo odoslať. Skúste to znova alebo zavolajte ${telefon}.`);
+    });
+
+    // --- Hotovo ---------------------------------------------------------------------------
+    let odkazKalendara = '';
+
+    function hotovo(termin: MojTermin) {
+      const okamih = new Date(termin.zaciatok);
+      const miesto = miesta[fazaShowroomu(okamih, stahovanie, pasmo).prestahovane ? 'po' : 'pred'];
+      najdi('[data-hotovo-kedy]').textContent = `${kedySlovom(termin)}.`;
+      najdi('[data-hotovo-kde]').textContent = miesto.kde;
+      najdi<HTMLAnchorElement>('[data-navigovat]').href = miesto.navigacia;
+
+      const zrusit = new URL(window.location.href);
+      zrusit.hash = `zrusit=${termin.kod}`;
+      if (odkazKalendara) URL.revokeObjectURL(odkazKalendara);
+      odkazKalendara = URL.createObjectURL(
+        new Blob(
+          [
+            suborKalendara({
+              kod: termin.kod,
+              zaciatok: okamih,
+              dlzkaMin: terminy?.dlzka ?? 45,
+              nazov: 'Návšteva showroomu ABC DVERE',
+              miesto: miesto.adresa,
+              popis: `Tel. ${telefon}\nZrušiť termín: ${zrusit}`,
+            }),
+          ],
+          { type: 'text/calendar;charset=utf-8' },
+        ),
+      );
+      najdi<HTMLAnchorElement>('[data-kalendar]').href = odkazKalendara;
+
+      zapamatajMoj(termin);
+      formular.reset();
+      kod = crypto.randomUUID();
+      ukaz('hotovo');
+    }
+
+    // --- Vlastný termín: pripomenutie a zrušenie --------------------------------------------
+    function citajMoj(): MojTermin | null {
+      try {
+        const ulozeny = JSON.parse(localStorage.getItem(PAMAT) ?? 'null') as MojTermin | null;
+        return ulozeny && new Date(ulozeny.zaciatok).getTime() > Date.now() ? ulozeny : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function zapamatajMoj(termin: MojTermin | null) {
+      moj = termin;
+      try {
+        if (termin) localStorage.setItem(PAMAT, JSON.stringify(termin));
+        else localStorage.removeItem(PAMAT);
+      } catch {
+        /* súkromné okno – nevadí, len si to prehliadač nezapamätá */
+      }
+    }
+
+    function ukazMoj() {
+      najdi('[data-moj]').hidden = !moj || panel === 'hotovo' || panel === 'zrusit';
+      if (moj) najdi('[data-moj-kedy]').textContent = kedySlovom(moj);
+    }
+
+    /** Opýta sa, či naozaj zrušiť. Kód má len ten, kto si termín rezervoval. */
+    function opytajSa(kodTerminu: string, nazov: string) {
+      rusim = { kod: kodTerminu, nazov };
+      najdi('[data-zrusit-nadpis]').textContent = `Naozaj zrušiť návštevu – ${nazov}?`;
+      najdi('[data-zrusit-text]').hidden = true;
+      najdi('[data-zrusit-ano]').hidden = false;
+      najdi('[data-zrusit-nie]').textContent = 'Nechať tak';
+      ukaz('zrusit');
+    }
+
+    function zrusitHlasenie(nadpis: string, dalej: string) {
+      rusim = null;
+      najdi('[data-zrusit-nadpis]').textContent = nadpis;
+      najdi('[data-zrusit-ano]').hidden = true;
+      najdi('[data-zrusit-nie]').textContent = dalej;
+      ukaz('zrusit');
+      najdi('[data-zrusit-nadpis]').focus({ preventScroll: true });
+    }
+
+    najdi('[data-moj-zrusit]').addEventListener('click', () => moj && opytajSa(moj.kod, kedySlovom(moj)));
+    najdi('[data-hotovo-zrusit]').addEventListener('click', () => moj && opytajSa(moj.kod, kedySlovom(moj)));
+    najdi('[data-zrusit-nie]').addEventListener('click', () => void zacni({ fokus: true }));
+    najdi('[data-zrusit-ano]').addEventListener('click', async () => {
+      if (!rusim) return;
+      const { kod: kodTerminu } = rusim;
+      const tlacidlo = najdi<HTMLButtonElement>('[data-zrusit-ano]');
+      tlacidlo.disabled = true;
+      const stav = await zavolaj<{ stav: string }>('zrus_moj_termin', { kod: kodTerminu }).then((o) => o.stav, () => 'chyba');
+      tlacidlo.disabled = false;
+      if (stav === 'chyba') {
+        const veta = najdi('[data-zrusit-text]');
+        veta.textContent = `Nepodarilo sa to. Skúste to znova alebo zavolajte ${telefon}.`;
+        veta.hidden = false;
+        return;
+      }
+      if (moj?.kod === kodTerminu) zapamatajMoj(null);
+      zrusitHlasenie(stav === 'prebehla' ? 'Tento termín už prebehol.' : 'Termín je zrušený. Ďakujeme, že ste nám dali vedieť.', 'Vybrať iný termín');
+    });
+
+    /** Odkaz „Zrušiť termín“ uložený v kalendári: …#zrusit=kód */
+    async function zrusenieZOdkazu() {
+      const kodTerminu = window.location.hash.match(/^#zrusit=([\w-]+)$/)?.[1];
+      if (!kodTerminu) return false;
+      // Kód nemá ostať v adrese (história, zdieľanie stránky).
+      history.replaceState(null, '', '#rezervacia');
+      document.querySelector('#rezervacia')?.scrollIntoView();
+      const t = await zavolaj<{ stav: string; den?: string; cas?: string }>('moj_termin', { kod: kodTerminu }).catch(() => null);
+      if (!t) {
+        ukaz('vypadok');
+        return true;
+      }
+      if (t.stav === 'plati' && t.den && t.cas) opytajSa(kodTerminu, kedySlovom({ den: t.den, cas: t.cas }));
+      else if (t.stav === 'zrusena') zrusitHlasenie('Tento termín je už zrušený.', 'Vybrať iný termín');
+      else if (t.stav === 'prebehla') zrusitHlasenie('Tento termín už prebehol.', 'Vybrať iný termín');
+      else zrusitHlasenie('Takýto termín sme nenašli.', 'Vybrať termín');
+      return true;
+    }
+
+    // --- Spustenie --------------------------------------------------------------------------
+    najdi('[data-pata]').hidden = false;
+    ukazMoj();
+    window.addEventListener('hashchange', () => void zrusenieZOdkazu());
+
+    // Termíny sa načítajú, až keď sa človek k rezervácii priblíži – úvod stránky nespomalia.
+    const spust = async () => {
+      if (!(await zrusenieZOdkazu())) await zacni();
+    };
+    if (/^#(rezervacia|kontakt|zrusit=)/.test(window.location.hash) || !('IntersectionObserver' in window)) void spust();
+    else {
+      const strazca = new IntersectionObserver(
+        (zaznamy) => {
+          if (!zaznamy.some((z) => z.isIntersecting)) return;
+          strazca.disconnect();
+          void spust();
+        },
+        { rootMargin: '800px' },
+      );
+      strazca.observe(karta);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && nacitane > 0 && Date.now() - nacitane > STARE_PO_MS) void obnov();
+    });
+  }
+</script>
+
+<style is:global>
+  /* Časť obsahu karty vzniká až v prehliadači, preto sú štýly spoločné (predpona .rez). */
+  .rez {
+    display: grid;
+    gap: var(--r-5);
+  }
+
+  .rez__nadpis {
+    font-size: 1.1875rem;
+    font-stretch: var(--sirka-siroka);
+    font-weight: 750;
+    line-height: 1.25;
+    margin-bottom: var(--r-3);
+  }
+
+  .rez__nadpis--velky {
+    margin: 0;
+    font-size: clamp(1.375rem, 1.1rem + 1.2vw, 1.875rem);
+    font-stretch: 92%;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+
+  .rez [tabindex='-1']:focus {
+    outline: none;
+  }
+
+  .rez a:not(.tlacidlo),
+  .rez__odkaz {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: var(--zlta);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+
+  .rez a:not(.tlacidlo):hover,
+  .rez__odkaz:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .rez .ochrana-veta a {
+    font-weight: 600;
+    text-decoration-color: currentColor;
+    text-decoration-thickness: 1px;
+  }
+
+  .rez__male {
+    margin-top: var(--r-3);
+    color: var(--kovanie);
+    font-size: var(--text-maly);
+  }
+
+  /* --- Vlastný termín ------------------------------------------------------------ */
+  .rez__moj,
+  .rez__zhrnutie,
+  .rez__oznam {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--r-2) var(--r-5);
+    padding: var(--r-3) var(--r-4);
+    border-left: 6px solid var(--zlta);
+    background: var(--letakova-siva);
+  }
+
+  .rez__zhrnutie {
+    margin-bottom: var(--r-5);
+  }
+
+  .rez__zhrnutie strong {
+    font-size: 1.1875rem;
+    line-height: 1.25;
+  }
+
+  .rez__oznam {
+    display: grid;
+    gap: var(--r-3);
+    border-left-color: var(--cierna);
+    background: #fff3c4;
+  }
+
+  .rez p.rez__oznam {
+    display: block;
+    margin-top: var(--r-4);
+  }
+
+  .rez__oznam .rez__cas {
+    background: var(--papier);
+  }
+
+  /* --- Kroky ---------------------------------------------------------------------- */
+  .rez__kroky {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--r-2) var(--r-5);
+    color: var(--kovanie);
+    font-size: var(--text-maly);
+    font-weight: 650;
+  }
+
+  .rez__kroky li {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+  }
+
+  .rez__kroky b {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    font-size: 0.875rem;
+    line-height: 1;
+    transition: background-color var(--rychlo);
+  }
+
+  .rez__kroky [aria-current] {
+    color: var(--cierna);
+  }
+
+  .rez__kroky [aria-current] b {
+    border-color: var(--zlta);
+    background: var(--zlta);
+  }
+
+  .rez__kroky [data-hotovy] {
+    color: var(--cierna);
+  }
+
+  .rez__kroky [data-hotovy] b {
+    border-color: var(--cierna);
+    background: var(--cierna);
+    color: var(--papier);
+  }
+
+  /* --- Deň: týždne pod sebou (Po – Ne), všetko naraz bez posúvania ----------------- */
+  .rez__dni {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: clamp(0.25rem, 1vw, 0.5rem);
+  }
+
+  .rez__dni--hlavicka {
+    margin-bottom: var(--r-2);
+    color: var(--kovanie);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .rez__den {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 0.125rem;
+    min-height: 3.875rem;
+    padding: 0.25rem 0;
+    border: 2px solid var(--cierna);
+    background: var(--papier);
+    line-height: 1;
+    cursor: pointer;
+    transition:
+      background-color var(--rychlo),
+      border-color var(--rychlo),
+      transform var(--rychlo);
+  }
+
+  .rez__den b {
+    font-size: 1.5rem;
+    font-stretch: var(--sirka-uzka);
+    font-weight: 850;
+  }
+
+  .rez__den small {
+    color: var(--kovanie);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .rez__den:hover:enabled,
+  .rez__cas:hover {
+    background: var(--svetlo);
+  }
+
+  .rez__den:active:enabled,
+  .rez__cas:active {
+    transform: scale(0.96);
+  }
+
+  .rez__den[aria-pressed='true']:enabled,
+  .rez__cas[aria-pressed='true'] {
+    border-color: var(--zlta);
+    background: var(--zlta);
+  }
+
+  .rez__den[aria-pressed='true'] small {
+    color: var(--cierna);
+  }
+
+  .rez__den:disabled {
+    border-color: transparent;
+    background: var(--letakova-siva);
+    color: #868c93;
+    cursor: default;
+  }
+
+  .rez__den:disabled b {
+    font-weight: 600;
+  }
+
+  .rez__den:disabled small {
+    color: inherit;
+  }
+
+  .rez__den--kostra {
+    border-color: transparent;
+    background: var(--letakova-siva);
+    animation: rez-kostra 1.4s ease-in-out infinite alternate;
+  }
+
+  .rez__kostra-nadpis {
+    width: 9rem;
+    background: var(--letakova-siva);
+  }
+
+  .rez__legenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--r-1) var(--r-5);
+    margin-top: var(--r-4);
+    color: var(--kovanie);
+    font-size: var(--text-maly);
+  }
+
+  .rez__legenda span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+  }
+
+  .rez__legenda i {
+    width: 0.9rem;
+    height: 0.9rem;
+    border: 2px solid var(--cierna);
+  }
+
+  .rez__legenda [data-sive] {
+    border-color: transparent;
+    background: #dfe2e6;
+  }
+
+  /* --- Čas: len voľné termíny, veľké tlačidlá ---------------------------------------- */
+  .rez__casy {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--r-2);
+  }
+
+  .rez__cas {
+    min-height: 3.5rem;
+    border: 2px solid var(--cierna);
+    background: var(--papier);
+    font-size: 1.375rem;
+    font-stretch: 80%;
+    font-weight: 750;
+    cursor: pointer;
+    transition:
+      background-color var(--rychlo),
+      transform var(--rychlo);
+  }
+
+  .rez__formular {
+    max-width: none;
+    gap: 0;
+  }
+
+  /* --- Hotovo --------------------------------------------------------------------- */
+  .rez__hotovo,
+  .rez__stav {
+    display: grid;
+    justify-items: start;
+    gap: var(--r-5);
+  }
+
+  .rez__znak {
+    display: grid;
+    place-items: center;
+    width: 4.5rem;
+    height: 4.5rem;
+    border-radius: 50%;
+    background: var(--zlta);
+  }
+
+  .rez__znak svg {
+    width: 2.25rem;
+    height: 2.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 24;
+  }
+
+  .rez__veta {
+    max-width: 30ch;
+    font-size: clamp(1.5rem, 1.15rem + 1.5vw, 2.125rem);
+    font-weight: 600;
+    line-height: 1.22;
+  }
+
+  .rez__veta strong {
+    font-weight: 800;
+  }
+
+  .rez__akcie {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--r-3);
+  }
+
+  .rez__akcie .tlacidlo {
+    min-height: 3.25rem;
+  }
+
+  .rez__hotovo .rez__male {
+    margin: 0;
+  }
+
+  .rez__nahrada,
+  .rez__pata {
+    padding-top: var(--r-5);
+    border-top: 1px solid var(--ciara);
+  }
+
+  .rez__nahrada + .rez__pata {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .rez__nahrada[hidden] + .rez__pata {
+    padding-top: var(--r-4);
+    border-top: 1px solid var(--ciara);
+  }
+
+  .rez__nahrada:not([hidden]) + .rez__pata {
+    display: none;
+  }
+
+  @media (min-width: 40rem) {
+    .rez__casy {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .rez__den {
+      min-height: 4.25rem;
+    }
+  }
+
+  /* --- Pohyb: krok sa prisunie ako posuvné dvere -------------------------------------- */
+  @media (prefers-reduced-motion: no-preference) {
+    .rez [data-panel]:not([hidden], [data-panel='nacitava']) {
+      animation: rez-prichod 380ms var(--plynulo);
+    }
+
+    .rez[data-smer='spat'] [data-panel]:not([hidden], [data-panel='nacitava']) {
+      --rez-odkial: -1.5rem;
+    }
+
+    .rez__znak {
+      animation: rez-znak 420ms var(--plynulo) 80ms backwards;
+    }
+
+    .rez__znak svg {
+      animation: rez-fajka 380ms ease-out 320ms backwards;
+    }
+  }
+
+  @keyframes rez-prichod {
+    from {
+      opacity: 0;
+      transform: translateX(var(--rez-odkial, 1.5rem));
+    }
+  }
+
+  @keyframes rez-kostra {
+    to {
+      opacity: 0.5;
+    }
+  }
+
+  @keyframes rez-znak {
+    from {
+      transform: scale(0.4);
+      opacity: 0;
+    }
+  }
+
+  @keyframes rez-fajka {
+    from {
+      stroke-dashoffset: 24;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+</style>

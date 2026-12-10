@@ -1,0 +1,32 @@
+---
+/**
+ * KRÁTKA VETA O OSOBNÝCH ÚDAJOCH pod súhlasom vo formulári – kto ich vidí,
+ * dokedy ostanú uložené a odkaz na podrobnosti (ZADANIE.md, kapitoly 6.9 a 7).
+ */
+import { cesta } from '../lib/cesta';
+
+interface Props {
+  /** Kedy sa údaje samy vymažú, napr. „po 24 mesiacoch“. */
+  doba: string;
+}
+
+const { doba } = Astro.props;
+---
+
+<p class="ochrana-veta">
+  Údaje vidí len ABC DVERE. Najneskôr {doba} sa samy vymažú.{' '}
+  <a href={cesta('ochrana-osobnych-udajov/')} target="_blank">Ako s údajmi narábame</a>
+</p>
+
+<style>
+  .ochrana-veta {
+    color: var(--kovanie);
+    font-size: var(--text-maly);
+  }
+
+  .ochrana-veta a {
+    color: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+</style>

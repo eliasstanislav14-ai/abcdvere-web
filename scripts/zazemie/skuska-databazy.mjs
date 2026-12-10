@@ -153,6 +153,11 @@ try {
   over('ručne nad počet: najprv upozornenie s počtom', ruc.vysledok === 'plne' && ruc.obsadene === 3 && ruc.kapacita === 2, ruc);
   over('ručne nad počet po potvrdení prejde', (await sprava('pridaj_rezervaciu', { den: '2026-12-15', cas: '10:30', meno: 'Ručný', nadPocet: true })).vysledok === 'ok');
   over('zákazník si „nad počet“ nevymôže', (await rezervuj(zakaznik({ nadPocet: true, nad_pocet: true }))).vysledok === 'obsadene');
+  const opakovana = zakaznik({ den: '2026-12-18', kod: '22222222-2222-4222-8222-222222222222' });
+  await rezervuj(opakovana);
+  const druhyRaz = await rezervuj(opakovana);
+  over('opakované odoslanie tej istej rezervácie nevyrobí druhú', druhyRaz.vysledok === 'ok' && (await pocet('public.rezervacie', `kod = '${opakovana.kod}' or telefon = '${opakovana.telefon}'`)) === 1, druhyRaz);
+  over('cudzie číslo rezervácie sa nedá použiť', (await kodChyby(() => rezervuj(zakaznik({ den: '2026-12-18', cas: '9:00', kod: opakovana.kod })))) !== null);
   over('mimo mriežky časov nejde', (await rezervuj(zakaznik({ cas: '10:31' }))).vysledok === 'obsadene');
   over('mimo otváracích hodín nejde', (await rezervuj(zakaznik({ cas: '20:15' }))).vysledok === 'obsadene');
   over('v sobotu nejde', (await rezervuj(zakaznik({ den: '2026-12-12' }))).vysledok === 'obsadene');
@@ -330,4 +335,4 @@ try {
 }
 
 console.log(chyby.length === 0 ? `\nVŠETKO V PORIADKU – ${dobre} kontrol.` : `\n${chyby.length} CHÝB, ${dobre} kontrol v poriadku:\n- ${chyby.join('\n- ')}`);
-process.exitCode = chyby.length === 0 ? 0 : 1;
+process.exit(chyby.length === 0 ? 0 : 1);

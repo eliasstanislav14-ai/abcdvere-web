@@ -2,14 +2,15 @@
 /**
  * REZERVÁCIA A KONTAKT (ZADANIE.md, kapitoly 6.1 a 5.7)
  *
- * Vľavo formulár „Zavolajte mi späť“. Vlastná online rezervácia na zázemí webu
- * príde v etape 5 (kapitola 6.9) – Cal.com sa nepoužije (zadanie v8).
- * Vpravo vždy „Radšej zavoláte?“, adresa a otváracie hodiny (aj s výnimkou z hodín).
+ * Vľavo rezervácia návštevy; kým zázemie webu (6.9) nie je pripojené, je tam
+ * formulár „Zavolajte mi späť“. Vpravo vždy „Radšej zavoláte?“, adresa a otváracie hodiny (aj s výnimkou z hodín).
  */
 import { firma } from '../data/firma';
-import { NAZOV_DNA, zoskupHodiny } from '../lib/otvorene';
+import { riadkyHodin } from '../lib/hodiny-web';
+import { jeZazemie } from '../lib/nastavenia';
 import { odkazNavigacie, stavShowroomu } from '../lib/showroom';
 import { viazat } from '../lib/typografia';
+import Rezervacia from './Rezervacia.astro';
 import VynimkaHodin from './VynimkaHodin.astro';
 import ZavolajteMi from './ZavolajteMi.astro';
 
@@ -19,26 +20,22 @@ const adresy = [
   { plati: 'po', adresa: firma.adresa.nova, skryty: !prestahovane },
 ] as const;
 
-const hodiny = zoskupHodiny(firma.otvaracieHodiny).map((skupina) => ({
-  dni:
-    skupina.od === skupina.po
-      ? NAZOV_DNA[skupina.od]
-      : `${NAZOV_DNA[skupina.od]} – ${NAZOV_DNA[skupina.po].toLowerCase()}`,
-  cas: skupina.hodiny ? `${skupina.hodiny.od} – ${skupina.hodiny.do}` : 'zatvorené',
-}));
+const hodiny = riadkyHodin(firma.otvaracieHodiny);
 
-const uvod = 'Termín návštevy si dohodnite telefonicky. Ak sa vám teraz nehodí volať, nechajte nám číslo a ozveme sa vám.';
+const uvod = jeZazemie
+  ? 'Vyberte si deň a čas návštevy showroomu. Termín máte hneď potvrdený.'
+  : 'Termín návštevy si dohodnite telefonicky. Ak sa vám teraz nehodí volať, nechajte nám číslo a ozveme sa vám.';
 ---
 
 <section class="sekcia kontakt" id="rezervacia" aria-labelledby="kontakt-nadpis">
   <div class="sekcia__vnutro kontakt__vnutro" id="kontakt" tabindex="-1">
     <div class="sekcia__hlava kontakt__hlava">
-      <h2 class="sekcia__nadpis" id="kontakt-nadpis">Príďte sa pozrieť do showroomu</h2>
+      <h2 class="sekcia__nadpis" id="kontakt-nadpis">Príďte si dvere <span class="zvyraznovac">pozrieť</span></h2>
       <p class="sekcia__uvod">{viazat(uvod)}</p>
     </div>
 
     <div class="kontakt__rezervacia">
-      <ZavolajteMi id="spatne" />
+      {jeZazemie ? <Rezervacia /> : <ZavolajteMi id="spatne" />}
     </div>
 
     <div class="kontakt__udaje">
@@ -76,7 +73,7 @@ const uvod = 'Termín návštevy si dohodnite telefonicky. Ak sa vám teraz neho
 
       <div>
         <h3 class="popisok">Otváracie hodiny</h3>
-        <dl class="kontakt__hodiny">
+        <dl class="kontakt__hodiny" data-hodiny-zoznam>
           {
             hodiny.map((riadok) => (
               <div>

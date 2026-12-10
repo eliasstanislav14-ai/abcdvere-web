@@ -3,8 +3,8 @@
  * RIADOK S NAJBLIŽŠOU VÝNIMKOU pod otváracími hodinami (kapitola 6.8).
  *
  * „Mimoriadne 23. 12. – 6. 1.: zatvorené“ alebo „Mimoriadne 31. 12.: otvorené 9:00 – 12:00“.
- * V stránke je skrytý; ukáže sa, až keď prehliadač načíta tabuľku majiteľa
- * a nájde v nej výnimku, ktorá práve platí alebo príde. Minulé výnimky sa neukazujú.
+ * V stránke je skrytý; ukáže sa, až keď prehliadač načíta výnimky zo zázemia
+ * a nájde medzi nimi takú, ktorá práve platí alebo príde. Minulé výnimky sa neukazujú.
  */
 ---
 
@@ -16,11 +16,11 @@
 <script>
   import { dnesnyDatum } from '../lib/showroom';
   import { najblizsiaVynimka, popisVynimky } from '../lib/vynimky';
-  import { vynimkyZTabulky } from '../lib/vynimky-web';
+  import { hodinyZoZazemia } from '../lib/hodiny-web';
 
   const riadky = document.querySelectorAll<HTMLElement>('[data-vynimka-hodin]');
   if (riadky.length > 0) {
-    void vynimkyZTabulky().then((vynimky) => {
+    void hodinyZoZazemia().then(({ vynimky }) => {
       const dnes = dnesnyDatum(new Date(), document.body.dataset.pasmo ?? 'Europe/Bratislava');
       const vynimka = najblizsiaVynimka(vynimky, dnes);
       if (!vynimka) return;

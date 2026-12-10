@@ -1,14 +1,15 @@
 ---
 /**
- * „ZAVOLAJTE MI SPÄŤ“ – náhradný stav rezervácie (ZADANIE.md, kapitola 6.1).
+ * „ZAVOLAJTE MI SPÄŤ“ – náhrada za rezerváciu (ZADANIE.md, kapitola 6.1).
  *
- * Je v kontakte, kým nebude vlastná online rezervácia (etapa 5, kapitola 6.9).
- * Odosiela sa tou istou cestou ako dopyt (src/lib/dopyt.ts); bez kľúča
- * formulára beží skúšobný režim a formulár to jasne povie.
+ * Je v kontakte, keď sa rezervácia nedá načítať alebo človeku nevyhovuje žiadny termín.
+ * Odosiela sa tou istou cestou ako dopyt (src/lib/dopyt.ts); bez zázemia
+ * beží skúšobný režim a formulár to jasne povie.
  * Vzhľad polí je spoločný s dopytovým formulárom (triedy .dopyt, .pole).
  */
 import { firma } from '../data/firma';
-import { formularKluc } from '../lib/nastavenia';
+import { jeZazemie } from '../lib/nastavenia';
+import OchranaUdajov from './OchranaUdajov.astro';
 
 interface Props {
   /** Predpona pre id polí – na stránke musí byť jedinečná. */
@@ -16,7 +17,6 @@ interface Props {
 }
 
 const { id } = Astro.props;
-const skuska = formularKluc === '';
 const pole = (nazov: string) => `${id}-${nazov}`;
 ---
 
@@ -25,13 +25,12 @@ const pole = (nazov: string) => `${id}-${nazov}`;
   novalidate
   aria-labelledby={pole('nadpis')}
   data-spatne
-  data-kluc={formularKluc}
   data-telefon={firma.telefon.text}
 >
   <h3 class="spatne__nadpis" id={pole('nadpis')}>Zavolajte mi späť</h3>
   <p class="spatne__uvod">Nechajte nám číslo a dohodneme sa na termíne návštevy, ktorý vám vyhovuje.</p>
   {
-    skuska && (
+    !jeZazemie && (
       <p class="dopyt__skuska" data-spatne-skuska>
         Formulár je zatiaľ v skúšobnom režime a nič neodošle. Zavolajte nám, prosím, na{' '}
         <a href={firma.telefon.odkaz}>{firma.telefon.text}</a>.
@@ -68,6 +67,7 @@ const pole = (nazov: string) => `${id}-${nazov}`;
         <input type="checkbox" name="suhlas" required id={pole('suhlas')} aria-describedby={pole('suhlas-chyba')} />
         <span>Súhlasím so spracovaním mena a telefónu na účel tohto hovoru.</span>
       </label>
+      <OchranaUdajov doba="po 24 mesiacoch" />
       <p class="pole__chyba" id={pole('suhlas-chyba')} data-chyba="suhlas" hidden></p>
     </div>
 
@@ -80,11 +80,7 @@ const pole = (nazov: string) => `${id}-${nazov}`;
 </form>
 
 <script>
-  import { odosliSpatneVolanie, predmetVolania } from '../lib/dopyt';
-
-  /** Robot vyplní formulár okamžite – človek to za pár sekúnd nestihne. */
-  const NAJKRATSI_CAS_MS = 3000;
-  const nacitane = Date.now();
+  import { jeRobot, odosliSpatneVolanie } from '../lib/dopyt';
 
   const text = (formular: HTMLFormElement, nazov: string) =>
     ((formular.elements.namedItem(nazov) as HTMLInputElement | HTMLTextAreaElement | null)?.value ?? '').trim();
@@ -138,9 +134,8 @@ const pole = (nazov: string) => `${id}-${nazov}`;
         meno: text(formular, 'meno'),
         telefon: text(formular, 'telefon'),
         zaujem: text(formular, 'zaujem'),
-        stranka: window.location.href,
       };
-      const robot = text(formular, 'web') !== '' || Date.now() - nacitane < NAJKRATSI_CAS_MS;
+      const robot = jeRobot(text(formular, 'web'));
 
       const tlacidlo = formular.querySelector<HTMLButtonElement>('[data-spatne-odoslat]');
       const povodnyText = tlacidlo?.textContent ?? '';
@@ -148,7 +143,7 @@ const pole = (nazov: string) => `${id}-${nazov}`;
         tlacidlo.disabled = true;
         tlacidlo.textContent = 'Odosielam…';
       }
-      const vysledok = robot ? 'odoslane' : await odosliSpatneVolanie(volanie, formular.dataset.kluc ?? '');
+      const vysledok = robot ? 'odoslane' : await odosliSpatneVolanie(volanie);
       if (tlacidlo) {
         tlacidlo.disabled = false;
         tlacidlo.textContent = povodnyText;
@@ -163,7 +158,7 @@ const pole = (nazov: string) => `${id}-${nazov}`;
         sprava(
           formular,
           'ok',
-          `Skúšobný režim: žiadosť sa neodoslala, formulár ešte nie je napojený na e-mail. Predmet správy by bol „${predmetVolania(volanie)}“. Zavolajte, prosím, ${formular.dataset.telefon}.`,
+          `Skúšobný režim: žiadosť sa neodoslala, formulár ešte nie je zapojený. Zavolajte, prosím, ${formular.dataset.telefon}.`,
         );
       } else {
         sprava(formular, 'ok', `Ďakujeme. Zavoláme vám na číslo ${volanie.telefon} najneskôr nasledujúci pracovný deň.`);

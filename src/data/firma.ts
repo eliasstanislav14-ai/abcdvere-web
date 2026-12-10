@@ -99,14 +99,6 @@ export const firma = {
     /** Jednorazovo zatvorené dni (dovolenka, inventúra), formát 'RRRR-MM-DD'. */
     jednorazovo: [] as string[],
   },
-  /**
-   * Adresa, z ktorej si web načíta výnimky z otváracích hodín (kapitola 6.8) ako CSV.
-   * Google tabuľka sa podľa zadania v8 nepoužije – v etape 5 sa zdroj zmení na
-   * administráciu webu; spracovanie výnimiek na webe ostáva rovnaké.
-   * Prázdne = funkcia je vypnutá, platia len bežné hodiny a sviatky.
-   */
-  vynimkyCsvUrl: '',
-
   // --- Odkazy --------------------------------------------------------------
   odkazy: {
     facebook: 'https://www.facebook.com/abcdverepresov/',
@@ -118,11 +110,12 @@ export const firma = {
     napisatRecenziu: 'https://search.google.com/local/writereview?placeid=ChIJN9WEKZzyPkcRN6RnuQTCXMY',
   },
 
-  // --- Dopytový formulár (kapitola 6.2) ------------------------------------
-  formular: {
-    /** Prístupový kľúč služby pre formuláre. Prázdne = skúšobný režim, nič sa neodosiela. */
-    kluc: '',
-    prijemca: 'abcdvere@gmail.com',
+  // --- Zázemie: rezervácie, dopyty, hodiny a správa webu (kapitola 6.9) -----
+  zazemie: {
+    /** Adresa projektu v Supabase, napr. 'https://….supabase.co'. Prázdne = zázemie ešte neexistuje. */
+    adresa: '',
+    /** Verejný („publishable“) kľúč. Nie je tajný, do stránky patrí. Tajný kľúč sem NIKDY nepatrí. */
+    verejnyKluc: '',
   },
 
   // --- Vizualizácia (kapitola 6.5) -----------------------------------------

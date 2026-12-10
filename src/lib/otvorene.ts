@@ -8,7 +8,7 @@
  * Počíta sa vždy v časovom pásme predajne (Europe/Bratislava), nie podľa
  * nastavenia zariadenia návštevníka.
  *
- * Výnimky z Google tabuľky majiteľa (kapitola 6.8) majú prednosť pred bežnými
+ * Výnimky, ktoré si majiteľ nastaví v správe webu (kapitola 6.8), majú prednosť pred bežnými
  * hodinami aj pred sviatkom.
  */
 import { denSlovom, vynimkaDna, type Vynimka } from './vynimky.ts';
@@ -163,11 +163,11 @@ export function stavOtvorenia(
   };
 
   const dnesnyDen = denPodlaPosunu(0);
-  // Dlhšie zatvorené podľa tabuľky (dovolenka): „Zatvorené do 6. januára“.
+  // Dlhšie zatvorené (dovolenka): „Zatvorené do 6. januára“.
   if (dnesnyDen.vynimka && !dnesnyDen.vynimka.otvorene) {
     const dnesText = dnesnyDen.datum.toISOString().slice(0, 10);
     const dniDoKonca = Math.round((Date.parse(dnesnyDen.vynimka.do) - Date.parse(dnesText)) / 86_400_000);
-    // Ak je v tom období niektorý deň predsa otvorený (iný riadok tabuľky), platí bežná veta.
+    // Ak je v tom období niektorý deň predsa otvorený (iná výnimka), platí bežná veta.
     let celeZatvorene = dniDoKonca > 0;
     for (let posun = 1; posun <= dniDoKonca && celeZatvorene; posun++) {
       if (denPodlaPosunu(posun).hodiny) celeZatvorene = false;

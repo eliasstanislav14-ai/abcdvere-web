@@ -1,0 +1,21 @@
+/**
+ * SKÚŠOBNÉ ZOSTAVENIE webu napojené na skúšobné zázemie (server.mjs).
+ * Výsledok je v test-vystupy/dist-zazemie a nikdy sa nenasadzuje.
+ */
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PORT, VEREJNY_KLUC } from './server.mjs';
+
+export const KOREN = fileURLToPath(new URL('../../', import.meta.url));
+export const DIST = path.join(KOREN, 'test-vystupy', 'dist-zazemie');
+
+export function zostavSoZazemim() {
+  const vysledok = spawnSync('npx astro build --outDir test-vystupy/dist-zazemie', {
+    cwd: KOREN,
+    shell: true,
+    encoding: 'utf8',
+    env: { ...process.env, ABC_SKUSKA: JSON.stringify({ zazemie: { adresa: `http://127.0.0.1:${PORT}`, verejnyKluc: VEREJNY_KLUC } }) },
+  });
+  if (vysledok.status !== 0) throw new Error(`Skúšobné zostavenie zlyhalo:\n${vysledok.stdout}\n${vysledok.stderr}`);
+}

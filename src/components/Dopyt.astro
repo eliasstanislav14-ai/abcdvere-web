@@ -6,10 +6,12 @@
  * tlačidlom „Mám záujem“ pri modeli (komponent DopytOkno). Na jednej stránke
  * môže byť viackrát, preto má každý kus vlastnú predponu `id`.
  *
- * Odosielanie je v src/lib/dopyt.ts. Kým nie je v src/data/firma.ts vyplnený
- * kľúč formulára, beží skúšobný režim: nič sa neodošle a formulár to jasne povie.
+ * Odosielanie je v src/lib/dopyt.ts. Kým nie je v src/data/firma.ts vyplnené
+ * zázemie, beží skúšobný režim: nič sa neodošle a formulár to jasne povie.
  */
 import { firma } from '../data/firma';
+import { jeZazemie } from '../lib/nastavenia';
+import OchranaUdajov from './OchranaUdajov.astro';
 
 interface Props {
   /** Predpona pre id polí – na stránke musí byť jedinečná. */
@@ -17,13 +19,12 @@ interface Props {
 }
 
 const { id } = Astro.props;
-const skuska = firma.formular.kluc === '';
 const pole = (nazov: string) => `${id}-${nazov}`;
 ---
 
-<form class="dopyt" novalidate data-dopyt data-kluc={firma.formular.kluc} data-telefon={firma.telefon.text}>
+<form class="dopyt" novalidate data-dopyt data-telefon={firma.telefon.text}>
   {
-    skuska && (
+    !jeZazemie && (
       <p class="dopyt__skuska" data-dopyt-skuska>
         Formulár je zatiaľ v skúšobnom režime a dopyt neodošle. Zavolajte nám na{' '}
         <a href={firma.telefon.odkaz}>{firma.telefon.text}</a> alebo napíšte na{' '}
@@ -117,6 +118,7 @@ const pole = (nazov: string) => `${id}-${nazov}`;
         <input type="checkbox" name="suhlas" required id={pole('suhlas')} aria-describedby={pole('suhlas-chyba')} />
         <span>Súhlasím so spracovaním uvedených údajov na účel vybavenia tohto dopytu.</span>
       </label>
+      <OchranaUdajov doba="po 24 mesiacoch" />
       <p class="pole__chyba" id={pole('suhlas-chyba')} data-chyba="suhlas" hidden></p>
     </div>
 
@@ -312,11 +314,7 @@ const pole = (nazov: string) => `${id}-${nazov}`;
    * Kontrola polí, odoslanie a hlásenia. Jedna obsluha pre všetky formuláre
    * na stránke. Vyplnené údaje sa pri chybe nikdy nestratia.
    */
-  import { odosliDopyt, predmetDopytu, type Dopyt } from '../lib/dopyt';
-
-  /** Robot vyplní formulár okamžite – človek to za pár sekúnd nestihne. */
-  const NAJKRATSI_CAS_MS = 3000;
-  const nacitane = Date.now();
+  import { jeRobot, odosliDopyt, type Dopyt } from '../lib/dopyt';
 
   const text = (formular: HTMLFormElement, nazov: string) =>
     ((formular.elements.namedItem(nazov) as HTMLInputElement | HTMLTextAreaElement | null)?.value ?? '').trim();
@@ -399,11 +397,10 @@ const pole = (nazov: string) => `${id}-${nazov}`;
       telefon: text(formular, 'telefon'),
       email: text(formular, 'email'),
       poznamka: text(formular, 'poznamka'),
-      stranka: window.location.href,
     };
 
     // Robot: vyplnená pasca alebo odoslanie hneď po načítaní. Tvárime sa, že je odoslané, a nič neposielame.
-    const robot = text(formular, 'web') !== '' || Date.now() - nacitane < NAJKRATSI_CAS_MS;
+    const robot = jeRobot(text(formular, 'web'));
 
     const tlacidlo = formular.querySelector<HTMLButtonElement>('[data-dopyt-odoslat]');
     const povodnyText = tlacidlo?.textContent ?? '';
@@ -411,7 +408,7 @@ const pole = (nazov: string) => `${id}-${nazov}`;
       tlacidlo.disabled = true;
       tlacidlo.textContent = 'Odosielam…';
     }
-    const vysledok = robot ? 'odoslane' : await odosliDopyt(dopyt, formular.dataset.kluc ?? '');
+    const vysledok = robot ? 'odoslane' : await odosliDopyt(dopyt);
     if (tlacidlo) {
       tlacidlo.disabled = false;
       tlacidlo.textContent = povodnyText;
@@ -427,7 +424,7 @@ const pole = (nazov: string) => `${id}-${nazov}`;
       sprava(
         formular,
         'ok',
-        `Skúšobný režim: dopyt sa neodoslal, formulár ešte nie je napojený na e-mail. Predmet správy by bol „${predmetDopytu(dopyt)}“. Zavolajte, prosím, ${formular.dataset.telefon}.`,
+        `Skúšobný režim: dopyt sa neodoslal, formulár ešte nie je zapojený. Zavolajte, prosím, ${formular.dataset.telefon}.`,
       );
     } else {
       sprava(formular, 'ok', 'Dopyt je odoslaný. Ozveme sa vám najneskôr nasledujúci pracovný deň.');

@@ -2,8 +2,8 @@
 /**
  * ÚZKY PÁS S OZNAMOM navrchu stránky (kapitola 6.8).
  *
- * Ukáže sa len počas platnosti výnimky, pri ktorej majiteľ v tabuľke vyplnil
- * stĺpec „Oznam“ (napr. „Do 6. januára máme dovolenku. Dopyty vybavujeme e-mailom.“).
+ * Ukáže sa len počas platnosti výnimky, pri ktorej majiteľ v správe webu
+ * napísal oznam (napr. „Do 6. januára máme dovolenku. Dopyty vybavujeme e-mailom.“).
  * Text je od majiteľa – vkladá sa ako obyčajný text, nikdy ako kód stránky.
  */
 ---
@@ -15,11 +15,11 @@
 <script>
   import { dnesnyDatum } from '../lib/showroom';
   import { vynimkaDna } from '../lib/vynimky';
-  import { vynimkyZTabulky } from '../lib/vynimky-web';
+  import { hodinyZoZazemia } from '../lib/hodiny-web';
 
   const pas = document.querySelector<HTMLElement>('[data-oznam-pas]');
   if (pas) {
-    void vynimkyZTabulky().then((vynimky) => {
+    void hodinyZoZazemia().then(({ vynimky }) => {
       const dnes = dnesnyDatum(new Date(), document.body.dataset.pasmo ?? 'Europe/Bratislava');
       const oznam = vynimkaDna(vynimky, dnes)?.oznam ?? '';
       if (!oznam) return;

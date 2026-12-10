@@ -1,0 +1,145 @@
+---
+/**
+ * OCHRANA OSOBNÝCH ÚDAJOV (ZADANIE.md, kapitola 7) – odkazujú na ňu formuláre a pätička.
+ *
+ * Text je NÁVRH na kontrolu majiteľom. Kým web nie je ostro spustený, je to na stránke
+ * napísané. Doby uchovávania stráži databáza (supabase/migrations, funkcia denna_kontrola).
+ */
+import Zaklad from '../../layouts/Zaklad.astro';
+import { nasadenie } from '../../../nasadenie.config.mjs';
+import { firma } from '../../data/firma';
+---
+
+<Zaklad
+  titulok="Ochrana osobných údajov | ABC DVERE"
+  popis="Aké osobné údaje ABC DVERE spracúva pri rezervácii návštevy a dopyte, prečo a ako dlho."
+>
+  <article class="ochrana">
+    <h1>Ochrana osobných údajov</h1>
+    {
+      !nasadenie.indexovat && (
+        <p class="ochrana__navrh">
+          <strong>Návrh textu.</strong> Pred spustením webu ho skontroluje majiteľ.
+        </p>
+      )
+    }
+
+    <h2>V skratke</h2>
+    <ul>
+      <li>Vaše údaje potrebujeme len na to, aby sme vás čakali v showroome alebo sa vám ozvali.</li>
+      <li>Vidí ich len ABC DVERE. Nikomu ich nepredávame a reklamu vám neposielame.</li>
+      <li>Samy sa vymažú: rezervácie 12 mesiacov po návšteve, dopyty po 24 mesiacoch.</li>
+      <li>Kedykoľvek nám môžete napísať alebo zavolať a vymažeme ich skôr.</li>
+    </ul>
+
+    <h2>Kto za údaje zodpovedá</h2>
+    <p>
+      {firma.nazov}, sídlo {firma.udajeFirmy.sidlo}, IČO {firma.udajeFirmy.ico}. Napíšte nám na{' '}
+      <a href={`mailto:${firma.email}`}>{firma.email}</a> alebo zavolajte na{' '}
+      <a href={firma.telefon.odkaz}>{firma.telefon.text}</a>.
+    </p>
+
+    <h2>Aké údaje, prečo a ako dlho</h2>
+    <dl>
+      <div>
+        <dt>Rezervácia návštevy</dt>
+        <dd>
+          Meno, telefón, deň a čas návštevy; ak ich vyplníte, aj e-mail a to, o čo máte záujem. Potrebujeme ich, aby sme vám
+          držali termín a vedeli sa ozvať, keby sa niečo zmenilo. <strong>Vymažú sa 12 mesiacov po návšteve.</strong>
+        </dd>
+      </div>
+      <div>
+        <dt>Dopyt a „Zavolajte mi späť“</dt>
+        <dd>
+          Meno, telefón alebo e-mail, mesto, vybrané dvere a poznámka – podľa toho, čo vyplníte. Potrebujeme ich na
+          prípravu ponuky a odpoveď. <strong>Vymažú sa 24 mesiacov po odoslaní.</strong>
+        </dd>
+      </div>
+      <div>
+        <dt>Ochrana pred zneužitím</dt>
+        <dd>
+          Aby jeden človek alebo robot nezabral všetky termíny, uložíme k odoslanému formuláru zašifrovaný odtlačok adresy
+          vášho pripojenia a náhodné číslo prehliadača. Vaše meno sa z nich zistiť nedá.
+          <strong>Vymažú sa do troch dní.</strong>
+        </dd>
+      </div>
+    </dl>
+    <p>
+      Právnym základom je váš súhlas a príprava zmluvy na vašu žiadosť (článok 6 ods. 1 písm. a) a b) nariadenia GDPR), pri
+      ochrane pred zneužitím náš oprávnený záujem (písm. f). Údaje zadávate dobrovoľne; bez nich vám však termín
+      nerezervujeme a nebudeme sa vedieť ozvať. O ničom sa nerozhoduje automaticky.
+    </p>
+
+    <h2>Kto nám s tým pomáha</h2>
+    <ul>
+      <li><strong>Supabase</strong> – databáza, v ktorej sú rezervácie a dopyty uložené. [DOPLNIŤ: miesto servera po založení databázy]</li>
+      <li><strong>GitHub</strong> – servery, z ktorých sa web načítava. Pri otvorení stránky vidia adresu vášho pripojenia ako pri každom webe.</li>
+      <li><strong>Google Mapy</strong> – len keď si na stránke otvoríte mapu alebo navigáciu.</li>
+    </ul>
+
+    <h2>Cookies a pamäť prehliadača</h2>
+    <p>
+      Web nepoužíva reklamné ani sledovacie cookies. Vo vašom prehliadači si zapamätá len termín, ktorý ste si rezervovali
+      (aby ste ho mohli zrušiť), a náhodné číslo na ochranu pred zneužitím.
+    </p>
+
+    <h2>Vaše práva</h2>
+    <p>
+      Môžete nás požiadať o kópiu svojich údajov, ich opravu, vymazanie, obmedzenie alebo prenos, namietať proti ich
+      spracúvaniu a kedykoľvek odvolať súhlas. Stačí napísať alebo zavolať. Ak si myslíte, že s údajmi narábame nesprávne,
+      môžete sa obrátiť na Úrad na ochranu osobných údajov Slovenskej republiky.
+    </p>
+  </article>
+</Zaklad>
+
+<style>
+  .ochrana {
+    display: grid;
+    gap: var(--r-4);
+    max-width: calc(44rem + 2 * var(--okraj));
+    margin-inline: auto;
+    padding: var(--r-6) var(--okraj) var(--r-9);
+  }
+
+  h1 {
+    font-size: var(--nadpis-2);
+  }
+
+  h2 {
+    margin-top: var(--r-5);
+    font-size: 1.5rem;
+    line-height: 1.1;
+  }
+
+  ul {
+    display: grid;
+    gap: var(--r-2);
+    padding-left: 1.2em;
+    list-style: disc;
+  }
+
+  dl {
+    display: grid;
+    gap: var(--r-4);
+    margin: 0;
+  }
+
+  dl div {
+    padding: var(--r-4);
+    background: var(--letakova-siva);
+  }
+
+  dt {
+    font-weight: 750;
+  }
+
+  dd {
+    margin: var(--r-1) 0 0;
+  }
+
+  .ochrana__navrh {
+    padding: var(--r-3) var(--r-4);
+    border-left: 6px solid var(--zlta);
+    background: var(--svetlo);
+  }
+</style>
