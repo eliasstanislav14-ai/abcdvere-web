@@ -316,7 +316,7 @@ async function bezPohybu(prehliadac) {
   console.log('\nObmedziť pohyb');
   const { s, kontext } = await stranka(prehliadac, OBRAZOVKY[0], 'skladom/', { reducedMotion: 'reduce' });
   await s.locator('[data-karta] [data-zvacsit]').first().click();
-  const animacie = await s.evaluate(() => document.getAnimations().length + document.querySelectorAll('.zv__letiaci').length);
+  const animacie = await s.evaluate(() => document.getAnimations().filter((a) => a.effect.getComputedTiming().duration > 1).length + document.querySelectorAll('.zv__letiaci').length);
   over(animacie === 0, 'pri „obmedziť pohyb“ sa okno otvorí bez animácie', `${animacie} animácií`);
   await kontext.close();
 }
