@@ -3,7 +3,7 @@
  *
  * Zdroj údajov: ZADANIE.md (kapitoly 5.4, 5.7 a 6). Nič tu nie je vymyslené.
  * Prázdna hodnota ('') znamená „zatiaľ nemáme“ – web sa podľa toho sám zariadi
- * (napr. bez odkazu na rezerváciu ukáže telefón).
+ * (napr. bez dátumu sťahovania ostáva režim „pripravujeme“).
  */
 
 export interface Adresa {
@@ -100,23 +100,15 @@ export const firma = {
     jednorazovo: [] as string[],
   },
   /**
-   * Výnimky z otváracích hodín, ktoré si majiteľ píše sám do Google tabuľky
-   * (kapitola 6.8; návod pre majiteľa je v NAVOD.md). Stačí bežný odkaz na
-   * tabuľku zdieľanú „Ktokoľvek s odkazom“ (čitateľ), napr.
-   * 'https://docs.google.com/spreadsheets/d/…/edit#gid=0'.
+   * Adresa, z ktorej si web načíta výnimky z otváracích hodín (kapitola 6.8) ako CSV.
+   * Google tabuľka sa podľa zadania v8 nepoužije – v etape 5 sa zdroj zmení na
+   * administráciu webu; spracovanie výnimiek na webe ostáva rovnaké.
    * Prázdne = funkcia je vypnutá, platia len bežné hodiny a sviatky.
    */
   vynimkyCsvUrl: '',
 
   // --- Odkazy --------------------------------------------------------------
   odkazy: {
-    /**
-     * Odkaz na rezerváciu návštevy (kapitola 6.1), napr. 'https://cal.com/abcdvere/navsteva-showroomu'.
-     * Prázdne = namiesto kalendára sa ukáže telefón a formulár „Zavolajte mi späť“.
-     * Kalendár Cal.com sa vloží priamo do stránky; odkaz inej služby sa vloží
-     * ako okno so stránkou tej služby (src/lib/rezervacia.ts).
-     */
-    rezervaciaUrl: '',
     facebook: 'https://www.facebook.com/abcdverepresov/',
     instagram: 'https://www.instagram.com/abcdverepresov/',
   },

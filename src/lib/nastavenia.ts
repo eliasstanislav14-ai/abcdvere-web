@@ -3,7 +3,7 @@
  *
  * Kontrolné skripty si môžu pri skúšobnom zostavení podstrčiť iné hodnoty
  * (premenná prostredia ABC_SKUSKA = text JSON s náhradnými hodnotami), aby sa dal overiť
- * kalendár, hodnotenie či výnimky bez skutočných účtov majiteľa. Na ostrom
+ * formulár, hodnotenie či výnimky bez skutočných údajov majiteľa. Na ostrom
  * webe sa táto premenná nikdy nenastavuje – platí len firma.ts a recenzie.json.
  *
  * Používa sa len pri zostavení (nie v prehliadači).
@@ -16,7 +16,8 @@ export interface Recenzia {
   meno: string;
   hviezdicky: number;
   text: string;
-  datum: string;
+  /** Dátum sa na webe neukazuje (Google ho uvádza len ako „pred rokom“). */
+  datum?: string;
 }
 
 export interface Hodnotenie {
@@ -29,7 +30,6 @@ export interface Hodnotenie {
 }
 
 interface Skuska {
-  rezervaciaUrl?: string;
   formularKluc?: string;
   vynimkyCsvUrl?: string;
   hodnotenie?: Hodnotenie;
@@ -37,9 +37,6 @@ interface Skuska {
 
 const prostredie = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
 const skuska: Skuska = prostredie.ABC_SKUSKA ? (JSON.parse(prostredie.ABC_SKUSKA) as Skuska) : {};
-
-/** Odkaz na rezerváciu (prázdny = náhradný stav s telefónom a „Zavolajte mi späť“). */
-export const rezervaciaUrl: string = skuska.rezervaciaUrl ?? firma.odkazy.rezervaciaUrl;
 
 /** Kľúč služby formulárov pre „Zavolajte mi späť“ (prázdny = skúšobný režim). */
 export const formularKluc: string = skuska.formularKluc ?? firma.formular.kluc;

@@ -1,5 +1,6 @@
 /**
- * ČASTÉ OTÁZKY (ZADANIE.md, kapitola 5.6). Texty sú prevzaté zo zadania.
+ * ČASTÉ OTÁZKY (ZADANIE.md, kapitola 5.6). Texty sú prevzaté zo zadania; odpoveď
+ * „mimo otváracích hodín“ zatiaľ bez online rezervácie – tá príde v etape 5.
  * Množstevné zľavy sa na webe neuvádzajú (rozhodnutie majiteľa).
  */
 export const otazky: { otazka: string; odpoved: string }[] = [
@@ -24,7 +25,7 @@ export const otazky: { otazka: string; odpoved: string }[] = [
   },
   {
     otazka: 'Môžem prísť aj mimo otváracích hodín?',
-    odpoved: 'Áno, po dohode. Vyberte si termín v online rezervácii alebo zavolajte.',
+    odpoved: 'Áno, po dohode. Stačí nám zavolať.',
   },
   {
     otazka: 'Koľko stojí montáž?',

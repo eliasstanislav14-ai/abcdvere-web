@@ -2,15 +2,11 @@
 /**
  * REZERVÁCIA A KONTAKT (ZADANIE.md, kapitoly 6.1 a 5.7)
  *
- * Vľavo rezervácia návštevy showroomu:
- *   • je odkaz na kalendár (firma.ts → odkazy.rezervaciaUrl) → náhľad s tlačidlom
- *     „Zobraziť voľné termíny“; kalendár sa načíta až po kliknutí alebo po príchode
- *     cez tlačidlo „Rezervovať“ (rýchlosť a súkromie). Vkladanie je v src/lib/rezervacia.ts.
- *   • nie je odkaz → formulár „Zavolajte mi späť“.
- * Vpravo vždy „Radšej zavoláte?“, adresa a otváracie hodiny (aj s výnimkou z tabuľky majiteľa).
+ * Vľavo formulár „Zavolajte mi späť“. Vlastná online rezervácia na zázemí webu
+ * príde v etape 5 (kapitola 6.9) – Cal.com sa nepoužije (zadanie v8).
+ * Vpravo vždy „Radšej zavoláte?“, adresa a otváracie hodiny (aj s výnimkou z hodín).
  */
 import { firma } from '../data/firma';
-import { rezervaciaUrl } from '../lib/nastavenia';
 import { NAZOV_DNA, zoskupHodiny } from '../lib/otvorene';
 import { odkazNavigacie, stavShowroomu } from '../lib/showroom';
 import { viazat } from '../lib/typografia';
@@ -31,17 +27,7 @@ const hodiny = zoskupHodiny(firma.otvaracieHodiny).map((skupina) => ({
   cas: skupina.hodiny ? `${skupina.hodiny.od} – ${skupina.hodiny.do}` : 'zatvorené',
 }));
 
-const kalendar = rezervaciaUrl !== '';
-/** Názov služby pod kalendárom: „Cal.com“, inak adresa služby. */
-const sluzba = kalendar
-  ? (() => {
-      const hostitel = new URL(rezervaciaUrl).hostname.replace(/^(www|app)\./, '');
-      return /^cal\.(com|eu)$/.test(hostitel) ? 'Cal.com' : hostitel;
-    })()
-  : '';
-const uvod = kalendar
-  ? 'Vyberte si deň a čas návštevy. Potvrdenie aj odkaz na zmenu termínu vám prídu e-mailom.'
-  : 'Termín návštevy si dohodnite telefonicky. Ak sa vám teraz nehodí volať, nechajte nám číslo a ozveme sa vám.';
+const uvod = 'Termín návštevy si dohodnite telefonicky. Ak sa vám teraz nehodí volať, nechajte nám číslo a ozveme sa vám.';
 ---
 
 <section class="sekcia kontakt" id="rezervacia" aria-labelledby="kontakt-nadpis">
@@ -52,42 +38,7 @@ const uvod = kalendar
     </div>
 
     <div class="kontakt__rezervacia">
-      {
-        kalendar ? (
-          <div class="kalendar" data-kalendar data-url={rezervaciaUrl}>
-            <div class="kalendar__nahlad" data-kalendar-nahlad>
-              <svg class="kalendar__ikona" viewBox="0 0 48 48" aria-hidden="true">
-                <rect x="5" y="9" width="38" height="34" rx="3" fill="none" stroke="currentColor" stroke-width="3" />
-                <path d="M5 19h38M15 5v8M33 5v8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
-                <rect x="27" y="26" width="9" height="9" fill="var(--zlta)" stroke="currentColor" stroke-width="2.5" />
-              </svg>
-              <p class="popisok">Online rezervácia</p>
-              <h3 class="kalendar__nadpis">Vyberte si termín návštevy</h3>
-              <button type="button" class="tlacidlo tlacidlo--zlte kalendar__tlacidlo" data-kalendar-otvor>
-                Zobraziť voľné termíny
-              </button>
-              <p class="kalendar__poznamka">
-                Kalendár sa načíta zo služby {sluzba}.{' '}
-                <a href={rezervaciaUrl} target="_blank" rel="noopener">
-                  Otvoriť v novom okne
-                </a>
-              </p>
-            </div>
-            <div class="kalendar__miesto" data-kalendar-miesto hidden>
-              <p class="kalendar__nacitava" data-kalendar-nacitava role="status">Načítavam kalendár…</p>
-            </div>
-            <p class="kalendar__chyba" data-kalendar-chyba role="alert" hidden>
-              Kalendár sa nepodarilo načítať.{' '}
-              <a href={rezervaciaUrl} target="_blank" rel="noopener">
-                Otvorte rezerváciu v novom okne
-              </a>{' '}
-              alebo nám zavolajte na <a href={firma.telefon.odkaz}>{firma.telefon.text}</a>.
-            </p>
-          </div>
-        ) : (
-          <ZavolajteMi id="spatne" />
-        )
-      }
+      <ZavolajteMi id="spatne" />
     </div>
 
     <div class="kontakt__udaje">
@@ -142,46 +93,6 @@ const uvod = kalendar
   </div>
 </section>
 
-<script>
-  import { vlozKalendar } from '../lib/rezervacia';
-
-  const kalendar = document.querySelector<HTMLElement>('[data-kalendar]');
-  if (kalendar) {
-    const nahlad = kalendar.querySelector<HTMLElement>('[data-kalendar-nahlad]')!;
-    const miesto = kalendar.querySelector<HTMLElement>('[data-kalendar-miesto]')!;
-    const nacitava = kalendar.querySelector<HTMLElement>('[data-kalendar-nacitava]')!;
-    const chyba = kalendar.querySelector<HTMLElement>('[data-kalendar-chyba]')!;
-    let spustene = false;
-
-    const spusti = async () => {
-      if (spustene) return;
-      spustene = true;
-      nahlad.hidden = true;
-      miesto.hidden = false;
-      kalendar.setAttribute('aria-busy', 'true');
-      try {
-        await vlozKalendar(miesto, kalendar.dataset.url ?? '', { farba: '#FDCC03', nazov: 'Rezervácia návštevy showroomu' });
-        nacitava.remove();
-      } catch {
-        miesto.hidden = true;
-        chyba.hidden = false;
-      } finally {
-        kalendar.removeAttribute('aria-busy');
-      }
-    };
-
-    kalendar.querySelector('[data-kalendar-otvor]')?.addEventListener('click', () => void spusti());
-    // Príchod cez „Rezervovať“ (odkaz na #rezervacia) je jasná vôľa návštevníka – kalendár sa načíta hneď.
-    if (window.location.hash === '#rezervacia') void spusti();
-    window.addEventListener('hashchange', () => {
-      if (window.location.hash === '#rezervacia') void spusti();
-    });
-    document.addEventListener('click', (udalost) => {
-      if ((udalost.target as Element).closest?.('a[href$="#rezervacia"]')) void spusti();
-    });
-  }
-</script>
-
 <style>
   .kontakt__vnutro {
     display: grid;
@@ -203,53 +114,6 @@ const uvod = kalendar
     border: 2px solid var(--cierna);
     background: var(--papier);
     box-shadow: 0.5rem 0.5rem 0 var(--zlta);
-  }
-
-  .kalendar__nahlad {
-    display: grid;
-    justify-items: start;
-    gap: var(--r-3);
-  }
-
-  .kalendar__ikona {
-    width: 3rem;
-    height: 3rem;
-  }
-
-  .kalendar__nadpis {
-    font-size: clamp(1.5rem, 2.4vw, 2rem);
-  }
-
-  .kalendar__tlacidlo {
-    min-height: 3.25rem;
-    margin-top: var(--r-2);
-    padding-inline: 1.5em;
-    font-size: 1.125rem;
-  }
-
-  .kalendar__poznamka,
-  .kalendar__nacitava {
-    font-size: var(--text-maly);
-    color: var(--kovanie);
-  }
-
-  .kalendar__miesto {
-    min-height: 24rem;
-  }
-
-  /* Otvorený kalendár: menší okraj karty, aby mal na telefóne viac miesta. */
-  .kontakt__rezervacia:has(.kalendar__miesto:not([hidden])) {
-    padding: var(--r-2);
-  }
-
-  .kalendar__miesto :global(.kalendar__okno) {
-    width: 100%;
-    height: 44rem;
-    border: 0;
-  }
-
-  .kalendar__chyba {
-    font-weight: 600;
   }
 
   .kontakt__udaje {
@@ -340,12 +204,6 @@ const uvod = kalendar
     }
 
     .kontakt__hlava {
-      grid-column: 1 / -1;
-    }
-
-    /* Cal.com ukáže mesiac a voľné časy vedľa seba až od šírky asi 770 px –
-       otvorený kalendár preto dostane celú šírku a kontakty idú pod neho. */
-    .kontakt__vnutro:has(.kalendar__miesto:not([hidden])) .kontakt__rezervacia {
       grid-column: 1 / -1;
     }
   }
