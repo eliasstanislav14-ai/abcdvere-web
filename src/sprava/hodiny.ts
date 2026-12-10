@@ -126,7 +126,7 @@ function castVynimka(upravovana: VynimkaSpravy | null): { formular: HTMLElement;
     ukazNahlad(nova);
   }
 
-  od.addEventListener('change', () => {
+  od.addEventListener('input', () => {
     if (!koniec.value || koniec.value < od.value) koniec.value = od.value;
   });
   for (const policko of [od, koniec, casOd, casDo, oznam]) {

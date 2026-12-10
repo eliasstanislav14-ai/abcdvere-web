@@ -310,6 +310,13 @@ h2.skupina {
 .riadok strong,
 .obs__clovek strong {
   font-weight: 700;
+}
+
+/* Dlhé meno alebo e-mail bez medzier sa zalomí, nevytŕča. */
+.riadok,
+.karta,
+.obs__clovek,
+.dialog {
   overflow-wrap: anywhere;
 }
 
@@ -747,8 +754,8 @@ input[type='checkbox'] {
 
 .spinac {
   position: relative;
-  width: 3.75rem;
-  height: 2.25rem;
+  width: 4.5rem;
+  height: 2.75rem;
   padding: 0;
   border: 2px solid var(--kovanie);
   border-radius: var(--pilulka);
@@ -760,10 +767,10 @@ input[type='checkbox'] {
 .spinac::after {
   content: '';
   position: absolute;
-  top: 0.25rem;
-  left: 0.25rem;
-  width: 1.5rem;
-  height: 1.5rem;
+  top: 0.375rem;
+  left: 0.375rem;
+  width: 1.75rem;
+  height: 1.75rem;
   border-radius: 50%;
   background: var(--kovanie);
   transition: transform var(--rychlo);
@@ -776,7 +783,7 @@ input[type='checkbox'] {
 
 .spinac[aria-checked='true']::after {
   background: var(--papier);
-  transform: translateX(1.5rem);
+  transform: translateX(1.75rem);
 }
 
 .filtre {

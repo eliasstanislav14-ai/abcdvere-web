@@ -125,8 +125,9 @@ const pole = (nazov: string) => `${id}-${nazov}`;
       if (prvaChyba) {
         sprava(formular, '', '');
         const policko = formular.querySelector<HTMLElement>(`[name="${prvaChyba}"]`);
-        (policko?.closest('.pole') ?? policko)?.scrollIntoView({ block: 'start' });
+        // Najprv kurzor, potom posun – v opačnom poradí Safari plynulý posun zastaví.
         policko?.focus({ preventScroll: true });
+        (policko?.closest('.pole') ?? policko)?.scrollIntoView({ block: 'start' });
         return;
       }
 

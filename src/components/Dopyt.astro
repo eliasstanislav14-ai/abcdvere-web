@@ -379,11 +379,11 @@ const pole = (nazov: string) => `${id}-${nazov}`;
     const prvaChyba = Object.keys(chyby)[0];
     if (prvaChyba) {
       sprava(formular, '', '');
-      // Najprv posunúť celé pole aj s nadpisom pod hlavičku (Safari pri samotnom
-      // fokuse ukáže len políčko a nadpis nechá schovaný), potom doň dať kurzor.
+      // Kurzor do poľa a posunúť ho celé aj s nadpisom pod hlavičku (Safari pri samotnom
+      // fokuse ukáže len políčko). V tomto poradí – fokus by v Safari plynulý posun zastavil.
       const policko = poliaChyby(formular, prvaChyba)[0];
-      (policko?.closest('.pole') ?? policko)?.scrollIntoView({ block: 'start' });
       policko?.focus({ preventScroll: true });
+      (policko?.closest('.pole') ?? policko)?.scrollIntoView({ block: 'start' });
       return;
     }
 

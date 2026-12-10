@@ -179,6 +179,7 @@ export function obrazovkaPridat(): Obrazovka {
   const ponukniCasy = () => {
     const datum = denPole.value;
     const casy = datum ? casyDna(datum) : [];
+    const vybrany = casPole.value;
     const zablokovany = (cas: string) =>
       u.blokovania.some((b) => b.den === datum && (!b.od || !b.do || (minuty(cas) < minuty(b.do) && minuty(cas) + u.nastavenia.dlzka_min > minuty(b.od))));
     casPole.replaceChildren(
@@ -188,6 +189,8 @@ export function obrazovkaPridat(): Obrazovka {
       }),
       h('option', { value: INY_CAS }, casy.length ? 'Iný čas…' : 'Zatvorené – zadať čas'),
     );
+    // Vybraný čas ostane aj po zmene dňa, ak ho ten deň má.
+    if (casy.includes(vybrany) || vybrany === INY_CAS) casPole.value = vybrany;
     prepniIny();
   };
   denPole.addEventListener('change', ponukniCasy);

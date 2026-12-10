@@ -251,9 +251,10 @@ const obrazky: Record<Dekor, ImageMetadata | undefined> = {
     }
     const prvok = document.getElementById(decodeURIComponent(ciel.hash.slice(1)));
     if (prvok) {
-      prvok.scrollIntoView({ behavior: 'smooth', block: 'start' });
       window.history.pushState(null, '', ciel.hash);
+      // Najprv kurzor, potom posun – v opačnom poradí Safari plynulý posun zastaví.
       if (prvok.childElementCount > 0) prvok.focus({ preventScroll: true });
+      prvok.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     window.setTimeout(() => odkaz.classList.remove('je-otvorene'), 900);
   }

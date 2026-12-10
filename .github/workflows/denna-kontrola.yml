@@ -1,0 +1,36 @@
+# Raz denne sa ozve zázemiu (databáze), aby ho bezplatná služba neuspala.
+# Keď sa neozve, GitHub pošle e-mail správcovi repozitára.
+name: Denná kontrola zázemia
+
+on:
+  schedule:
+    # 3:17 svetového času, teda 4:17 v zime a 5:17 v lete.
+    - cron: '17 3 * * *'
+  # Umožňuje spustiť kontrolu aj ručne zo záložky Actions.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # Na obnovenie časovača v poslednom kroku.
+  actions: write
+
+jobs:
+  kontrola:
+    name: Kontrola
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Stiahnutie kódu
+        uses: actions/checkout@v7
+      - name: Príprava Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Kontrola zázemia
+        run: node scripts/denna-kontrola.mjs
+      # GitHub časovač po 60 dňoch bez zmien na webe sám vypne – toto ho drží zapnutý.
+      - name: Predĺženie časovača
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/denna-kontrola.yml/enable"

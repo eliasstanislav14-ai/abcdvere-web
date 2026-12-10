@@ -113,7 +113,8 @@ export function kontrolaRozlozenia({ koren = null, najviac = 12 } = {}) {
     rozsah.selectNodeContents(uzol);
     const riadky = [...rozsah.getClientRects()].filter((r) => r.width > 1 && r.height > 1);
     for (const r of riadky) {
-      const kus = viditelnyKus(zuz(r, 1, r.height * 0.28), rodic);
+      // (uzol, nie rodič: text orezáva aj jeho vlastný prvok, napr. „najviac dva riadky“)
+      const kus = viditelnyKus(zuz(r, 1, r.height * 0.28), uzol);
       if (!kus) continue;
       polozky.push({
         druh: 'text',

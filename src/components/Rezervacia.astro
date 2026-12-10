@@ -251,8 +251,9 @@ const miesta = { pred: miesto(firma.adresa.sucasna), po: miesto(firma.adresa.nov
       if (!zmena || !fokus) return;
       // Keď je začiatok karty nad obrazovkou (dlhší predošlý krok), vráti sa k nemu.
       const aktivny = najdi(`[data-panel="${novy}"]`);
-      if (karta.getBoundingClientRect().top < 0) karta.scrollIntoView({ block: 'start' });
+      // (Najprv kurzor, potom posun – v opačnom poradí Safari plynulý posun zastaví.)
       aktivny.querySelector<HTMLElement>('[tabindex="-1"]')?.focus({ preventScroll: true });
+      if (karta.getBoundingClientRect().top < 0) karta.scrollIntoView({ block: 'start' });
     }
 
     function nastavNahradu(viditelna: boolean) {
@@ -423,8 +424,8 @@ const miesta = { pred: miesto(firma.adresa.sucasna), po: miesto(firma.adresa.nov
       if (casy) kresliCasy(zoznam);
       okno.hidden = sprava === '';
       if (sprava) {
-        okno.scrollIntoView({ block: 'nearest' });
         okno.focus({ preventScroll: true });
+        okno.scrollIntoView({ block: 'nearest' });
       }
     }
 
@@ -442,8 +443,8 @@ const miesta = { pred: miesto(firma.adresa.sucasna), po: miesto(firma.adresa.nov
       const prva = Object.keys(chyby)[0];
       if (prva) {
         const policko = formular.querySelector<HTMLElement>(`[name="${prva}"]`)!;
-        policko.closest('.pole')?.scrollIntoView({ block: 'start' });
         policko.focus({ preventScroll: true });
+        policko.closest('.pole')?.scrollIntoView({ block: 'start' });
         return;
       }
 
@@ -592,7 +593,7 @@ const miesta = { pred: miesto(firma.adresa.sucasna), po: miesto(firma.adresa.nov
       if (!kodTerminu) return false;
       // Kód nemá ostať v adrese (história, zdieľanie stránky).
       history.replaceState(null, '', '#rezervacia');
-      document.querySelector('#rezervacia')?.scrollIntoView();
+      document.querySelector('#rezervacia')?.scrollIntoView({ behavior: 'instant' });
       const t = await zavolaj<{ stav: string; den?: string; cas?: string }>('moj_termin', { kod: kodTerminu }).catch(() => null);
       if (!t) {
         ukaz('vypadok');

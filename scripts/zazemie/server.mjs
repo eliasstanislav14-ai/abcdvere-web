@@ -14,7 +14,7 @@ export const PORT = 54400;
 export const VEREJNY_KLUC = 'sb_publishable_skuska';
 /** Vymyslené prihlásenie do skúšobnej správy – nikde inde neplatí. */
 export const UCET = { email: 'spravca@skuska.test', heslo: 'skusobne-heslo-1' };
-const UCET_CUDZI = { email: 'cudzi@skuska.test', heslo: 'skusobne-heslo-2' };
+export const UCET_CUDZI = { email: 'cudzi@skuska.test', heslo: 'skusobne-heslo-2' };
 
 const TAJOMSTVO = 'len-skuska';
 const podpis = (text) => createHmac('sha256', TAJOMSTVO).update(text).digest('base64url');
@@ -118,6 +118,8 @@ export async function spustZazemie({ port = PORT, databaza = undefined } = {}) {
   return {
     db,
     stav,
+    /** Nastaví heslo skúšobného účtu (skúška „zabudol som heslo“ ho zmení). */
+    nastavHeslo: (email, heslo) => (ucty.get(email).heslo = heslo),
     adresa: `http://127.0.0.1:${server.address().port}`,
     async zastav() {
       server.closeAllConnections();

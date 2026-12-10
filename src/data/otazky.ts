@@ -1,8 +1,10 @@
 /**
  * ČASTÉ OTÁZKY (ZADANIE.md, kapitola 5.6). Texty sú prevzaté zo zadania; odpoveď
- * „mimo otváracích hodín“ zatiaľ bez online rezervácie – tá príde v etape 5.
+ * „mimo otváracích hodín“ spomenie online rezerváciu, až keď je zázemie pripojené.
  * Množstevné zľavy sa na webe neuvádzajú (rozhodnutie majiteľa).
  */
+import { jeZazemie } from '../lib/nastavenia';
+
 export const otazky: { otazka: string; odpoved: string }[] = [
   {
     otazka: 'Ako dlho trvá dodanie dverí?',
@@ -25,7 +27,7 @@ export const otazky: { otazka: string; odpoved: string }[] = [
   },
   {
     otazka: 'Môžem prísť aj mimo otváracích hodín?',
-    odpoved: 'Áno, po dohode. Stačí nám zavolať.',
+    odpoved: jeZazemie ? 'Áno, po dohode. Vyberte si termín v online rezervácii alebo zavolajte.' : 'Áno, po dohode. Stačí nám zavolať.',
   },
   {
     otazka: 'Koľko stojí montáž?',
