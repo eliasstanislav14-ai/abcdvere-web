@@ -1,7 +1,38 @@
 {
-  "_poznamka": "Hodnotenie z Google profilu firmy (ZADANIE.md, kapitola 6.4, krok 1). Nič sa nevymýšľa: čísla aj texty sa prepisujú presne z Google. hodnotenie = priemer hviezdičiek (napr. 4.6), pocet = počet hodnotení (napr. 32), stavK = deň, keď boli čísla odpísané (RRRR-MM-DD). Kým je hodnotenie null, web ukáže len tlačidlá na Google. recenzie = texty v pôvodnom znení: { \"meno\": \"…\", \"hviezdicky\": 5, \"text\": \"…\", \"datum\": \"RRRR-MM-DD\" }.",
-  "hodnotenie": null,
-  "pocet": null,
-  "stavK": "",
-  "recenzie": []
+  "_poznamka": "Hodnotenie z Google profilu firmy (ZADANIE.md, kapitola 6.4). Nič sa nevymýšľa: čísla aj texty sa prepisujú presne z Google, texty sa neupravujú ani neopravujú. hodnotenie = priemer hviezdičiek (napr. 4.6), pocet = počet hodnotení, stavK = deň, keď boli čísla odpísané (RRRR-MM-DD). recenzie = { \"meno\": krstné meno a začiatočné písmeno priezviska, \"hviezdicky\": 1 – 5, \"text\": pôvodné znenie }. Dátum recenzie sa na webe neukazuje. Kým je hodnotenie null, web ukáže len tlačidlá na Google.",
+  "hodnotenie": 4.6,
+  "pocet": 32,
+  "stavK": "2026-12-10",
+  "recenzie": [
+    {
+      "meno": "Bianka L.",
+      "hviezdicky": 5,
+      "text": "S dverami aj montážou sme nadmieru spokojní. Príjemný personál a montážnik, ktorý zameriaval aj osádzal dvere. Dvere boli dodané v stanovenej lehote. Pri montáži našiel montážnik poškrabanú zárubňu, ktorá bola hneď vymenená. Odporúčame. :)"
+    },
+    {
+      "meno": "Patrik B.",
+      "hviezdicky": 5,
+      "text": "Maximálna spokojnosť nato ze mali obchodík no velmi ústretový predajca. Dvere vyzerajú perfektne a po posledných úpravách aj oramovanie okien vyzera luxusne. Pomerne rychla dodacia doba a velky klobuk pri ústretovej reklamácii kde sa objednal jeden cely set opačná strana a nemali problem to vymenit aj ked to bolo na objednavku. Urcite sa tam este vrátime."
+    },
+    {
+      "meno": "Antonia S.",
+      "hviezdicky": 5,
+      "text": "Ešte raz sa chcem poďakovať za vašu ústretovosť a pomoc.Dvere sú nádherné,sme veľmi spokojní.Odporúčame👍🙂"
+    },
+    {
+      "meno": "Lenka V.",
+      "hviezdicky": 5,
+      "text": "Aj my sa chceme pridať k pozitívnym recenziám ☺️ Chceme sa poďakovať za krásne, pevné a kvalitné dvere 🙂 Jednoznačne odporúčame. 🙂"
+    },
+    {
+      "meno": "Jakub K.",
+      "hviezdicky": 5,
+      "text": "Ďakujem za skvelý prístup, rýchle a bezproblémové zameranie a tak isto dodanie vonkajších okien a dverí. Bezkonkurenčny pomer cena/ kvalita."
+    },
+    {
+      "meno": "Michal D.",
+      "hviezdicky": 5,
+      "text": "Široký výber, dobré ceny a super prístup. Odporúčam."
+    }
+  ]
 }
