@@ -523,8 +523,10 @@ const vyplnenie = (hodnota: number) => Array.from({ length: 5 }, (_, i) => Math.
     inset: 0;
   }
 
+  /* Fokus z klávesnice: obrys pri odkaze a žltý rámik okolo celej karty. */
   .recenzia__odkaz:focus-visible {
-    outline: none;
+    outline: 2px solid var(--cierna);
+    outline-offset: 3px;
   }
 
   .pas-recenzii__spodok {
