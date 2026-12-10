@@ -124,7 +124,7 @@ export function velkonocnaNedela(rok: number): { mesiac: number; den: number } {
 }
 
 /** Je daný kalendárny deň (ako dátum v UTC) sviatok alebo jednorazovo zatvorený deň? */
-function jeSviatok(datum: Date, sviatky: Sviatky): boolean {
+export function jeSviatok(datum: Date, sviatky: Sviatky): boolean {
   const rok = datum.getUTCFullYear();
   const mesiacDen = `${dveCifry(datum.getUTCMonth() + 1)}-${dveCifry(datum.getUTCDate())}`;
   if (sviatky.kazdyRok.includes(mesiacDen)) return true;

@@ -1,0 +1,123 @@
+/**
+ * SKÚŠOBNÁ DATABÁZA V POČÍTAČI – skutočný Postgres (rovnaký druh, aký používa Supabase),
+ * do ktorého sa nahrajú súbory zo supabase/migrations/. Na internet sa nič neposiela.
+ *
+ * Postgres je nainštalovaný mimo webu, v priečinku test-vystupy/pgtest:
+ *   cd test-vystupy/pgtest && npm i embedded-postgres@17.12.0-beta.19 pg
+ */
+import { createRequire } from 'node:module';
+import { readFileSync, readdirSync, rmSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import path from 'node:path';
+
+const KOREN = fileURLToPath(new URL('../../', import.meta.url));
+const PRIECINOK = path.join(KOREN, 'test-vystupy', 'pgtest');
+const vyzaduj = createRequire(path.join(PRIECINOK, 'package.json'));
+const { default: EmbeddedPostgres } = await import(pathToFileURL(path.join(PRIECINOK, 'node_modules/embedded-postgres/dist/index.js')));
+const { Pool } = vyzaduj('pg');
+
+/** To, čo v Supabase existuje vopred: roly, prihlásenie a predvolené (široké) práva. */
+const AKO_SUPABASE = `
+create role anon nologin;
+create role authenticated nologin;
+create role service_role nologin bypassrls;
+create schema auth;
+grant usage on schema auth to anon, authenticated;
+create table auth.users (id uuid primary key default gen_random_uuid(), email text unique);
+create function auth.uid() returns uuid language sql stable as $$
+  select (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid
+$$;
+grant execute on function auth.uid() to anon, authenticated;
+grant usage on schema public to anon, authenticated, service_role;
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+`;
+
+/** Skúšky si vedia nastaviť „teraz“ (premenná abc.teraz), na ostrom webe je to vždy skutočný čas. */
+const HODINY_SKUSKY = `
+create or replace function interne.teraz() returns timestamptz language sql stable set search_path = '' as $$
+  select coalesce(nullif(current_setting('abc.teraz', true), '')::timestamptz, now())
+$$;
+`;
+
+export const SPRAVCA = '00000000-0000-4000-8000-000000000001';
+export const CUDZI = '00000000-0000-4000-8000-000000000002';
+
+export async function spustDatabazu({ port = 54329, nazov = 'data' } = {}) {
+  const priecinok = path.join(PRIECINOK, nazov);
+  rmSync(priecinok, { recursive: true, force: true });
+  const pg = new EmbeddedPostgres({
+    databaseDir: priecinok,
+    user: 'postgres',
+    password: 'len-skuska',
+    port,
+    persistent: false,
+    // Kódovanie sa nastaví až pri databáze – cesta s diakritikou by inak pri zakladaní prekážala.
+    initdbFlags: ['--encoding=SQL_ASCII', '--locale=C'],
+    onLog: () => {},
+    onError: () => {},
+  });
+  await pg.initialise();
+  await pg.start();
+  const spojenie = { host: '127.0.0.1', port, user: 'postgres', password: 'len-skuska' };
+  const zaklad = new Pool({ ...spojenie, database: 'postgres', max: 1 });
+  await zaklad.query("create database abc encoding 'UTF8' template template0");
+  await zaklad.end();
+
+  const pool = new Pool({ ...spojenie, database: 'abc', max: 40 });
+  pool.on('error', () => {});
+  await pool.query(AKO_SUPABASE);
+  const migracie = path.join(KOREN, 'supabase', 'migrations');
+  for (const subor of readdirSync(migracie).filter((s) => s.endsWith('.sql')).sort()) {
+    await pool.query(readFileSync(path.join(migracie, subor), 'utf8'));
+  }
+  await pool.query(HODINY_SKUSKY);
+  await pool.query('insert into auth.users (id, email) values ($1, $2), ($3, $4)', [SPRAVCA, 'spravca@skuska.test', CUDZI, 'cudzi@skuska.test']);
+  await pool.query('insert into public.spravcovia (user_id) values ($1)', [SPRAVCA]);
+
+  /** Vykoná prácu tak, ako keby prišla z internetu od daného človeka (null = neprihlásený návštevník). */
+  async function ako(kto, praca, { teraz = '', ip = '203.0.113.1' } = {}) {
+    const klient = await pool.connect();
+    try {
+      await klient.query('begin');
+      await klient.query("select set_config('abc.teraz', $1, true), set_config('request.headers', $2, true), set_config('request.jwt.claims', $3, true)", [
+        teraz,
+        JSON.stringify({ 'cf-connecting-ip': ip }),
+        kto ? JSON.stringify({ sub: kto, role: 'authenticated' }) : '',
+      ]);
+      await klient.query(kto ? 'set local role authenticated' : 'set local role anon');
+      const vysledok = await praca(klient);
+      await klient.query('commit');
+      return vysledok;
+    } catch (chyba) {
+      await klient.query('rollback');
+      throw chyba;
+    } finally {
+      klient.release();
+    }
+  }
+
+  /** Zavolá funkciu zázemia, napr. rpc('rezervuj', {...}). */
+  async function rpc(nazov, p, { kto = null, ...dalsie } = {}) {
+    if (!/^[a-z_]+$/.test(nazov)) throw Object.assign(new Error('neznáma funkcia'), { code: '42883' });
+    return ako(
+      kto,
+      async (k) => {
+        const r = p === undefined ? await k.query(`select public.${nazov}() as v`) : await k.query(`select public.${nazov}($1::jsonb) as v`, [JSON.stringify(p)]);
+        return r.rows[0].v;
+      },
+      dalsie,
+    );
+  }
+
+  return {
+    pool,
+    ako,
+    rpc,
+    async zastav() {
+      await pool.end().catch(() => {});
+      await pg.stop();
+      rmSync(priecinok, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+    },
+  };
+}
