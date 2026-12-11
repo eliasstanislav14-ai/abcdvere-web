@@ -381,7 +381,7 @@ async function kontrolaHladaca() {
   over(stavDruhej.pocet === bieleSkladom, 'adresa s filtrami otvorí rovno vyfiltrovaný zoznam', `vidno ${stavDruhej.pocet}, čakal som ${bieleSkladom}`);
   await druha.close();
 
-  // --- prepínanie dekoru a okno „Mám záujem“ ---
+  // --- prepínanie dekoru a „Pridať do dopytu“ ---
   console.log('\n— /skladom/: dekory a okno s dopytom —');
   const kartaSel = '[data-karta][data-model="Kleopatra"]';
   const pred = await stranka.$eval(kartaSel, (k) => ({ dekor: k.querySelector('[data-pole="dekor"]').textContent, src: k.querySelector('[data-kridlo] img')?.currentSrc }));
@@ -394,7 +394,7 @@ async function kontrolaHladaca() {
     src: k.querySelector('[data-kridlo] img')?.currentSrc,
     cena: Number(k.querySelector('[data-pole="cena-citacky"]').textContent.replace(/\D/g, '')),
     stlacene: k.querySelector('[data-vzorka][aria-pressed="true"] .len-pre-citacky')?.textContent,
-    tlacidlo: k.querySelector('[data-zaujem]').dataset.dekor,
+    tlacidlo: k.querySelector('[data-pridat]').dataset.dekor,
   }));
   const kleopatra = podlaNazvu.get('Kleopatra');
   const cenyDekoru = kleopatra.ponuky.filter((p) => p.dostupnost === 'skladom' && p.dekory.some((d) => d.nazov === po.dekor)).flatMap((p) => p.ceny.map((c) => c.cena));
@@ -402,26 +402,26 @@ async function kontrolaHladaca() {
   over(po.src !== pred.src, 'pri dekore s vlastným obrázkom sa zmení aj obrázok krídla');
   over(cenyDekoru.length > 0 && po.cena === Math.min(...cenyDekoru), `cena sa prepne na cenu zvoleného dekoru (${po.cena} €)`, `v dátach ${cenyDekoru.join(', ')}`);
 
-  await stranka.click(`${kartaSel} [data-zaujem]`);
+  await stranka.click(`${kartaSel} [data-pridat]`);
   await stranka.waitForSelector('[data-dopyt-okno][open]');
   const okno = await stranka.evaluate(() => {
     const o = document.querySelector('[data-dopyt-okno]');
     return {
-      model: o.querySelector('[name="model"]').value,
-      dekor: o.querySelector('[name="dekor"]').value,
+      model: o.querySelector('.vec h3').textContent,
+      dekor: o.querySelector('.vec__pod strong').textContent,
       fokus: document.activeElement?.getAttribute('name'),
       adresa: window.location.hash,
     };
   });
-  over(okno.model === 'Kleopatra' && okno.dekor === po.dekor, `„Mám záujem“ otvorí dopyt s predvyplneným modelom a dekorom (${okno.model}, ${okno.dekor})`);
-  over(okno.fokus === 'pocet', 'kurzor je v prvom poli, ktoré treba vyplniť', `fokus: ${okno.fokus}`);
+  over(okno.model === 'Kleopatra' && okno.dekor === po.dekor, `„Pridať do dopytu“ otvorí dopyt s modelom a dekorom (${okno.model}, ${okno.dekor})`);
+  over(okno.fokus === 'mesto', 'kurzor je v prvom poli, ktoré treba vyplniť', `fokus: ${okno.fokus}`);
   await snimka(stranka, 'skladom-1440-okno-dopyt');
   await stranka.keyboard.press('Escape');
   await cakaj(150);
   const poZavreti = await stranka.evaluate(() => ({
     otvorene: document.querySelector('[data-dopyt-okno]').open,
     fokus: document.activeElement?.closest('[data-karta]')?.dataset.model ?? '',
-    jeTlacidlo: document.activeElement?.hasAttribute('data-zaujem'),
+    jeTlacidlo: document.activeElement?.hasAttribute('data-pridat'),
   }));
   over(!poZavreti.otvorene && poZavreti.fokus === 'Kleopatra' && poZavreti.jeTlacidlo, 'Esc okno zavrie a vráti fokus na tlačidlo, z ktorého sa otvorilo');
 
@@ -450,7 +450,7 @@ async function kontrolaHladaca() {
   });
   over(stav.adresa === '?farba=biela', 'filter sa dá zapnúť klávesnicou (medzerník)', stav.adresa);
   over(obrys.styl !== 'none' && obrys.sirka >= 2, 'prvok s fokusom má viditeľný obrys', `${obrys.styl} ${obrys.sirka}px`);
-  // Tabulátorom sa dá dostať na vzorku dekoru aj na tlačidlo „Mám záujem“.
+  // Tabulátorom sa dá dostať na vzorku dekoru aj na tlačidlo „Pridať do dopytu“.
   const navstivene = new Set();
   for (let i = 0; i < 60; i += 1) {
     await stranka.keyboard.press('Tab');
@@ -458,15 +458,15 @@ async function kontrolaHladaca() {
       const p = document.activeElement;
       if (!p) return '';
       if (p.hasAttribute('data-vzorka')) return 'vzorka';
-      if (p.hasAttribute('data-zaujem')) return 'zaujem';
+      if (p.hasAttribute('data-pridat')) return 'pridat';
       if (p.hasAttribute('data-zoradit')) return 'zoradit';
       if (p.hasAttribute('data-zrusit')) return 'zrusit';
       return p.tagName;
     });
     navstivene.add(co);
-    if (navstivene.has('vzorka') && navstivene.has('zaujem')) break;
+    if (navstivene.has('vzorka') && navstivene.has('pridat')) break;
   }
-  over(navstivene.has('vzorka') && navstivene.has('zaujem'), 'tabulátorom sa dá prejsť na vzorky dekorov aj na „Mám záujem“', [...navstivene].join(', '));
+  over(navstivene.has('vzorka') && navstivene.has('pridat'), 'tabulátorom sa dá prejsť na vzorky dekorov aj na „Pridať do dopytu“', [...navstivene].join(', '));
   await stranka.keyboard.press('Enter');
   const otvoreneKlavesom = await stranka.waitForSelector('[data-dopyt-okno][open]', { timeout: 3000 }).then(() => true, () => false);
   over(otvoreneKlavesom, 'okno s dopytom sa dá otvoriť klávesom Enter');
@@ -583,7 +583,8 @@ async function kontrolaHladaca() {
 }
 
 // ---------------------------------------------------------------------------
-// 2. Dopytový formulár
+// 2. Dopytový formulár v skúšobnom režime (bez zázemia)
+//    Zoznam dopytu a skutočné odoslanie skúša kontrola-etapa5.mjs.
 // ---------------------------------------------------------------------------
 
 async function kontrolaFormulara() {
@@ -592,34 +593,13 @@ async function kontrolaFormulara() {
   const chybyStranky = [];
   stranka.on('pageerror', (chyba) => chybyStranky.push(chyba.message));
 
-  // Zachytíme všetko, čo by formulár chcel poslať von – nič naozaj neodíde.
-  const poslane = [];
-  let odpovedSluzby = { status: 200, body: JSON.stringify({ success: true }) };
-  await stranka.setRequestInterception(true);
-  stranka.on('request', (poziadavka) => {
-    if (!poziadavka.url().includes('web3forms.com')) {
-      poziadavka.continue();
-      return;
-    }
-    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type, accept' };
-    // Prehliadač sa pred odoslaním JSON-u najprv opýta, či smie (požiadavka OPTIONS).
-    if (poziadavka.method() === 'OPTIONS') {
-      poziadavka.respond({ status: 204, headers: cors });
-      return;
-    }
-    poslane.push({ url: poziadavka.url(), telo: poziadavka.postData() });
-    poziadavka.respond({ status: odpovedSluzby.status, contentType: 'application/json', headers: cors, body: odpovedSluzby.body });
-  });
-
   const F = '#dopyt [data-dopyt]';
   // Skok bez plynulého posúvania – inak by klik na tlačidlo trafil vedľa, kým sa stránka ešte hýbe.
   await stranka.$eval('#dopyt', (prvok) => prvok.scrollIntoView({ behavior: 'instant' }));
   await cakaj(300);
-  const rezim = await stranka.$eval(F, (f) => ({ kluc: f.dataset.kluc, hlasenie: f.querySelector('[data-dopyt-skuska]')?.innerText ?? '' }));
-  const skusobny = rezim.kluc === '';
-  if (skusobny) over(rezim.hlasenie.includes('skúšobnom režime'), 'formulár bez kľúča jasne hlási skúšobný režim', rezim.hlasenie.slice(0, 60));
+  const skusobny = (await stranka.$(`${F} [data-dopyt-skuska]`)) !== null;
 
-  // 1. Prázdny formulár → hlásenia po slovensky, nič sa neodošle.
+  // 1. Prázdny formulár → hlásenia po slovensky.
   await stranka.click(`${F} [data-dopyt-odoslat]`);
   await cakaj(150);
   const chyby = await stranka.$eval(F, (f) => ({
@@ -627,11 +607,10 @@ async function kontrolaFormulara() {
     fokus: document.activeElement?.getAttribute('name'),
     neplatne: f.querySelectorAll('[aria-invalid="true"]').length,
   }));
-  over(Object.keys(chyby.texty).length === 7 && chyby.fokus === 'model' && chyby.neplatne > 0, 'prázdny formulár: pri každom povinnom poli je hlásenie a kurzor skočí na prvé', JSON.stringify(Object.keys(chyby.texty)));
+  over(Object.keys(chyby.texty).join() === 'popis,mesto,montaz,meno,kontakt,suhlas' && chyby.fokus === 'popis' && chyby.neplatne > 0, 'prázdny formulár: pri každom povinnom poli je hlásenie a kurzor skočí na prvé', JSON.stringify(Object.keys(chyby.texty)));
   await cakaj(900); // plynulé posunutie k prvému chybnému poľu
   const fokus = await stranka.evaluate(kontrolaFokusu);
   over(fokus === '', 'prvé chybné pole aj jeho nadpis vidno, lepkavá hlavička ich nezakrýva', fokus);
-  over(poslane.length === 0, 'neúplný formulár sa neodosiela');
   await snimka(stranka, 'formular-390-chyby', { fullPage: false });
 
   const vypln = async (udaje) => {
@@ -642,7 +621,7 @@ async function kontrolaFormulara() {
       }, hodnota);
     }
   };
-  const UDAJE = { model: 'Kleopatra', dekor: 'dub wotan', pocet: '5', mesto: 'Prešov', meno: 'Skúšobný Zákazník', telefon: '', email: 'skuska@example.com', poznamka: 'Skúška formulára.' };
+  const UDAJE = { popis: 'strana 42', mesto: 'Prešov', meno: 'Skúšobný Zákazník', email: 'skuska@example.com', poznamka: 'Skúška formulára.' };
 
   // 2. Zlý e-mail → hlásenie pri kontakte.
   await vypln({ ...UDAJE, email: 'skuska@' });
@@ -657,58 +636,15 @@ async function kontrolaFormulara() {
   // Od načítania stránky musia prejsť aspoň 3 sekundy (ochrana proti robotom).
   await cakaj(3200);
 
-  // 3. Skúšobný režim (bez kľúča): nič sa neodošle a formulár to povie.
+  // 3. Skúšobný režim: nič sa neodošle, formulár to povie a údaje ostanú.
   if (skusobny) {
     await stranka.click(`${F} [data-dopyt-odoslat]`);
     await cakaj(300);
-    const hlasenie = await stranka.$eval(`${F} [data-dopyt-sprava]`, (p) => p.innerText);
-    over(hlasenie.startsWith('Skúšobný režim: dopyt sa neodoslal') && hlasenie.includes('„Dopyt z webu – Kleopatra, Prešov“') && poslane.length === 0, 'skúšobný režim: nič neodíde, formulár ukáže predmet správy „Dopyt z webu – Kleopatra, Prešov“', hlasenie.slice(0, 120));
+    const po = await stranka.$eval(F, (f) => ({ hlasenie: f.querySelector('[data-dopyt-sprava]').innerText, mesto: f.querySelector('[name="mesto"]').value }));
+    over(po.hlasenie.startsWith('Skúšobný režim: dopyt sa neodoslal') && po.mesto === UDAJE.mesto, 'skúšobný režim: nič neodíde a formulár to povie', po.hlasenie.slice(0, 120));
     await snimka(stranka, 'formular-390-skusobny-rezim', { fullPage: false });
-    await stranka.click(`${F} [data-dopyt-novy]`);
-    await cakaj(100);
   }
 
-  // 4. S kľúčom (len v tejto skúške, vymyslený) – služba odpovie chybou: hlásenie zo zadania, údaje ostanú.
-  await stranka.$eval(F, (f) => (f.dataset.kluc = 'SKUSOBNY-KLUC-LEN-PRE-TEST'));
-  await vypln(UDAJE);
-  await stranka.$eval(`${F} [name="montaz"][value="áno"]`, (p) => (p.checked = true));
-  await stranka.$eval(`${F} [name="suhlas"]`, (p) => (p.checked = true));
-  odpovedSluzby = { status: 500, body: JSON.stringify({ success: false, message: 'chyba' }) };
-  await stranka.click(`${F} [data-dopyt-odoslat]`);
-  await stranka.waitForFunction((sel) => !document.querySelector(`${sel} [data-dopyt-sprava]`).hidden, {}, F);
-  const poChybe = await stranka.$eval(F, (f) => ({
-    hlasenie: f.querySelector('[data-dopyt-sprava]').innerText,
-    model: f.querySelector('[name="model"]').value,
-    mesto: f.querySelector('[name="mesto"]').value,
-    poznamka: f.querySelector('[name="poznamka"]').value,
-    poliaVidno: !f.querySelector('[data-dopyt-polia]').hidden,
-  }));
-  over(poChybe.hlasenie === 'Dopyt sa nepodarilo odoslať. Skúste to znova alebo zavolajte 0918 729 707.', 'pri chybe odoslania je hlásenie presne podľa zadania', poChybe.hlasenie);
-  over(poChybe.poliaVidno && poChybe.model === UDAJE.model && poChybe.mesto === UDAJE.mesto && poChybe.poznamka === UDAJE.poznamka, 'pri chybe ostanú vyplnené údaje vo formulári');
-  await snimka(stranka, 'formular-390-chyba-odoslania', { fullPage: false });
-
-  // 5. Služba odpovie úspechom: potvrdenie zo zadania a správne zložená správa.
-  odpovedSluzby = { status: 200, body: JSON.stringify({ success: true }) };
-  await stranka.click(`${F} [data-dopyt-odoslat]`);
-  await stranka.waitForFunction((sel) => document.querySelector(`${sel} [data-dopyt-polia]`).hidden, {}, F);
-  const uspech = await stranka.$eval(`${F} [data-dopyt-sprava]`, (p) => p.innerText);
-  over(uspech === 'Dopyt je odoslaný. Ozveme sa vám najneskôr nasledujúci pracovný deň.', 'po odoslaní je potvrdenie presne podľa zadania', uspech);
-  const sprava = JSON.parse(poslane.at(-1)?.telo ?? '{}');
-  over(poslane.length === 2 && poslane.every((p) => p.url === 'https://api.web3forms.com/submit'), 'formulár posiela len na službu Web3Forms', poslane.map((p) => p.url).join(', '));
-  over(sprava.subject === 'Dopyt z webu – Kleopatra, Prešov', 'predmet správy je „Dopyt z webu – {model}, {mesto}“', sprava.subject);
-  const hodnoty = Object.values(sprava).join(' | ');
-  over(['Kleopatra', 'dub wotan', '5', 'Prešov', 'áno', 'Skúšobný Zákazník', 'skuska@example.com', 'Skúška formulára.'].every((h) => hodnoty.includes(h)), 'správa obsahuje všetky vyplnené polia', Object.keys(sprava).join(', '));
-  await snimka(stranka, 'formular-390-odoslane', { fullPage: false });
-
-  // 6. Pasca na roboty: vyplnené skryté pole → nič neodíde.
-  await stranka.click(`${F} [data-dopyt-novy]`);
-  await vypln({ ...UDAJE, web: 'http://spam.example' });
-  await stranka.$eval(`${F} [name="montaz"][value="áno"]`, (p) => (p.checked = true));
-  await stranka.$eval(`${F} [name="suhlas"]`, (p) => (p.checked = true));
-  const predRobotom = poslane.length;
-  await stranka.click(`${F} [data-dopyt-odoslat]`);
-  await cakaj(400);
-  over(poslane.length === predRobotom, 'pasca na roboty: pri vyplnenom skrytom poli sa nič neodošle');
   const pasca = await stranka.$eval(`${F} [name="web"]`, (pole) => {
     const r = pole.closest('.dopyt__pasca').getBoundingClientRect();
     return { vidno: r.right > 0 && r.left < window.innerWidth && r.width > 1 && r.height > 1, tab: pole.tabIndex };
@@ -717,19 +653,19 @@ async function kontrolaFormulara() {
   over(chybyStranky.length === 0, 'formulár počas skúšok nevyhodil žiadnu chybu skriptu', chybyStranky.join('; '));
   await stranka.close();
 
-  // Hlavná stránka: „Mám záujem“ pri modeli a „Poslať dopyt“ pri sortimente otvoria to isté okno.
+  // Hlavná stránka: „Pridať do dopytu“ pri modeli a „Poslať dopyt“ pri sortimente plnia ten istý dopyt.
   const hlavna = await novaStranka(POCITAC, { cesta: '' });
-  await hlavna.evaluate(() => document.querySelector('#skladom [data-zaujem]').click());
+  const vDopyte = () => hlavna.$$eval('[data-dopyt-okno] .vec h3', (n) => n.map((p) => p.textContent));
+  await hlavna.evaluate(() => document.querySelector('#skladom [data-pridat]').click());
   await hlavna.waitForSelector('[data-dopyt-okno][open]');
-  const zHlavnej = await hlavna.evaluate(() => ({ model: document.querySelector('[data-dopyt-okno] [name="model"]').value, dekor: document.querySelector('[data-dopyt-okno] [name="dekor"]').value }));
-  over(zHlavnej.model !== '' && zHlavnej.dekor !== '', `hlavná stránka: „Mám záujem“ otvorí dopyt s modelom a dekorom (${zHlavnej.model}, ${zHlavnej.dekor})`);
+  over((await vDopyte()).length === 1, `hlavná stránka: „Pridať do dopytu“ otvorí dopyt s modelom (${await vDopyte()})`);
   await snimka(hlavna, 'hlavna-1440-okno-dopyt');
   await hlavna.keyboard.press('Escape');
-  await hlavna.evaluate(() => document.querySelector('#sortiment [data-zaujem]').click());
+  await hlavna.evaluate(() => document.querySelector('#sortiment [data-otvor-dopyt]').click());
   await hlavna.waitForSelector('[data-dopyt-okno][open]');
-  const zoSortimentu = await hlavna.evaluate(() => document.querySelector('[data-dopyt-okno] [name="model"]').value);
-  over(zoSortimentu === 'Bezpečnostné dvere SOFIA', 'sortiment: „Poslať dopyt“ predvyplní „Bezpečnostné dvere SOFIA“', zoSortimentu);
+  over((await vDopyte()).at(-1) === 'Bezpečnostné dvere SOFIA', 'sortiment: „Poslať dopyt“ pridá „Bezpečnostné dvere SOFIA“', String(await vDopyte()));
   await hlavna.keyboard.press('Escape');
+  await hlavna.evaluate(() => localStorage.clear());
 
   // Odkazy z hlavnej stránky na nové podstránky.
   const odkazy = await hlavna.evaluate(() => ({

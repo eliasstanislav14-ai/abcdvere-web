@@ -293,10 +293,11 @@ try {
   // -------------------------------------------------------------------------
   cast('Dopyty a „Zavolajte mi späť“');
   await vycisti();
-  const dopyt = (p = {}) => db.rpc('posli_dopyt', { druh: 'dopyt', polozky: [{ nazov: 'Negra pokoj', dekor: 'colum tmavý', pocet: '3', tajne: 'x' }], mesto: 'Prešov', montaz: 'áno', meno: 'Skúšobný', telefon: '0900 000 001', suhlas: true, trvanie: 9000, ...p }, { teraz: TERAZ, ip: `198.51.100.${(poradie += 1) % 250}` });
+  const dopyt = (p = {}) => db.rpc('posli_dopyt', { druh: 'dopyt', polozky: [{ druh: 'dvere', nazov: 'Negra pokoj', dekor: 'colum tmavý', popis: 'do spálne', pocet: '3', tajne: 'x' }], mesto: 'Prešov', montaz: 'áno', meno: 'Skúšobný', telefon: '0900 000 001', suhlas: true, trvanie: 9000, ...p }, { teraz: TERAZ, ip: `198.51.100.${(poradie += 1) % 250}` });
   over('dopyt sa uloží', (await dopyt()).vysledok === 'ok');
   const ulozeny = (await sprava('nacitaj')).dopyty[0];
-  over('uložia sa len známe polia položky', JSON.stringify(Object.keys(ulozeny.polozky[0]).sort()) === '["dekor","nazov","pocet"]', ulozeny.polozky);
+  over('uložia sa len známe polia položky', JSON.stringify(Object.keys(ulozeny.polozky[0]).sort()) === '["dekor","druh","nazov","pocet","popis"]', ulozeny.polozky);
+  over('príliš dlhý popis položky sa skráti', (await dopyt({ polozky: [{ nazov: 'Okná', popis: 'x'.repeat(900) }] })).vysledok === 'ok' && (await sprava('nacitaj')).dopyty.some((d) => d.polozky[0].popis?.length === 300));
   over('zoznam viacerých položiek je jeden dopyt', (await dopyt({ polozky: [{ nazov: 'A' }, { nazov: 'B' }, { nazov: '' }, 'x'] })).vysledok === 'ok' && (await sprava('nacitaj')).dopyty.filter((d) => d.polozky.length === 2).length === 1);
   over('stačí e-mail', (await dopyt({ telefon: '', email: 'a@b.sk' })).vysledok === 'ok');
   for (const [p, pole] of [[{ telefon: '', email: '' }, 'telefon'], [{ meno: '' }, 'meno'], [{ mesto: '' }, 'mesto'], [{ polozky: [] }, 'model'], [{ polozky: 'x' }, 'model'], [{ suhlas: null }, 'suhlas'], [{ druh: 'x' }, 'druh'], [{ druh: 'volanie', telefon: '', email: 'a@b.sk' }, 'telefon']]) {

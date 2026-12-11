@@ -158,14 +158,14 @@ async function vyhladavac(prehliadac) {
     await s.locator('[data-karta] [data-zvacsit]').nth(1).click();
     await pockajNaOkno(s);
     const model = (await stavOkna(s)).nazov;
-    await s.locator('[data-zvacsenie] [data-zv-zaujem]:visible').click();
+    await s.locator('[data-zvacsenie] [data-zv-pridat]:visible').click();
     await cakaj(300);
     const dopyt = await s.evaluate(() => ({
       otvorene: document.querySelector('[data-dopyt-okno]')?.open,
-      model: document.querySelector('[data-dopyt-okno] [name="model"]')?.value,
+      model: document.querySelector('[data-dopyt-okno] .vec h3')?.textContent,
       zv: document.querySelector('[data-zvacsenie]').open,
     }));
-    over(dopyt.otvorene && !dopyt.zv && dopyt.model === model, `${n}: „Mám záujem“ v okne otvorí dopyt s modelom ${model}`, JSON.stringify(dopyt));
+    over(dopyt.otvorene && !dopyt.zv && dopyt.model === model, `${n}: „Pridať do dopytu“ v okne otvorí dopyt s modelom ${model}`, JSON.stringify(dopyt));
     over(chyby.length === 0, `${n}: žiadna chyba v konzole`, chyby.join(' | '));
     await kontext.close();
   }

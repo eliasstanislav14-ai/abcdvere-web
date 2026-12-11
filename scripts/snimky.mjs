@@ -589,21 +589,21 @@ for (const obrazovka of [OBRAZOVKY[0], OBRAZOVKY[1]]) {
   if (po.obrazkov !== 1 || !po.nacitany || po.obrazok === pred.obrazok) zaznam(`${obrazovka.nazov}: obrázok krídla sa neprepol správne`);
   if (po.stlacene !== 1) zaznam(`${obrazovka.nazov}: má byť označená práve jedna vzorka`);
 
-  // „Mám záujem“ → okno s dopytom, model a dekor sú už vyplnené (od etapy 3).
-  await stranka.$eval(`${karta} [data-zaujem]`, (odkaz) => odkaz.click());
+  // „Pridať do dopytu“ → prvé dvere otvoria bočné okno s dopytom.
+  await stranka.$eval(`${karta} [data-pridat]`, (tlacidlo) => tlacidlo.click());
   await cakaj(600);
   const zaujem = await stranka.evaluate(() => {
     const okno = document.querySelector('[data-dopyt-okno]');
     return {
       otvorene: okno?.open ?? false,
-      model: okno?.querySelector('[name="model"]')?.value ?? '',
-      dekor: okno?.querySelector('[name="dekor"]')?.value ?? '',
+      model: okno?.querySelector('.vec h3')?.textContent ?? '',
+      dekor: okno?.querySelector('.vec__pod strong')?.textContent ?? '',
     };
   });
   await stranka.screenshot({ path: subor(`zaujem-${obrazovka.nazov}`) });
   console.log(`  záujem: okno s dopytom ${zaujem.otvorene ? 'otvorené' : 'NEOTVORENÉ'} · model „${zaujem.model}“ · dekor „${zaujem.dekor}“`);
   if (!zaujem.otvorene || zaujem.model !== 'Kleopatra' || zaujem.dekor !== 'kašmír premium')
-    zaznam(`${obrazovka.nazov}: tlačidlo „Mám záujem“ neotvorilo dopyt s modelom a dekorom`);
+    zaznam(`${obrazovka.nazov}: tlačidlo „Pridať do dopytu“ neotvorilo dopyt s modelom a dekorom`);
   await stranka.keyboard.press('Escape');
   await cakaj(300);
 

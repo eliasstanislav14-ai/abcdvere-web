@@ -165,15 +165,14 @@ async function skladom(telefon) {
 
 async function formular(telefon) {
   const { stranka, kontext, kde } = await novaStranka(telefon, 'skladom/');
-  const zaujem = stranka.locator('[data-karta] [data-zaujem]').first();
-  await zaujem.scrollIntoViewIfNeeded();
-  await zaujem.click();
+  const pridat = stranka.locator('[data-karta] [data-pridat]').first();
+  await pridat.scrollIntoViewIfNeeded();
+  await pridat.click();
   await stranka.waitForSelector('[data-dopyt-okno][open]');
   await cakaj(400);
   await skontroluj(stranka, `${kde} – okno s dopytom`, 'dialog[open]');
   await snimka(stranka, `formular-${telefon.nazov}`, false);
   // Odoslanie prázdneho formulára ukáže chybové hlásenia (nič sa neodošle).
-  await stranka.locator('[data-dopyt-okno] [name="model"]').fill('');
   await stranka.click('[data-dopyt-okno] [data-dopyt-odoslat]');
   await cakaj(300);
   const chyb = await stranka.locator('[data-dopyt-okno] [data-chyba]:not([hidden])').count();

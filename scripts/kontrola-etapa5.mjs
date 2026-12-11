@@ -1,5 +1,5 @@
 /**
- * KONTROLA ETAPY 5 – rezervácia návštevy, formuláre, hodiny a správa webu
+ * KONTROLA ETAPY 5 – rezervácia návštevy, zoznam dopytu, formuláre, hodiny a správa webu
  *
  * Zostaví skúšobnú verziu webu napojenú na skúšobné zázemie (skutočný Postgres v tomto
  * počítači, scripts/zazemie/) a prejde ju ako zákazník aj ako majiteľ. Po každom kroku sa
@@ -110,6 +110,11 @@ async function stranka(prehliadac, obrazovka, adresa, { moznosti = {}, cakatNa =
   return { s, kontext, chyby };
 }
 const snimka = (s, nazov) => s.screenshot({ path: path.join(CIEL, `etapa5-${nazov}.png`), fullPage: true });
+/** Len to, čo je na obrazovke (okno s dopytom je cez celú výšku). */
+const snimka2 = async (s, nazov) => {
+  await s.waitForTimeout(400);
+  await s.screenshot({ path: path.join(CIEL, `etapa5-${nazov}.png`) });
+};
 const bezSietovych = (chyby) => chyby.filter((c) => !/Failed to load resource|access control checks|due to access control|Load failed|net::ERR/.test(c));
 
 // --- Pomôcky rezervácie ----------------------------------------------------------------------
@@ -336,27 +341,267 @@ async function subeznost(prehliadac) {
 }
 
 // =====================================================================================
-// 2. Formuláre a hodiny na webe
+// 2. Zoznam dopytu
+// =====================================================================================
+const rovnake = (a, b) => {
+  const zorad = (x) => JSON.stringify(x, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v));
+  return zorad(a) === zorad(b);
+};
+
+/** Údaje zákazníka v dopyte; okrem odoslania vyplní všetko. */
+async function vyplnDopyt(s, udaje = {}, montaz = 'áno') {
+  const vsetky = { mesto: 'Prešov', meno: 'Ján Vzorový', telefon: noveCislo(), ...udaje };
+  for (const [pole, hodnota] of Object.entries(vsetky)) await s.fill(`[data-cast="udaje"] [name="${pole}"]`, hodnota);
+  await s.click(`label:has([name="montaz"][value="${montaz}"])`);
+  await s.check('[data-cast="udaje"] [name="suhlas"]');
+  await s.clock.fastForward(4000);
+}
+
+const cisloDopytu = async (s) => ((await s.locator('[data-dopyt-pocitadlo] [data-dopyt-pocet]').isVisible()) ? s.locator('[data-dopyt-pocitadlo] [data-dopyt-pocet]').textContent() : '');
+const ulozenyZoznam = (s) => s.evaluate(() => localStorage.getItem('abc-dopyt'));
+
+async function zoznamDopytu(prehliadac, obrazovka, meno) {
+  cast(`Zoznam dopytu, pridávanie – ${meno}, ${obrazovka.nazov} px`);
+  await vycisti();
+  const naPocitaci = obrazovka === POCITAC;
+  const { s, kontext, chyby } = await stranka(prehliadac, obrazovka, `${WEB}skladom/`);
+  const okno = s.locator('[data-dopyt-okno]');
+  const jeOtvorene = () => okno.evaluate((e) => e.open);
+  const karta = (model) => s.locator(`[data-karta][data-model="${model}"]`);
+  const pridat = (model) => karta(model).locator('[data-pridat]');
+  const napis = (model) => karta(model).locator('[data-pridat-text]').textContent();
+  const riadky = () => s.locator('[data-polozky] > li');
+  const zavri = async () => {
+    await s.keyboard.press('Escape');
+    await s.waitForFunction(() => !document.querySelector('[data-dopyt-okno]').open);
+  };
+
+  over((await cisloDopytu(s)) === '' && (await napis('Negra pokoj')) === 'Pridať do dopytu', 'prázdny dopyt: v hlavičke bez čísla');
+  await pridat('Negra pokoj').click();
+  await okno.waitFor({ state: 'visible' });
+  over((await riadky().count()) === 1 && (await riadky().first().textContent()).includes('Negra pokoj'), 'prvé dvere otvoria dopyt hneď');
+  over(naPocitaci ? (await s.evaluate(() => document.activeElement.name)) === 'mesto' : (await s.evaluate(() => document.activeElement.tagName)) === 'H2', naPocitaci ? 'kurzor je v prvom poli' : 'na telefóne nevyskočí klávesnica');
+  over(await riadky().first().locator('img').evaluate((i) => i.complete && i.naturalWidth > 0), 'pri dverách je ich obrázok');
+  over((await s.locator('[data-dopyt-okno] [data-dopyt]').count()) === 1, 'formulár je v okne');
+  await snimka2(s, `dopyt-jedny-${obrazovka.nazov}`);
+  await zavri();
+  over((await cisloDopytu(s)) === '1' && (await s.getAttribute('[data-dopyt-pocitadlo]', 'aria-label')) === 'Dopyt, 1 položka', 'v hlavičke je číslo 1');
+  over((await napis('Negra pokoj')) === 'V dopyte', 'na karte je „V dopyte“');
+  over(await pridat('Negra pokoj').evaluate((e) => e === document.activeElement), 'po zatvorení sa kurzor vráti na kartu');
+  over((await s.locator('.sekcia__dopyt [data-dopyt]').count()) === 1, 'formulár sa vráti na stránku');
+
+  // Iný dekor sú iné dvere.
+  const vzorky = karta('Negra pokoj').locator('[data-vzorka]');
+  await vzorky.nth(1).click();
+  over((await napis('Negra pokoj')) === 'Pridať do dopytu', 'iný dekor sa dá pridať zvlášť');
+  await vzorky.nth(0).click();
+  over((await napis('Negra pokoj')) === 'V dopyte', 'pôvodný dekor je stále v dopyte');
+
+  const dekor = await pridat('Kleopatra').getAttribute('data-dekor');
+  await pridat('Kleopatra').click();
+  await s.locator('[data-pridane]').waitFor({ state: 'visible' });
+  over(!(await jeOtvorene()) && (await s.locator('[data-pridane-text]').textContent()) === `Kleopatra, ${dekor}`, 'ďalšie dvere len potvrdí, vyberá sa ďalej', await s.locator('[data-pridane-text]').textContent());
+  over((await cisloDopytu(s)) === '2', 'v hlavičke je číslo 2');
+  await snimka2(s, `dopyt-pridane-${obrazovka.nazov}`);
+  await s.mouse.move(5, 5);
+  await s.clock.fastForward(7000);
+  await s.locator('[data-pridane]').waitFor({ state: 'hidden' });
+  over(true, 'potvrdenie samo zmizne');
+  await pridat('Kleopatra').click();
+  over((await jeOtvorene()) && (await riadky().count()) === 2, '„V dopyte“ otvorí dopyt a nič nepridá');
+
+  cast(`Zoznam dopytu, úpravy – ${meno}, ${obrazovka.nazov} px`);
+  const prvy = riadky().nth(0);
+  await prvy.locator('[data-krok="1"]').click();
+  await prvy.locator('[data-krok="1"]').click();
+  over((await prvy.locator('.kusy input').inputValue()) === '3', 'tlačidlo + pridá kusy');
+  const druhyPocet = riadky().nth(1).locator('.kusy input');
+  for (const [napisane, caka] of [['0', '1'], ['abc', '1'], ['12', '12']]) {
+    await druhyPocet.fill(napisane);
+    await druhyPocet.press('Enter');
+    over((await druhyPocet.inputValue()) === caka, `počet „${napisane}“ → ${caka}`);
+  }
+  over((await pocet('public.dopyty')) === 0, 'Enter pri počte dopyt neodošle');
+  await prvy.locator('.vec__odkaz').first().click();
+  await prvy.locator('button', { hasText: '80' }).click();
+  await prvy.locator('button', { hasText: 'Pravé' }).click();
+  await prvy.locator('textarea').fill('Do troch izieb');
+  over((await prvy.locator('.vec__pod').textContent()).replaceAll('\u00a0', ' ').endsWith(', 80 cm, pravé'), 'rozmer a otváranie sú hneď v riadku', await prvy.locator('.vec__pod').textContent());
+  await prvy.locator('button', { hasText: 'Pravé' }).click();
+  over(!(await prvy.locator('.vec__pod').textContent()).includes('pravé'), 'druhé ťuknutie voľbu zruší');
+  await prvy.locator('button', { hasText: 'Pravé' }).click();
+  await snimka2(s, `dopyt-uprava-${obrazovka.nazov}`);
+  await prvy.locator('button', { hasText: 'v inej šírke' }).click();
+  over((await riadky().count()) === 3 && (await riadky().nth(1).textContent()).includes('Negra pokoj'), 'tie isté dvere v inej šírke sú hneď pod nimi');
+  await riadky().nth(1).locator('button', { hasText: '90' }).click();
+  await riadky().nth(2).locator('.vec__odkaz').first().click();
+  await riadky().nth(2).locator('button', { hasText: 'Odstrániť' }).click();
+  over((await riadky().count()) === 2 && (await cisloDopytu(s)) === '2' && (await s.evaluate(() => Boolean(document.activeElement.closest('[data-dopyt-okno]')))), 'odstránenie: kurzor ostane v okne');
+
+  // Vlastná položka
+  await s.click('[data-otvor-vlastnu]');
+  over((await s.locator('[data-okno-spat]').isVisible()) && !(await s.locator('[data-cast="udaje"]').isVisible()), 'vlastná položka: len jej údaje a „Späť na dopyt“');
+  await s.click('[data-pridaj-vlastnu]');
+  over(await s.locator('[data-chyba="popis"]').isVisible(), 'dvere z katalógu bez modelu: povie, čo chýba');
+  await s.locator('[name="katalog"]').selectOption({ index: 1 });
+  const katalog = await s.locator('[name="katalog"]').inputValue();
+  await s.fill('[name="popis"]', 'strana 42');
+  await s.click('[data-cast="vlastna"] [data-krok="1"]');
+  await snimka2(s, `dopyt-vlastna-${obrazovka.nazov}`);
+  await s.click('[data-pridaj-vlastnu]');
+  over((await riadky().count()) === 3 && (await riadky().nth(2).textContent()).includes('strana 42'), 'dvere z katalógu pribudnú do dopytu');
+  await s.click('[data-otvor-vlastnu]');
+  await s.click('[data-okno-spat]');
+  over((await riadky().count()) === 3 && (await s.locator('[data-cast="udaje"]').isVisible()), '„Späť na dopyt“ nič nepridá');
+
+  cast(`Zoznam dopytu, odoslanie – ${meno}, ${obrazovka.nazov} px`);
+  await s.click('[data-dopyt-odoslat]');
+  over((await s.locator('[data-cast="udaje"] [data-chyba]:visible').count()) === 5 && (await s.evaluate(() => document.activeElement.name)) === 'mesto', 'bez údajov ukáže, čo chýba', String(await s.locator('[data-cast="udaje"] [data-chyba]:visible').count()));
+  await vyplnDopyt(s);
+  over((await s.locator('[data-chyba]:visible').count()) === 0, 'po doplnení chyby zmiznú');
+  await zavri();
+  over(!/Vzorový|0900/.test(await ulozenyZoznam(s)), 'meno a telefón sa v prehliadači neukladajú');
+
+  // Iná stránka a iná karta prehliadača: zoznam ostáva.
+  await s.goto(`${WEB}realizacie/`, { waitUntil: 'networkidle' });
+  over((await cisloDopytu(s)) === '3', 'na inej stránke je dopyt stále plný');
+  const ina = await kontext.newPage();
+  await ina.goto(`${WEB}katalogy/`, { waitUntil: 'networkidle' });
+  await s.click('[data-dopyt-pocitadlo]');
+  await riadky().nth(2).locator('[data-krok="1"]').click();
+  over(await kym(async () => (await ina.locator('[data-polozky] > li').nth(2).locator('.kusy input').inputValue()) === '3'), 'zmena sa ukáže aj v druhej karte prehliadača');
+  await ina.close();
+
+  await vyplnDopyt(s);
+  z.stav.vypadok = true;
+  await s.click('[data-dopyt-odoslat]');
+  await s.locator('[data-dopyt-sprava]:visible').waitFor();
+  over((await s.locator('[data-dopyt-sprava]').textContent()).includes('nepodarilo') && (await riadky().count()) === 3 && (await s.locator('[name="meno"]').inputValue()) === 'Ján Vzorový', 'pri výpadku sa nič nestratí');
+  z.stav.vypadok = false;
+  await s.click('[data-dopyt-odoslat]');
+  await s.locator('[data-hotovo-nadpis]').waitFor();
+  await snimka2(s, `dopyt-odoslane-${obrazovka.nazov}`);
+  const odoslane = await db('select * from public.dopyty');
+  over(odoslane.length === 1, 'dopyt prišiel práve raz', String(odoslane.length));
+  const negra = { druh: 'dvere', nazov: 'Negra pokoj', dekor: 'colum tmavý', otvaranie: 'pravé' };
+  const caka = [{ ...negra, pocet: '3', sirka: '80', poznamka: 'Do troch izieb' }, { ...negra, pocet: '1', sirka: '90' }, { druh: 'katalog', nazov: `Dvere z katalógu ${katalog}`, popis: 'strana 42', pocet: '3' }];
+  over(rovnake(odoslane[0]?.polozky, caka), 'v databáze je celý zoznam tak, ako ho zákazník poskladal', odoslane[0]?.polozky);
+  over((await s.locator('[data-sucet] li').count()) === 3 && (await cisloDopytu(s)) === '' && (await ulozenyZoznam(s)) === null, 'potvrdenie so súhrnom, dopyt je znova prázdny');
+  await zavri();
+  await s.click('[data-dopyt-pocitadlo]');
+  over((await s.locator('[data-cast="vlastna"]').isVisible()) && (await s.locator('[name="meno"]').inputValue()) === '', 'nový dopyt je čistý');
+  over(bezSietovych(chyby).length === 0, 'bez chýb v konzole', bezSietovych(chyby).slice(0, 2));
+
+  cast(`Zoznam dopytu, zvláštne prípady – ${meno}, ${obrazovka.nazov} px`);
+  // Poškodená alebo podvrhnutá pamäť prehliadača
+  const sPamatou = async (obsah, kam = 'skladom/') => {
+    await s.evaluate((o) => localStorage.setItem('abc-dopyt', o), typeof obsah === 'string' ? obsah : JSON.stringify(obsah));
+    chyby.length = 0;
+    await s.goto(`${WEB}${kam}`, { waitUntil: 'networkidle' });
+    await s.reload({ waitUntil: 'networkidle' });
+  };
+  for (const zle of ['{', '"x"', '[null, 5, {"nazov": 7}]']) {
+    await sPamatou(zle);
+    over((await cisloDopytu(s)) === '' && chyby.length === 0, `poškodená pamäť ${zle}: web funguje ďalej`, chyby);
+  }
+  const cudzie = [];
+  s.on('request', (r) => r.url().includes('zlo.sk') && cudzie.push(r.url()));
+  await sPamatou([{ id: 'a"]<b>', druh: 'dvere', nazov: '<img src=x onerror=alert(1)>', dekor: '<b>x</b>', pocet: 1e9, obrazok: 'https://zlo.sk/x.png' }, { id: 'b', nazov: 'Okná', obrazok: 'javascript:alert(2)' }, { id: 'c', nazov: 'Iné', obrazok: '//zlo.sk/y.png' }]);
+  await s.click('[data-dopyt-pocitadlo]');
+  await riadky().first().locator('.vec__odkaz').first().click();
+  over((await s.locator('[data-polozky] :is(img, b)').count()) === 0 && cudzie.length === 0 && chyby.length === 0 && (await riadky().first().locator('h3').textContent()).startsWith('<img'), 'text z pamäte sa ukáže ako obyčajný text, cudzí obrázok sa nenačíta', { cudzie, chyby });
+  over((await riadky().first().locator('.kusy input').inputValue()) === '999', 'nezmyselný počet sa obmedzí');
+  await zavri();
+
+  await sPamatou(Array.from({ length: 30 }, (_, i) => ({ id: `p${i}`, nazov: `Vec ${i}` })));
+  await pridat('Kleopatra').click();
+  over((await s.locator('[data-pridane-nadpis]').textContent()) === 'Dopyt je plný' && (await cisloDopytu(s)) === '30', '31. položka sa nepridá a web povie prečo');
+
+  // Pasca na roboty: vyplnené skryté pole – tvári sa ako odoslané, ale nič neprišlo.
+  await sPamatou([{ id: 'a', druh: 'okna', nazov: 'Okná' }]);
+  await s.click('[data-dopyt-pocitadlo]');
+  await vyplnDopyt(s);
+  await s.evaluate(() => (document.querySelector('[data-dopyt] [name="web"]').value = 'http://spam.example'));
+  await s.click('[data-dopyt-odoslat]');
+  await s.locator('[data-hotovo-nadpis]').waitFor();
+  over((await pocet('public.dopyty')) === 1, 'dopyt od robota sa neuloží');
+  await zavri();
+
+  // Zväčšené dvere
+  await sPamatou([{ id: 'a', druh: 'dvere', nazov: 'Negra pokoj', dekor: 'colum tmavý', pocet: 1 }]);
+  await karta('Kleopatra').locator('[data-zvacsit]').click();
+  const zv = s.locator('dialog[data-zvacsenie]');
+  const zvTlacidlo = zv.locator('[data-zv-pridat]:visible');
+  await s.waitForTimeout(700);
+  over((await zvTlacidlo.textContent()) === 'Pridať do dopytu', 'zväčšené dvere majú rovnaké tlačidlo');
+  await zvTlacidlo.click();
+  over((await zv.evaluate((e) => e.open)) && (await zvTlacidlo.textContent()) === 'V dopyte' && (await cisloDopytu(s)) === '2', 'pridanie zo zväčšenia: prezerá sa ďalej');
+  await zvTlacidlo.click();
+  over(!(await zv.evaluate((e) => e.open)) && (await jeOtvorene()), 'druhé ťuknutie otvorí dopyt');
+  await zavri();
+  await s.evaluate(() => localStorage.clear());
+  await s.reload({ waitUntil: 'networkidle' });
+  await karta('Kleopatra').locator('[data-zvacsit]').click();
+  await s.waitForTimeout(700);
+  await zvTlacidlo.click();
+  over((await jeOtvorene()) && (await riadky().count()) === 1, 'prvé dvere zo zväčšenia otvoria dopyt');
+
+  // „Ďalšie dvere“ a odkazy z iných stránok
+  await s.click('[data-cast="zoznam"] [data-dalsie-dvere]');
+  over(!(await jeOtvorene()) && s.url().includes('/skladom/'), '„Ďalšie dvere“ vráti k ponuke');
+  await s.goto(WEB, { waitUntil: 'networkidle' });
+  await s.locator('#sortiment [data-otvor-dopyt]').first().click();
+  over((await riadky().count()) === 2 && (await riadky().nth(1).textContent()).includes('SOFIA'), 'odkaz pri dverách SOFIA ich pridá do dopytu', await riadky().allTextContents());
+  await zavri();
+  await s.goto(`${WEB}realizacie/`, { waitUntil: 'networkidle' });
+  await s.locator('main [data-otvor-dopyt]').click();
+  await s.click('[data-cast="zoznam"] [data-dalsie-dvere]');
+  await s.waitForURL('**/skladom/');
+  over((await cisloDopytu(s)) === '2', 'z inej stránky vedie „Ďalšie dvere“ na ponuku');
+
+  // Len klávesnicou
+  if (naPocitaci) {
+    await s.evaluate(() => localStorage.clear());
+    await s.reload({ waitUntil: 'networkidle' });
+    await pridat('Negra pokoj').focus();
+    await s.keyboard.press('Enter');
+    await okno.waitFor({ state: 'visible' });
+    const mimo = [];
+    for (let i = 0; i < 30; i++) {
+      await s.keyboard.press('Tab');
+      const kde = await s.evaluate(() => (document.activeElement === document.body ? 'prehliadač' : document.activeElement.closest('[data-dopyt-okno]') ? '' : document.activeElement.outerHTML.slice(0, 80)));
+      if (kde && kde !== 'prehliadač') mimo.push(kde);
+    }
+    over(mimo.length === 0, 'klávesom Tab sa z okna neodíde', mimo.slice(0, 2));
+    await zavri();
+  }
+  over(bezSietovych(chyby).length === 0, 'bez chýb v konzole', bezSietovych(chyby).slice(0, 2));
+  await kontext.close();
+}
+
+// =====================================================================================
+// 3. Formuláre a hodiny na webe
 // =====================================================================================
 async function formulareAHodiny(prehliadac, obrazovka, meno) {
   cast(`Formuláre a hodiny na webe – ${meno}, ${obrazovka.nazov} px`);
   await vycisti();
   const { s, kontext, chyby } = await stranka(prehliadac, obrazovka, `${WEB}katalogy/`);
-  const D = '[data-dopyt]:visible';
   over((await s.locator('[data-dopyt-skuska]').count()) === 0, 'pripojený formulár nehlási skúšobný režim');
-  const formular = s.locator(D).first();
-  await formular.scrollIntoViewIfNeeded();
-  for (const [pole, hodnota] of Object.entries({ model: 'Kleopatra', dekor: 'biela', pocet: '3', mesto: 'Košice', meno: 'Eva Testová', telefon: '0900 000 003', poznamka: 'Aj zárubne' })) {
-    await formular.locator(`[name="${pole}"]`).fill(hodnota);
-  }
-  await formular.locator('[name="montaz"][value="nie"]').check({ force: true });
-  await formular.locator('[name="suhlas"]').check();
-  await s.clock.fastForward(4000);
-  await formular.locator('[data-dopyt-odoslat]').click();
-  await s.locator('[data-dopyt-sprava]:visible').waitFor();
-  over((await s.locator('[data-dopyt-sprava]:visible').textContent()).includes('Dopyt je odoslaný'), 'dopyt na jedny dvere sa odošle', await s.locator('[data-dopyt-sprava]:visible').textContent());
+  over((await s.locator('[data-dopyt]').count()) === 1, 'formulár je na stránke len raz');
+  await s.locator('[data-dopyt]').scrollIntoViewIfNeeded();
+  // Jedna vec bez zoznamu: napíše ju rovno do formulára a odošle.
+  await s.click('label:has([name="druh"][value="okna"])');
+  over(!(await s.locator('[name="katalog"]').isVisible()), 'pri oknách sa na katalóg nepýta');
+  await s.fill('[name="popis"]', 'Biele, do obývačky');
+  await s.click('[data-cast="vlastna"] [data-krok="1"]');
+  await vyplnDopyt(s, { mesto: 'Košice', meno: 'Eva Testová', telefon: '0900 000 003', poznamka: 'Aj parapety' }, 'nie');
+  await s.click('[data-dopyt-odoslat]');
+  await s.locator('[data-hotovo-nadpis]').waitFor();
+  over((await s.locator('[data-sucet] li').allTextContents()).join('|') === '2 ksOkná, Biele, do obývačky', 'jedna vec bez zoznamu sa odošle', await s.locator('[data-sucet] li').allTextContents());
   const [d] = await db('select * from public.dopyty');
-  over(d?.druh === 'dopyt' && d.polozky[0]?.nazov === 'Kleopatra' && d.polozky[0]?.pocet === '3' && d.mesto === 'Košice', 'dopyt je v databáze so všetkými údajmi', d);
+  over(d?.druh === 'dopyt' && rovnake(d.polozky, [{ druh: 'okna', nazov: 'Okná', popis: 'Biele, do obývačky', pocet: '2' }]) && d.mesto === 'Košice' && d.montaz === 'nie' && d.poznamka === 'Aj parapety', 'dopyt je v databáze so všetkými údajmi', d);
+  await s.click('[data-dopyt-novy]');
+  over((await s.locator('[name="meno"]').inputValue()) === '' && (await s.locator('[data-cast="vlastna"]').isVisible()), '„Poslať ďalší dopyt“ ukáže čistý formulár');
   over(chyby.length === 0, 'bez chýb v konzole', chyby.slice(0, 2));
   await kontext.close();
 
@@ -403,7 +648,7 @@ async function formulareAHodiny(prehliadac, obrazovka, meno) {
 }
 
 // =====================================================================================
-// 3. Správa
+// 4. Správa
 // =====================================================================================
 async function prihlasSa(s, ucet = UCET) {
   await s.fill('[name=email]', ucet.email);
@@ -430,7 +675,7 @@ async function sprava(prehliadac, obrazovka, meno) {
   await zakaznik({ den: '2026-12-14', cas: '12:15', meno: '<img src=x onerror=alert(1)>', zaujem: '<b>hrubé</b><script>alert(2)</script>' });
   await z.db.rpc('posli_dopyt', {
     druh: 'dopyt', mesto: 'Prešov', montaz: 'áno', meno: '=HYPERLINK("http://zlo")', email: 'eva@priklad.sk', suhlas: true, trvanie: 9000,
-    polozky: [{ nazov: 'Nida 2', pocet: '5', sirka: '80', otvaranie: 'ľavé' }, { nazov: 'Okná', pocet: '4' }],
+    polozky: [{ nazov: 'Nida 2', dekor: 'biela', pocet: '5', sirka: '80', otvaranie: 'ľavé', poznamka: '<b>pozor</b>' }, { nazov: 'Okná', popis: 'asi 120 × 140', pocet: '4' }],
   }, { teraz: TERAZ });
   z.stav.volania = [];
 
@@ -453,7 +698,7 @@ async function sprava(prehliadac, obrazovka, meno) {
   over((await s.title()).startsWith('(3)'), 'v názve záložky prehliadača je počet nových vecí', await s.title());
 
   cast(`Správa, dnes a rezervácie – ${meno}, ${obrazovka.nazov} px`);
-  over((await s.locator('.karta', { hasText: 'Karol Náhodný' }).count()) === 1 && (await s.locator('.riadok', { hasText: 'Nida 2 a ďalšie (1)' }).count()) === 1, 'vidno dnešnú návštevu aj nový dopyt');
+  over((await s.locator('.karta', { hasText: 'Karol Náhodný' }).count()) === 1 && (await s.locator('.riadok', { hasText: 'Dopyt, 2 položky, 9 kusov' }).count()) === 1, 'vidno dnešnú návštevu aj nový dopyt');
   await snimka(s, `sprava-dnes-${obrazovka.nazov}`);
   await na(s, '#rezervacie');
   over((await s.locator('.app__obsah img, .app__obsah b > *, .app__obsah script').count()) === 0 && (await s.locator('.obs__clovek', { hasText: '<img src=x' }).count()) === 1, 'meno od zákazníka sa ukáže ako obyčajný text, nikdy ako kód');
@@ -542,8 +787,9 @@ async function sprava(prehliadac, obrazovka, meno) {
 
   cast(`Správa, dopyty – ${meno}, ${obrazovka.nazov} px`);
   await na(s, '#dopyty');
+  over((await s.locator('.karta--odkaz').first().textContent()).includes('2 položky, 9 kusovNida 2, Okná'), 'v zozname je rozsah dopytu a čo v ňom je', await s.locator('.karta--odkaz').first().textContent());
   await s.click('.karta--odkaz');
-  over((await s.locator('.polozky li').allTextContents()).join('|') === 'Nida 25 ks · šírka 80 · ľavé|Okná4 ks', 'dopyt ukáže všetky položky s počtom a šírkou', await s.locator('.polozky li').allTextContents());
+  over((await s.locator('.polozky li').allTextContents()).join('|') === '5×Nida 2, bielašírka 80 cm, ľavé<b>pozor</b>|4×Oknáasi 120 × 140', 'dopyt ukáže všetky položky s počtom, rozmerom a poznámkou', await s.locator('.polozky li').allTextContents());
   await s.fill('#poznamka-majitela', 'Poslaná ponuka');
   await s.locator('.detail .prepinac__volby label', { hasText: 'Vybavujem' }).click();
   over((await hlasenie(s, 'Stav je uložený')) && (await pocet('public.dopyty', "stav = 'vybavujem' and poznamka_majitela = 'Poslaná ponuka'")) === 1, 'zmena stavu uloží aj rozpísanú poznámku');
@@ -551,7 +797,7 @@ async function sprava(prehliadac, obrazovka, meno) {
   await na(s, '#dopyty/vsetky');
   const [stiahnute] = await Promise.all([s.waitForEvent('download'), s.click('button.odkaz:has-text("Stiahnuť")')]);
   const csv = readFileSync(await stiahnute.path(), 'utf8');
-  over(stiahnute.suggestedFilename() === 'dopyty-2026-12-10.csv' && csv.startsWith('﻿"Prijaté";') && csv.includes(`"'=HYPERLINK(""http://zlo"")"`), 'tabuľka pre Excel: diakritika a zneškodnené vzorce', csv);
+  over(stiahnute.suggestedFilename() === 'dopyty-2026-12-10.csv' && csv.startsWith('﻿"Prijaté";') && csv.includes(`"'=HYPERLINK(""http://zlo"")"`) && csv.includes('"5× Nida 2, biela – šírka 80 cm, ľavé – <b>pozor</b> | 4× Okná – asi 120 × 140"'), 'tabuľka pre Excel: diakritika a zneškodnené vzorce', csv);
 
   cast(`Správa, hodiny a dovolenka – ${meno}, ${obrazovka.nazov} px`);
   await akoMajitel('sprava_nastav', { kapacita: 3, dlzka_min: 45, predstih_min: 180, dni_dopredu: 21 });
@@ -692,7 +938,7 @@ async function zaplavenie(prehliadac) {
 }
 
 // =====================================================================================
-// 4. Vzhľad na všetkých šírkach, bez pohybu, bez skriptov
+// 5. Vzhľad na všetkých šírkach, bez pohybu, bez skriptov
 // =====================================================================================
 async function vzhlad(prehliadac) {
   cast('Rozloženie na šírkach 360, 390, 768 a 1440 px');
@@ -733,6 +979,49 @@ async function vzhlad(prehliadac) {
       await kontext.close();
     }
     {
+      const { s, kontext, chyby } = await stranka(prehliadac, obrazovka, `${WEB}skladom/`);
+      const skontroluj = async (nazov) => {
+        await s.waitForTimeout(500);
+        const r = await s.evaluate(kontrolaRozlozenia, { koren: 'dialog[open]' });
+        const vOkne = await s.$eval('[data-okno-miesto]', (e) => e.scrollWidth - e.clientWidth);
+        over((await pretecenie(s)) <= 0 && vOkne <= 0 && r.length === 0, `${sirka}: dopyt – ${nazov}`, r.slice(0, 2));
+        const nizke = await s.$$eval('[data-dopyt-okno] :is(a, button, input:not([type=checkbox], [type=radio]), select)', (p) =>
+          p.filter((e) => e.offsetParent && !e.closest('p, .vec__odkaz, .kusy') && e.getBoundingClientRect().height < 43.5).map((e) => e.textContent.trim() || e.type));
+        over(nizke.length === 0, `${sirka}: dopyt – ${nazov}: tlačidlá a políčka sú dosť veľké na prst`, nizke.slice(0, 4));
+      };
+      over((await pretecenie(s)) <= 0, `${sirka}: hlavička s počítadlom sa zmestí`);
+      await s.click('[data-dopyt-pocitadlo]');
+      await skontroluj('prázdny');
+      await s.click('[data-dopyt-odoslat]');
+      await skontroluj('prázdny s chybami');
+      await s.evaluate(() =>
+        localStorage.setItem(
+          'abc-dopyt',
+          JSON.stringify([
+            { id: 'a', druh: 'dvere', nazov: 'Negra pokoj', dekor: 'colum tmavý', pocet: 3, sirka: '80', otvaranie: 'pravé', poznamka: 'Do troch izieb na poschodí.' },
+            { id: 'b', druh: 'katalog', nazov: 'Dvere z katalógu', katalog: 'Erkado – vnútorné dvere 2026/2027', popis: 'strana 42', pocet: 999 },
+            { id: 'c', druh: 'okna', nazov: 'Okná', popis: 'Veľmidlhéslovobezmedzierktorésanezmestídojednohoriadkaanidodvochriadkov '.repeat(3), pocet: 2, poznamka: 'x' },
+          ]),
+        ),
+      );
+      await s.reload({ waitUntil: 'networkidle' });
+      over((await pretecenie(s)) <= 0, `${sirka}: hlavička s číslom sa zmestí`);
+      await s.click('[data-dopyt-pocitadlo]');
+      await s.click('[data-f="viac-a"]');
+      await skontroluj('zoznam s rozbalenou položkou');
+      await s.click('[data-f="viac-c"]');
+      await skontroluj('zoznam s dlhým textom');
+      await s.click('[data-otvor-vlastnu]');
+      await skontroluj('vlastná položka');
+      await s.keyboard.press('Escape');
+      await s.locator('[data-karta][data-model="Kleopatra"] [data-pridat]').click();
+      await s.waitForTimeout(400);
+      const potvrdenie = await s.evaluate(kontrolaRozlozenia, { koren: '[data-pridane]' });
+      over(potvrdenie.length === 0, `${sirka}: dopyt – potvrdenie po pridaní`, potvrdenie.slice(0, 2));
+      over(bezSietovych(chyby).length === 0, `${sirka}: dopyt bez chýb v konzole`, bezSietovych(chyby).slice(0, 2));
+      await kontext.close();
+    }
+    {
       const { s, kontext, chyby } = await stranka(prehliadac, obrazovka, SPRAVA);
       await snimka(s, `sprava-prihlasenie-${sirka}`);
       await prihlasSa(s);
@@ -769,6 +1058,9 @@ async function vzhlad(prehliadac) {
     await s.click('[data-den="2026-12-17"]');
     const trvaju = await s.evaluate(() => document.getAnimations().filter((a) => a.effect.getComputedTiming().duration > 50).length);
     over(trvaju === 0, 'pri vypnutých animáciách sa kroky nehýbu', trvaju);
+    await s.click('[data-dopyt-pocitadlo]');
+    const okno = await s.evaluate(() => document.getAnimations().filter((a) => a.effect.getComputedTiming().duration > 50).length);
+    over(okno === 0, 'pri vypnutých animáciách sa okno s dopytom nezasúva', okno);
     await kontext.close();
   }
   {
@@ -834,11 +1126,13 @@ try {
     denna: () => dennaKontrola(),
     'chrome-rezervacia': () => rezervacia(chrome, POCITAC, 'Chrome'),
     subeznost: () => subeznost(chrome),
+    'chrome-dopyt': () => zoznamDopytu(chrome, POCITAC, 'Chrome'),
     'chrome-formulare': () => formulareAHodiny(chrome, POCITAC, 'Chrome'),
     'chrome-sprava': () => sprava(chrome, POCITAC, 'Chrome'),
     zaplavenie: () => zaplavenie(chrome),
     utajenie: () => utajenie(chrome),
     'safari-rezervacia': () => rezervacia(safari, TELEFON, 'Safari (WebKit)'),
+    'safari-dopyt': () => zoznamDopytu(safari, TELEFON, 'Safari (WebKit)'),
     'safari-formulare': () => formulareAHodiny(safari, TELEFON, 'Safari (WebKit)'),
     'safari-sprava': () => sprava(safari, TELEFON, 'Safari (WebKit)'),
     vzhlad: () => vzhlad(chrome),
