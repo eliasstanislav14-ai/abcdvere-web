@@ -73,6 +73,7 @@
         },
         {
           "id": "gealan-letak",
+          "bezDveri": true,
           "nazov": "Gealan – leták",
           "rok": "2026",
           "popis": "Okenné a dverové systémy z PVC S8000 a S9000.",
@@ -81,6 +82,7 @@
         },
         {
           "id": "gealan-paleta",
+          "bezDveri": true,
           "nazov": "Gealan – paleta farieb",
           "rok": "2026",
           "popis": "Farby a dekory profilov Gealan.",
@@ -97,6 +99,7 @@
         },
         {
           "id": "salamander-paleta",
+          "bezDveri": true,
           "nazov": "Salamander – paleta farieb",
           "rok": "2026",
           "popis": "Farby a dekory profilov Salamander.",

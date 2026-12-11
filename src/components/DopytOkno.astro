@@ -1,128 +1,445 @@
 ---
 /**
- * OKNO S DOPYTOM – otvorí sa tlačidlom „Mám záujem“ pri modeli (ZADANIE.md, 6.2).
+ * BOČNÉ OKNO „VÁŠ DOPYT“ (ZADANIE.md, kapitola 6.2) – je na každej stránke.
  *
- * Tlačidlo má značku `data-zaujem`. Model sa berie z `data-model` na tlačidle
- * alebo na karte okolo neho, dekor z `data-dekor`. Formulár sa otvorí
- * s predvyplneným modelom a dekorom a človek nepríde o miesto v zozname.
- * Bez skriptu tlačidlo ostáva obyčajným odkazom (vedie na formulár alebo kontakt).
+ * Zasunie sa sprava ako posuvné dvere, na telefóne cez celú obrazovku. Otvára ho:
+ *   [data-otvor-dopyt]  tlačidlo v hlavičke, „Poslať dopyt“ (s `data-model` najprv pridá vec)
+ *   [data-pridat]       „Pridať do dopytu“ pri dverách: prvá vec okno otvorí hneď, pri
+ *                       ďalších sa dole ukáže len potvrdenie, aby si človek mohol vyberať ďalej
+ *
+ * Na /skladom/ a /katalogy/ je formulár dole na stránke (`formular={false}`) – pri
+ * otvorení okna sa doň presunie a po zatvorení sa vráti na svoje miesto.
  */
 import Dopyt from './Dopyt.astro';
+import Ikona from './Ikona.astro';
+
+interface Props {
+  /** Vykresliť formulár priamo v okne? Nie, ak ho už má stránka v sekcii. */
+  formular?: boolean;
+}
+
+const { formular = true } = Astro.props;
 ---
 
 <dialog class="dopyt-okno" aria-labelledby="dopyt-okno-nadpis" data-dopyt-okno>
   <div class="dopyt-okno__hlava">
-    <h2 id="dopyt-okno-nadpis">Poslať dopyt</h2>
-    <button type="button" class="dopyt-okno__zavriet" aria-label="Zavrieť" data-dopyt-zavriet>×</button>
+    <h2 id="dopyt-okno-nadpis" tabindex="-1" data-okno-nadpis>Váš dopyt <span class="dopyt-okno__pocet" data-dopyt-pocet hidden></span></h2>
+    <button type="button" class="dopyt-okno__spat" data-okno-spat hidden><Ikona nazov="spat" />Späť na dopyt</button>
+    <button type="button" class="dopyt-okno__zavriet" aria-label="Zavrieť" data-dopyt-zavriet><Ikona nazov="zavriet" /></button>
   </div>
-  <div class="dopyt-okno__telo">
-    <p class="dopyt-okno__uvod">Napíšte nám, o čo máte záujem. Pripravíme vám nezáväznú orientačnú kalkuláciu.</p>
-    <Dopyt id="okno" />
-  </div>
+  <div class="dopyt-okno__telo" data-okno-miesto>{formular && <Dopyt />}</div>
 </dialog>
+
+<!-- Potvrdenie po pridaní ďalšej veci -->
+<div class="pridane" data-pridane hidden>
+  <div class="pridane__stena" data-pridane-stena><img alt="" data-pridane-obrazok /></div>
+  <p class="pridane__text"><strong data-pridane-nadpis></strong> <span data-pridane-text></span></p>
+  <button type="button" class="tlacidlo tlacidlo--zlte" data-otvor-dopyt>Poslať dopyt</button>
+</div>
+<p class="len-pre-citacky" aria-live="polite" data-pridane-oznam></p>
 
 <style>
   .dopyt-okno {
-    width: min(46rem, 100%);
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: 100%;
     max-width: none;
     height: 100%;
     max-height: none;
-    margin: 0 auto;
+    margin: 0;
     padding: 0;
     border: 0;
-    background: var(--letakova-siva);
+    overflow: visible;
+    background: var(--papier);
     color: inherit;
   }
 
   .dopyt-okno[open] {
     display: grid;
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    animation: zasun 320ms var(--plynulo);
   }
 
   .dopyt-okno::backdrop {
-    background: rgb(0 0 0 / 0.6);
+    background: rgb(0 0 0 / 0.55);
+  }
+
+  @keyframes zasun {
+    from {
+      transform: translateX(100%);
+    }
   }
 
   .dopyt-okno__hlava {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: var(--r-2) var(--okraj);
+    gap: var(--r-4);
+    min-height: 3.625rem;
+    padding: 0.4rem var(--r-4);
     border-bottom: 3px solid var(--cierna);
-    background: var(--papier);
   }
 
-  .dopyt-okno__hlava h2 {
-    font-size: 1.75rem;
+  .dopyt-okno h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 1.6rem;
+  }
+
+  .dopyt-okno h2:focus {
+    outline: none;
+  }
+
+  .dopyt-okno__pocet {
+    display: grid;
+    place-items: center;
+    min-width: 2rem;
+    height: 2rem;
+    padding-inline: 0.4rem;
+    border-radius: var(--pilulka);
+    background: var(--zlta);
+    font-size: 1.125rem;
+    font-stretch: 90%;
+  }
+
+  .dopyt-okno__spat {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .dopyt-okno__hlava :global(svg) {
+    width: 1.35rem;
+    height: 1.35rem;
+    stroke-width: 2.4;
   }
 
   .dopyt-okno__zavriet {
+    display: grid;
+    place-items: center;
     width: 2.75rem;
     height: 2.75rem;
-    margin-right: -0.5rem;
+    margin: 0 -0.6rem 0 auto;
+    padding: 0;
     border: 0;
     background: none;
-    font-size: 2.25rem;
-    line-height: 1;
     cursor: pointer;
   }
 
   .dopyt-okno__telo {
-    display: grid;
-    align-content: start;
-    gap: var(--r-4);
     overflow: auto;
     overscroll-behavior: contain;
-    padding: var(--r-4) var(--okraj) var(--r-6);
+    padding: 0 var(--r-4) calc(var(--r-5) + env(safe-area-inset-bottom));
     --odstup-pola: var(--r-4);
+  }
+
+  /* V okne má „Späť na dopyt“ hlavička okna a po odoslaní sa okno len zavrie. */
+  .dopyt-okno__telo :global(:is(.dopyt__spat, .dopyt__novy)) {
+    display: none;
+  }
+
+  .dopyt-okno__telo :global(.dopyt) {
+    max-width: none;
+  }
+
+  .dopyt-okno__telo :global(.dopyt__skuska) {
+    margin-top: var(--r-4);
+  }
+
+  .pridane {
+    position: fixed;
+    z-index: 40;
+    inset: auto 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.55rem 0.7rem 0.55rem 0.55rem;
+    background: var(--cierna);
+    color: var(--papier);
+    box-shadow: 0 1rem 2.5rem -0.75rem rgb(0 0 0 / 0.6);
+    animation: vysun 260ms var(--plynulo);
+  }
+
+  @keyframes vysun {
+    from {
+      transform: translateY(150%);
+    }
+  }
+
+  .pridane__stena {
+    display: grid;
+    place-items: end center;
+    width: 2.5rem;
+    height: 3.1rem;
+    background: var(--letakova-siva);
+  }
+
+  .pridane__stena img {
+    width: auto;
+    height: 2.8rem;
+  }
+
+  .pridane__text {
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  .pridane__text strong {
+    display: block;
+  }
+
+  .pridane__text span {
+    font-size: var(--text-maly);
+  }
+
+  .pridane .tlacidlo {
+    min-height: 2.75rem;
+    padding: 0.4em 0.95em;
+  }
+
+  .pridane :focus-visible {
+    outline-color: var(--papier);
   }
 
   @media (min-width: 48rem) {
     .dopyt-okno {
-      height: auto;
-      max-height: calc(100vh - 2 * var(--r-5));
-      margin: var(--r-5) auto;
+      width: min(43rem, 100%);
+      box-shadow: -1.5rem 0 3rem -1rem rgb(0 0 0 / 0.4);
     }
 
-    .dopyt-okno__hlava,
+    /* Žlté madlo na hrane – okno sa zasúva ako posuvné dvere. */
+    .dopyt-okno::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: -0.5rem;
+      width: 0.5rem;
+      height: 7rem;
+      margin-top: -3.5rem;
+      background: var(--zlta);
+    }
+
+    .dopyt-okno__hlava {
+      min-height: 4.25rem;
+      padding-inline: var(--r-5);
+    }
+
+    .dopyt-okno h2 {
+      font-size: 1.9rem;
+    }
+
     .dopyt-okno__telo {
-      padding-inline: var(--r-6);
+      padding-inline: var(--r-5);
+    }
+
+    .pridane {
+      inset: auto var(--r-5) var(--r-5) auto;
+      gap: 0.9rem;
+      padding: 0.7rem 0.9rem 0.7rem 0.7rem;
+    }
+
+    .pridane__stena {
+      width: 3rem;
+      height: 3.75rem;
+    }
+
+    .pridane__stena img {
+      height: 3.4rem;
     }
   }
 </style>
 
-<script>
-  const okno = document.querySelector<HTMLDialogElement>('[data-dopyt-okno]');
-  const formular = okno?.querySelector<HTMLFormElement>('[data-dopyt]');
+<style is:global>
+  /* Tlačidlo „Pridať do dopytu“ pri dverách; čo už v dopyte je, má fajku. */
+  .do-dopytu {
+    /* Skrytý text pre čítačky nesmie vytŕčať z posuvného pásu kariet. */
+    position: relative;
+  }
 
-  if (okno && formular) {
-    const policko = (nazov: string) => formular.elements.namedItem(nazov) as HTMLInputElement | null;
+  .tlacidlo.do-dopytu[data-je] {
+    background: var(--papier);
+    border-color: var(--cierna);
+    color: var(--cierna);
+  }
+
+  /* Len s myšou – na dotyk by farba po ťuknutí ostala „prilepená“. */
+  @media (hover: hover) {
+    .tlacidlo.do-dopytu[data-je]:hover {
+      background: var(--zlta);
+      border-color: var(--zlta);
+    }
+  }
+
+  .do-dopytu[data-je]::before {
+    content: '';
+    flex: none;
+    width: 0.4em;
+    height: 0.75em;
+    margin: -0.15em 0.15em 0 0.1em;
+    border: solid currentColor;
+    border-width: 0 3px 3px 0;
+    transform: rotate(45deg);
+  }
+</style>
+
+<script>
+  import { NAJVIAC_POLOZIEK, jeVZozname, pridaj, slovoPolozky, sledujZoznam, zoznam, type DruhPolozky, type PolozkaZoznamu } from '../lib/zoznam-dopytu';
+  import { oznacTlacidlo } from '../lib/do-dopytu';
+
+  const okno = document.querySelector<HTMLDialogElement>('[data-dopyt-okno]');
+  const formular = document.querySelector<HTMLFormElement>('[data-dopyt]');
+  if (okno && formular) spusti(okno, formular);
+
+  function spusti(okno: HTMLDialogElement, formular: HTMLFormElement) {
+    const miesto = okno.querySelector<HTMLElement>('[data-okno-miesto]')!;
+    const nadpis = okno.querySelector<HTMLElement>('[data-okno-nadpis]')!;
+    const spat = okno.querySelector<HTMLElement>('[data-okno-spat]')!;
+    /** Kde formulár býva, keď je okno zatvorené. */
+    const domov = formular.parentElement!;
     let otvoriloHo: HTMLElement | null = null;
+
+    // ---------- otvorenie a zatvorenie ----------
+
+    /** `hnedPisat` = kurzor rovno do prvého poľa (na počítači; na telefóne by vyskočila klávesnica). */
+    function otvor(kto: HTMLElement, hnedPisat = false) {
+      schovajPridane();
+      if (okno.open) return;
+      otvoriloHo = kto;
+      if (domov !== miesto) {
+        // Stránka pod oknom nesmie poskočiť, kým je formulár preč.
+        domov.style.minHeight = `${domov.offsetHeight}px`;
+        miesto.append(formular);
+      }
+      formular.dispatchEvent(new CustomEvent('dopyt-ukaz'));
+      okno.showModal();
+      miesto.scrollTop = 0;
+      const prvePole = formular.querySelector<HTMLElement>('[name="mesto"]');
+      if (hnedPisat && window.matchMedia('(pointer: fine)').matches) prvePole?.focus();
+      else nadpis.focus();
+    }
+
+    okno.addEventListener('close', () => {
+      if (domov !== miesto) {
+        domov.append(formular);
+        domov.style.minHeight = '';
+      }
+      // Tlačidlo, ktoré medzitým zmizlo (potvrdenie po pridaní), zastúpi počítadlo v hlavičke.
+      const kam = otvoriloHo?.offsetParent ? otvoriloHo : document.querySelector<HTMLElement>('[data-dopyt-pocitadlo]');
+      kam?.focus({ preventScroll: true });
+    });
+
+    // ---------- hlavička okna a počítadlo ----------
+
+    formular.addEventListener('dopyt-pohlad', (udalost) => {
+      const pohlad = (udalost as CustomEvent<string>).detail;
+      nadpis.hidden = pohlad !== 'zoznam';
+      spat.hidden = pohlad !== 'vlastna';
+    });
+    spat.addEventListener('click', () => formular.querySelector<HTMLElement>('[data-dopyt-spat]')?.click());
+
+    sledujZoznam(() => {
+      const pocet = zoznam().length;
+      for (const cislo of document.querySelectorAll<HTMLElement>('[data-dopyt-pocet]')) {
+        cislo.textContent = String(pocet);
+        cislo.hidden = pocet === 0;
+      }
+      document
+        .querySelector('[data-dopyt-pocitadlo]')
+        ?.setAttribute('aria-label', pocet > 0 ? `Dopyt, ${slovoPolozky(pocet)}` : 'Dopyt');
+      for (const tlacidlo of document.querySelectorAll<HTMLElement>('[data-pridat]')) oznacTlacidlo(tlacidlo);
+    });
+
+    // ---------- potvrdenie po pridaní ----------
+
+    const pridane = document.querySelector<HTMLElement>('[data-pridane]')!;
+    const oznam = document.querySelector<HTMLElement>('[data-pridane-oznam]')!;
+    let casovac = 0;
+
+    function schovajPridane() {
+      window.clearTimeout(casovac);
+      pridane.hidden = true;
+    }
+
+    /** Kým je na potvrdení kurzor alebo fokus, neschová sa. */
+    function schovajNeskor() {
+      window.clearTimeout(casovac);
+      casovac = window.setTimeout(() => {
+        if (pridane.matches(':hover, :focus-within')) schovajNeskor();
+        else schovajPridane();
+      }, 6000);
+    }
+
+    function ukazPridane(p: PolozkaZoznamu | null) {
+      const veta = p ? [p.nazov, p.dekor].filter(Boolean).join(', ') : `Zmestí sa doň ${NAJVIAC_POLOZIEK} položiek.`;
+      pridane.querySelector('[data-pridane-nadpis]')!.textContent = p ? 'Pridané' : 'Dopyt je plný';
+      pridane.querySelector('[data-pridane-text]')!.textContent = veta;
+      const obrazok = pridane.querySelector<HTMLImageElement>('[data-pridane-obrazok]')!;
+      pridane.querySelector<HTMLElement>('[data-pridane-stena]')!.hidden = !p?.obrazok;
+      if (p?.obrazok) obrazok.src = p.obrazok;
+      oznam.textContent = p ? `Pridané do dopytu: ${veta}. Spolu ${slovoPolozky(zoznam().length)}.` : `Dopyt je plný. ${veta}`;
+      pridane.hidden = true;
+      // Pri zväčšených dverách potvrdí pridanie okno samo.
+      if (document.querySelector('dialog[open]')) return;
+      // Prečítanie rozloženia medzi skrytím a ukázaním spustí pohyb znova aj pri rýchlom pridávaní.
+      void pridane.offsetWidth;
+      pridane.hidden = false;
+      schovajNeskor();
+    }
+
+    /** Obrázok dverí z karty, ktorý prehliadač už má. */
+    function obrazokKarty(tlacidlo: HTMLElement): string {
+      const obrazky = tlacidlo.closest('[data-model]')?.querySelectorAll<HTMLImageElement>('[data-kridlo] img');
+      const obrazok = obrazky?.[obrazky.length - 1];
+      const adresa = obrazok?.currentSrc || obrazok?.src;
+      return adresa ? new URL(adresa, window.location.href).pathname : '';
+    }
+
+    // Výber textu ťahaním z okna von nie je klik mimo okna.
+    let stlacene: EventTarget | null = null;
+    document.addEventListener('pointerdown', (udalost) => (stlacene = udalost.target));
 
     document.addEventListener('click', (udalost) => {
       const ciel = udalost.target as Element;
 
-      const tlacidlo = ciel.closest<HTMLElement>('[data-zaujem]');
-      if (tlacidlo) {
-        udalost.preventDefault();
-        otvoriloHo = tlacidlo;
-        const model = tlacidlo.dataset.model ?? tlacidlo.closest<HTMLElement>('[data-model]')?.dataset.model ?? '';
-        // Po odoslanom dopyte sa formulár ukáže znova čistý.
-        formular.querySelector<HTMLButtonElement>('[data-dopyt-znova]:not([hidden]) [data-dopyt-novy]')?.click();
-        const poleModel = policko('model');
-        const poleDekor = policko('dekor');
-        if (poleModel) poleModel.value = model;
-        if (poleDekor) poleDekor.value = tlacidlo.dataset.dekor ?? '';
-        okno.showModal();
-        // Fokus na prvé pole, ktoré treba vyplniť.
-        (model ? policko('pocet') : poleModel)?.focus();
+      const pridat = ciel.closest<HTMLElement>('[data-pridat]');
+      if (pridat) {
+        if (pridat.hasAttribute('data-je')) return otvor(pridat);
+        const prva = zoznam().length === 0;
+        const nazov = pridat.closest<HTMLElement>('[data-model]')?.dataset.model ?? '';
+        const nova = pridaj({ druh: 'dvere', nazov, dekor: pridat.dataset.dekor ?? '', pocet: 1, obrazok: obrazokKarty(pridat) });
+        if (prva) otvor(pridat, true);
+        else ukazPridane(nova);
         return;
       }
 
-      // Zavretie krížikom alebo klikom na tmavú plochu mimo okna.
-      if (ciel.closest('[data-dopyt-zavriet]') || ciel === okno) okno.close();
-    });
+      const otvorit = ciel.closest<HTMLElement>('[data-otvor-dopyt]');
+      if (otvorit) {
+        udalost.preventDefault();
+        const { model = '', druh = 'ine' } = otvorit.dataset;
+        if (model && !jeVZozname(model, '')) pridaj({ druh: druh as DruhPolozky, nazov: model, pocet: 1 });
+        return otvor(otvorit, model !== '');
+      }
 
-    okno.addEventListener('close', () => otvoriloHo?.focus({ preventScroll: true }));
+      const dvere = ciel.closest('[data-dalsie-dvere]');
+      const ponuka = dvere && document.querySelector<HTMLElement>('#vysledky');
+      if (ponuka) {
+        // Vo vyhľadávači netreba nikam odchádzať – a ak človek dvere práve vidí, ani posúvať.
+        udalost.preventDefault();
+        if (okno.open) okno.close();
+        const { top, bottom } = document.querySelector('[data-vysledky]')!.getBoundingClientRect();
+        if (bottom < 0 || top > window.innerHeight) ponuka.scrollIntoView();
+        return;
+      }
+
+      if (ciel.closest('[data-dopyt-zavriet]') || (ciel === okno && stlacene === okno)) okno.close();
+    });
   }
 </script>

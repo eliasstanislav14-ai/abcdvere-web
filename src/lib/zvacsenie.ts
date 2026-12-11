@@ -10,6 +10,8 @@
  * - Šípky (aj na klávesnici) prepínajú na ďalší model v poradí, v akom sú karty na stránke.
  * - Pri „obmedziť pohyb“ (prefers-reduced-motion) sa nič nehýbe.
  */
+import { JE_V_DOPYTE, PRIDAT } from './do-dopytu';
+import { zoznam as zoznamDopytu } from './zoznam-dopytu';
 
 export interface UdajeOkna {
   nazov: string;
@@ -42,8 +44,8 @@ export interface PolozkaOkna {
   kridlo(): HTMLElement | null;
   /** Kam sa vráti fokus po zatvorení (lupa na karte). */
   spat(): HTMLElement | null;
-  /** Tlačidlo „Mám záujem“ na karte (otvorí dopyt s modelom a dekorom). */
-  zaujem(): HTMLElement | null;
+  /** Tlačidlo „Pridať do dopytu“ na karte (platí pre zvolený dekor). */
+  doDopytu(): HTMLElement | null;
 }
 
 const TRVANIE_OTVORENIA = 420;
@@ -145,6 +147,7 @@ export function pripravZvacsenie(zoznam: () => PolozkaOkna[]) {
     const index = polozky.indexOf(aktualna!);
     text('poradie', `${index + 1} / ${polozky.length}`);
     for (const sipka of vsetky('spat').concat(vsetky('dalej'))) (sipka as HTMLButtonElement).disabled = polozky.length < 2;
+    vykresliPridat();
   }
 
   /** Veľká vzorka pri dverách (len keď je obrázok v inom dekore). */
@@ -334,6 +337,33 @@ export function pripravZvacsenie(zoznam: () => PolozkaOkna[]) {
     najdi(`dekor="${index}"`).focus();
   }
 
+  const jeVDopyte = () => aktualna?.doDopytu()?.hasAttribute('data-je') ?? false;
+
+  function vykresliPridat() {
+    const je = jeVDopyte();
+    for (const tlacidlo of vsetky('pridat')) {
+      tlacidlo.textContent = je ? JE_V_DOPYTE : PRIDAT;
+      tlacidlo.toggleAttribute('data-je', je);
+    }
+  }
+
+  /**
+   * Pridáva tlačidlo na karte – má model aj práve zvolený dekor. Prvé dvere (a tie, ktoré
+   * v dopyte už sú) dopyt otvoria, pri ďalších si človek prezerá dvere v okne ďalej.
+   */
+  function pridajDoDopytu() {
+    const tlacidlo = aktualna?.doDopytu();
+    if (!tlacidlo) return;
+    if (jeVDopyte() || zoznamDopytu().length === 0) {
+      dokonciZatvorenie();
+      tlacidlo.click();
+      return;
+    }
+    tlacidlo.click();
+    vykresliPridat();
+    oznam.textContent = jeVDopyte() ? `Pridané do dopytu: ${udaje!.nazov}` : 'Dopyt je plný.';
+  }
+
   function dokonciZatvorenie() {
     for (const letiaci of dialog.querySelectorAll('.zv__letiaci')) letiaci.remove();
     dvere.style.visibility = '';
@@ -399,13 +429,7 @@ export function pripravZvacsenie(zoznam: () => PolozkaOkna[]) {
     if (ciel.closest('[data-zv-dalej]')) return posun(1);
     const dekor = ciel.closest<HTMLElement>('[data-zv-dekor]');
     if (dekor) return vyberDekor(Number(dekor.dataset.zvDekor));
-    if (ciel.closest('[data-zv-zaujem]')) {
-      // Dopyt sa otvorí z karty – s modelom a dekorom, ktorý je práve zvolený.
-      const tlacidlo = aktualna?.zaujem();
-      dokonciZatvorenie();
-      tlacidlo?.click();
-      return;
-    }
+    if (ciel.closest('[data-zv-pridat]')) return pridajDoDopytu();
     // Ťuknutie mimo okna (na tmavú plochu) okno zavrie.
     if (ciel === dialog || ciel.hasAttribute('data-zv-mimo')) zavri();
   });

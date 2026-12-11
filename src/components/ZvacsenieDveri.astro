@@ -7,7 +7,7 @@
  * karty, na ktorú človek klikol. Lupa na karte (`.zvacsit`) má štýl tu.
  *
  * Počítač: okno v strede, vľavo krídlo, vpravo údaje, šípky po stranách.
- * Mobil (a tablet na výšku): celá obrazovka, dole „‹ Mám záujem ›“.
+ * Mobil (a tablet na výšku): celá obrazovka, dole „‹ Pridať do dopytu ›“.
  */
 import { vetaPodCenami } from '../lib/dvere';
 import { viazat } from '../lib/typografia';
@@ -54,7 +54,7 @@ const DALEJ = '<path d="M9 5l7 7-7 7"/>';
         <dl class="zv__riadky" data-zv-riadky></dl>
         <ul class="zv__poznamky" data-zv-poznamky></ul>
         <p class="zv__akcia">
-          <button type="button" class="tlacidlo tlacidlo--zlte" data-zv-zaujem>Mám záujem</button>
+          <button type="button" class="tlacidlo tlacidlo--zlte do-dopytu" data-zv-pridat>Pridať do dopytu</button>
         </p>
         <p class="zv__veta">{viazat(vetaPodCenami)}</p>
       </div>
@@ -64,7 +64,7 @@ const DALEJ = '<path d="M9 5l7 7-7 7"/>';
       <button type="button" class="zv__sipka" aria-label="Predchádzajúci model" data-zv-spat>
         <svg viewBox="0 0 24 24" aria-hidden="true" set:html={SPAT} />
       </button>
-      <button type="button" class="tlacidlo tlacidlo--zlte" data-zv-zaujem>Mám záujem</button>
+      <button type="button" class="tlacidlo tlacidlo--zlte do-dopytu" data-zv-pridat>Pridať do dopytu</button>
       <button type="button" class="zv__sipka" aria-label="Ďalší model" data-zv-dalej>
         <svg viewBox="0 0 24 24" aria-hidden="true" set:html={DALEJ} />
       </button>

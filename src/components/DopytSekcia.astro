@@ -1,7 +1,8 @@
 ---
 /**
  * SEKCIA S DOPYTOVÝM FORMULÁROM na konci podstránok /skladom/ a /katalogy/
- * (ZADANIE.md, kapitola 6.2). Na stránke má kotvu #dopyt.
+ * (ZADANIE.md, kapitola 6.2). Na stránke má kotvu #dopyt. Pri otvorení bočného okna
+ * sa formulár presunie doň (DopytOkno.astro), stránka preto potrebuje `dopytNaStranke`.
  */
 import Dopyt from './Dopyt.astro';
 import { viazat } from '../lib/typografia';
@@ -22,12 +23,26 @@ const { nadpis, uvod, siva = true } = Astro.props;
       <h2 class="sekcia__nadpis" id="dopyt-nadpis">{nadpis}</h2>
       <p class="sekcia__uvod">{viazat(uvod)}</p>
     </div>
-    <Dopyt id="stranka" />
+    <div class="sekcia__dopyt"><Dopyt /></div>
   </div>
 </section>
 
 <style>
   #dopyt:focus {
     outline: none;
+  }
+
+  /* Formulár na bielom liste, aby sivé podklady v ňom bolo na sivej sekcii vidno. */
+  .sekcia__dopyt {
+    max-width: 46rem;
+    padding: var(--r-4) var(--r-4) var(--r-5);
+    background: var(--papier);
+    outline: 1px solid var(--ciara);
+  }
+
+  @media (min-width: 48rem) {
+    .sekcia__dopyt {
+      padding: var(--r-5) var(--r-6) var(--r-6);
+    }
   }
 </style>

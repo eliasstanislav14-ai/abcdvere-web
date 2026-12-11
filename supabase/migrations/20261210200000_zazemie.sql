@@ -563,6 +563,7 @@ begin
     'druh', interne.text_pola(y.x, 'druh', 20),
     'nazov', interne.text_pola(y.x, 'nazov', 200),
     'dekor', interne.text_pola(y.x, 'dekor', 100),
+    'popis', interne.text_pola(y.x, 'popis', 300),
     'pocet', interne.text_pola(y.x, 'pocet', 20),
     'sirka', interne.text_pola(y.x, 'sirka', 20),
     'otvaranie', interne.text_pola(y.x, 'otvaranie', 20),

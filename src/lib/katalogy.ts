@@ -41,6 +41,8 @@ export interface Katalog {
   nazov: string;
   rok: string;
   popis: string;
+  /** Je v ňom, čo sa dá vybrať ako „Dvere z katalógu“ v dopyte? */
+  saDvermi: boolean;
   /** Adresa PDF na webe. */
   odkaz: string;
   obalka: ImageMetadata;
@@ -61,6 +63,8 @@ interface ZaznamKatalogu {
   popis: string;
   subor: string;
   zverejnit?: boolean;
+  /** Katalóg okien alebo farieb – v dopyte sa medzi dverami neponúka. */
+  bezDveri?: boolean;
 }
 
 export const skupinyKatalogov: SkupinaKatalogov[] = zoznam.skupiny.map((skupina) => ({
@@ -75,6 +79,7 @@ export const skupinyKatalogov: SkupinaKatalogov[] = zoznam.skupiny.map((skupina)
         nazov: katalog.nazov,
         rok: katalog.rok,
         popis: katalog.popis,
+        saDvermi: katalog.bezDveri !== true,
         odkaz: cesta(`katalogy/${katalog.subor}`),
         obalka: obrazok(`obalka-${katalog.id}.webp`),
         strany: stranyText(subor.strany),

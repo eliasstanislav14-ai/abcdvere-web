@@ -7,6 +7,7 @@
  * a jasne to povie.
  */
 import { pripojenie, trvanie, zariadenie, zavolaj } from './zazemie';
+import type { PolozkaZoznamu } from './zoznam-dopytu';
 
 /** Robot vyplní formulár okamžite – človek to za pár sekúnd nestihne. */
 const NAJKRATSI_CAS_MS = 3000;
@@ -14,10 +15,9 @@ const NAJKRATSI_CAS_MS = 3000;
 /** Vyplnil niekto skryté pole, alebo odoslal formulár hneď po otvorení stránky? */
 export const jeRobot = (pasca: string) => pasca !== '' || trvanie() < NAJKRATSI_CAS_MS;
 
+/** Dopyt: zoznam vecí a spoločné údaje zákazníka. */
 export interface Dopyt {
-  model: string;
-  dekor: string;
-  pocet: string;
+  polozky: readonly PolozkaZoznamu[];
   mesto: string;
   montaz: string;
   meno: string;
@@ -36,9 +36,14 @@ export interface SpatneVolanie {
 
 export type VysledokDopytu = 'odoslane' | 'skuska' | 'chyba';
 
-export const odosliDopyt = ({ model, dekor, pocet, ...udaje }: Dopyt) =>
-  odosli({ druh: 'dopyt', ...udaje, polozky: [{ nazov: model, dekor, pocet }] });
+/** Položka tak, ako sa ukladá do databázy – prázdne údaje a obrázok sa neposielajú. */
+function doDatabazy(p: PolozkaZoznamu) {
+  const { druh, nazov, katalog, dekor, popis, sirka, otvaranie, poznamka } = p;
+  const udaje = { druh, nazov: katalog ? `${nazov} ${katalog}` : nazov, dekor, popis, pocet: String(p.pocet), sirka, otvaranie, poznamka };
+  return Object.fromEntries(Object.entries(udaje).filter(([, hodnota]) => hodnota !== ''));
+}
 
+export const odosliDopyt = ({ polozky, ...udaje }: Dopyt) => odosli({ druh: 'dopyt', ...udaje, polozky: polozky.map(doDatabazy) });
 export const odosliSpatneVolanie = ({ zaujem, ...udaje }: SpatneVolanie) =>
   odosli({ druh: 'volanie', ...udaje, poznamka: zaujem });
 

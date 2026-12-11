@@ -1,7 +1,7 @@
 ---
 /**
  * KARTA MODELU – dverné krídlo so zvislým názvom dekoru, vzorky dekorov na
- * prepínanie, cenovka a tlačidlo „Mám záujem o tento model“ (ZADANIE.md, 5.2).
+ * prepínanie, cenovka a tlačidlo „Pridať do dopytu“ (ZADANIE.md, 5.2).
  *
  * Po kliknutí na vzorku sa krídlo „prezlečie“: nový dekor sa zasunie zboku ako
  * posuvné dvere (3.5). Obrázky ostatných dekorov sa načítajú až pri prvom
@@ -127,9 +127,9 @@ const idNadpisu = `model-${model.id}`;
       {`Šírky ${model.sirky}${model.dodanie ? `, dodanie ${model.dodanie}` : ''}. ${model.poznamka ?? ''}`.trim()}
     </p>
 
-    <a class="tlacidlo tlacidlo--cierne model__tlacidlo" href="#kontakt" data-zaujem data-dekor={prvy.nazov}>
-      Mám záujem o tento model
-    </a>
+    <button type="button" class="tlacidlo tlacidlo--cierne model__tlacidlo do-dopytu" data-pridat data-dekor={prvy.nazov}>
+      <span data-pridat-text>Pridať do dopytu</span><span class="len-pre-citacky"> – {model.nazov}</span>
+    </button>
   </div>
 </article>
 
@@ -303,8 +303,6 @@ const idNadpisu = `model-${model.id}`;
 
   .model__tlacidlo {
     justify-self: start;
-    white-space: normal;
-    text-align: center;
   }
 
   /* --- Tri najpredávanejšie: väčšie krídlo ------------------------------------ */
@@ -336,6 +334,7 @@ const idNadpisu = `model-${model.id}`;
    * Prepínanie dekorov. Jedna obsluha pre všetky karty na stránke.
    * Bez skriptu ostane na karte prvý dekor – stránka sa dá čítať aj tak.
    */
+  import { nastavDekor } from '../lib/do-dopytu';
   import { pripravZvacsenie, type PolozkaOkna } from '../lib/zvacsenie';
 
   const bezPohybu = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -363,7 +362,7 @@ const idNadpisu = `model-${model.id}`;
     nastav('povrch', d.povrch ?? '');
     const novinka = karta.querySelector<HTMLElement>('[data-pole="novinka"]');
     if (novinka) novinka.hidden = d.novinka !== 'ano';
-    karta.querySelector<HTMLElement>('[data-zaujem]')?.setAttribute('data-dekor', d.nazov ?? '');
+    nastavDekor(karta.querySelector<HTMLElement>('[data-pridat]'), d.nazov ?? '');
 
     // Krídlo: nový obrázok sa zasunie cez starý, starý sa potom odstráni.
     const stary = [...kridlo.querySelectorAll('img')];
@@ -457,7 +456,7 @@ const idNadpisu = `model-${model.id}`;
       },
       kridlo: () => karta.querySelector<HTMLElement>('[data-kridlo]'),
       spat: () => karta.querySelector<HTMLElement>('[data-zvacsit]'),
-      zaujem: () => karta.querySelector<HTMLElement>('[data-zaujem]'),
+      doDopytu: () => karta.querySelector<HTMLElement>('[data-pridat]'),
     };
     polozkyOkna.set(karta, polozka);
     return polozka;

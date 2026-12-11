@@ -19,9 +19,11 @@ import { zazemie } from '../lib/nastavenia';
 interface Props {
   titulok: string;
   popis?: string;
+  /** Dopytový formulár má stránka dole v sekcii – bočné okno si ho požičia odtiaľ. */
+  dopytNaStranke?: boolean;
 }
 
-const { titulok, popis } = Astro.props;
+const { titulok, popis, dopytNaStranke = false } = Astro.props;
 ---
 
 <!doctype html>
@@ -46,7 +48,7 @@ const { titulok, popis } = Astro.props;
       <slot />
     </main>
     <Paticka />
-    <DopytOkno />
+    <DopytOkno formular={!dopytNaStranke} />
   </body>
 </html>
 

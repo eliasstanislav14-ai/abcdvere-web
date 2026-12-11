@@ -82,7 +82,7 @@ const pocet = karty.length;
     <p class="hladac__uvod">
       {
         viazat(
-          'Vyberte farbu, typ a cenu. Pri každom modeli vidíte cenu kompletu a dekory, v ktorých ho máme. Keď sa vám niektorý páči, napíšte nám – pripravíme ponuku.',
+          'Vyberte farbu, typ a cenu. Pri každom modeli vidíte cenu kompletu a dekory, v ktorých ho máme. Dvere, ktoré sa vám páčia, pridajte do dopytu – pripravíme ponuku.',
         )
       }
     </p>
@@ -229,9 +229,9 @@ const pocet = karty.length;
               <p class="karta__odtlacky" data-pole="odtlacky" hidden={karta.dekor.a !== 1}>
                 Nevidno odtlačky prstov
               </p>
-              <a class="tlacidlo tlacidlo--cierne karta__tlacidlo" href="#dopyt" data-zaujem data-dekor={karta.dekor.n}>
-                Mám záujem
-              </a>
+              <button type="button" class="tlacidlo tlacidlo--cierne karta__tlacidlo do-dopytu" data-pridat data-dekor={karta.dekor.n}>
+                <span data-pridat-text>Pridať do dopytu</span><span class="len-pre-citacky"> – {karta.nazov}</span>
+              </button>
             </div>
           </article>
         </li>
@@ -884,9 +884,11 @@ const pocet = karty.length;
   }
 
   .hladac .karta__tlacidlo {
+    width: 100%;
     margin-top: auto;
-    white-space: normal;
-    text-align: center;
+    padding-inline: 0.25em;
+    font-size: 0.875rem;
+    white-space: nowrap;
   }
 
   /* --- panel filtrov na mobile ------------------------------------------------- */
@@ -1052,6 +1054,9 @@ const pocet = karty.length;
 
     .hladac .karta__tlacidlo {
       align-self: start;
+      width: auto;
+      padding-inline: 1.25em;
+      font-size: 0.9375rem;
     }
 
     .hladac .vzorka--len-pocitac {
@@ -1149,6 +1154,7 @@ const pocet = karty.length;
     type VariantZapis,
     type Zoradenie,
   } from '../../lib/hladac-vyber';
+  import { nastavDekor } from '../../lib/do-dopytu';
   import { pripravZvacsenie, type PolozkaOkna } from '../../lib/zvacsenie';
 
   interface Udaje {
@@ -1435,7 +1441,7 @@ const pocet = karty.length;
       }
       const odtlacky = pole(karta, 'odtlacky');
       if (odtlacky) odtlacky.hidden = dekor.a !== 1;
-      karta.prvok.querySelector<HTMLElement>('[data-zaujem]')?.setAttribute('data-dekor', dekor.n);
+      nastavDekor(karta.prvok.querySelector<HTMLElement>('[data-pridat]'), dekor.n);
 
       for (const tlacidlo of karta.prvok.querySelectorAll<HTMLButtonElement>('[data-vzorka]')) {
         tlacidlo.setAttribute('aria-pressed', String(karta.stav?.vzorky[Number(tlacidlo.dataset.vzorka)] === variant));
@@ -1501,7 +1507,7 @@ const pocet = karty.length;
         },
         kridlo: () => karta.prvok.querySelector<HTMLElement>('[data-kridlo]'),
         spat: () => karta.prvok.querySelector<HTMLElement>('[data-zvacsit]'),
-        zaujem: () => karta.prvok.querySelector<HTMLElement>('[data-zaujem]'),
+        doDopytu: () => karta.prvok.querySelector<HTMLElement>('[data-pridat]'),
       };
       polozkyOkna.set(karta, polozka);
       return polozka;

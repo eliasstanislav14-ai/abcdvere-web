@@ -6,6 +6,7 @@
  * sortiment. Pod nimi služby. Texty sú v src/data/sortiment.ts.
  */
 import { doplnkovySortiment, hlavnySortiment, sluzby } from '../data/sortiment';
+import { cesta } from '../lib/cesta';
 import { viazat } from '../lib/typografia';
 ---
 
@@ -40,7 +41,7 @@ import { viazat } from '../lib/typografia';
                   <strong>{polozka.nazov}</strong>
                   <span>{viazat(polozka.popis)}</span>
                   {polozka.dopyt && (
-                    <a href="#kontakt" data-zaujem data-model={polozka.dopyt}>
+                    <a href={cesta('skladom/#dopyt')} data-otvor-dopyt data-model={polozka.dopyt} data-druh="vchodove">
                       Poslať dopyt<span class="len-pre-citacky"> – {polozka.dopyt}</span>
                     </a>
                   )}
