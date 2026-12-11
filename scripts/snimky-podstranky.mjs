@@ -90,6 +90,14 @@ async function novaStranka(obrazovka, { bezPohybu = false, cesta = '', sledovat 
       if (odpoved.status() >= 400) zaznam(`odpoveď ${odpoved.status()} (${kde}): ${odpoved.url()}`);
     });
   }
+  // Všetky stránky sú v jednom prehliadači – každá skúška nech začína s prázdnym dopytom.
+  await stranka.evaluateOnNewDocument(() => {
+    try {
+      localStorage.removeItem('abc-dopyt');
+    } catch {
+      // Vložená cudzia stránka (mapa) do pamäte nepustí.
+    }
+  });
   await stranka.goto(ADRESA + cesta, { waitUntil: 'networkidle0' });
   return stranka;
 }

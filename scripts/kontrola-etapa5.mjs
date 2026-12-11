@@ -789,6 +789,7 @@ async function sprava(prehliadac, obrazovka, meno) {
   await na(s, '#dopyty');
   over((await s.locator('.karta--odkaz').first().textContent()).includes('2 položky, 9 kusovNida 2, Okná'), 'v zozname je rozsah dopytu a čo v ňom je', await s.locator('.karta--odkaz').first().textContent());
   await s.click('.karta--odkaz');
+  await s.locator('.polozky li').first().waitFor();
   over((await s.locator('.polozky li').allTextContents()).join('|') === '5×Nida 2, bielašírka 80 cm, ľavé<b>pozor</b>|4×Oknáasi 120 × 140', 'dopyt ukáže všetky položky s počtom, rozmerom a poznámkou', await s.locator('.polozky li').allTextContents());
   await s.fill('#poznamka-majitela', 'Poslaná ponuka');
   await s.locator('.detail .prepinac__volby label', { hasText: 'Vybavujem' }).click();
