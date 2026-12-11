@@ -5,7 +5,7 @@ import { celyDen, posunDen } from '../lib/rezervacia';
 import type { Obrazovka } from './akcie';
 import { denKratko, dnes, hodiny, kedy, noveDopyty, noveRezervacie, platne, teraz, u, velkePrve, vynimky, type Dopyt, type Rezervacia } from './data';
 import { h, ikona, odkazTel, type Dieta } from './dom';
-import { nazovDopytu, tlacidloVybavene } from './dopyty';
+import { rozsahDopytu, tlacidloVybavene } from './dopyty';
 
 /** Denná kontrola má bežať každý deň; tri dni bez nej znamenajú, že niečo nefunguje. */
 const KONTROLA_NAJVIAC_MS = 3 * 86_400_000;
@@ -46,7 +46,7 @@ const novyDopyt = (d: Dopyt) =>
   h(
     'a',
     { class: 'riadok', href: `#dopyt/${d.id}` },
-    h('span', null, h('strong', null, nazovDopytu(d)), h('span', { class: 'male' }, [d.mesto, d.meno, kedy(d.vytvorene)].filter(Boolean).join(' · '))),
+    h('span', null, h('strong', null, 'Dopyt'), `, ${rozsahDopytu(d)}`, h('span', { class: 'male' }, `${d.meno}, ${kedy(d.vytvorene)}`)),
     ikona('dalej'),
   );
 

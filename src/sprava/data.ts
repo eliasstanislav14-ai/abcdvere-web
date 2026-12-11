@@ -29,6 +29,7 @@ export interface Rezervacia {
 export interface PolozkaDopytu {
   nazov: string;
   dekor?: string;
+  popis?: string;
   pocet?: string;
   sirka?: string;
   otvaranie?: string;

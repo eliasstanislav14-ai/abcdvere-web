@@ -168,7 +168,7 @@ h2 {
   overflow-wrap: anywhere;
 }
 
-h2.skupina {
+:is(h2, h3).skupina {
   color: var(--kovanie);
   font-size: 0.8125rem;
   font-stretch: 100%;
@@ -592,17 +592,42 @@ h2.den-hlavicka {
   white-space: pre-line;
 }
 
+/* Položky dopytu: vľavo počet kusov, vpravo čo to je. */
 .polozky {
   display: grid;
-  gap: var(--r-2);
-  margin-top: var(--r-1);
+  margin-top: var(--r-2);
 }
 
 .polozky li {
   display: grid;
-  padding: var(--r-2) var(--r-3);
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: var(--r-2);
+  padding: var(--r-3) 0;
+  border-top: 1px solid var(--ciara);
+  overflow-wrap: anywhere;
+}
+
+.polozky b {
+  font-size: 1.25rem;
+  font-stretch: var(--sirka-uzka);
+  font-weight: 850;
+  line-height: 1.3;
+}
+
+.polozky strong {
+  font-weight: 700;
+}
+
+.polozky__pod {
+  color: var(--kovanie);
+}
+
+.polozky__poznamka {
+  margin-top: var(--r-2);
+  padding: 0.35rem 0.65rem;
   border-left: 4px solid var(--zlta);
   background: var(--plocha);
+  white-space: pre-line;
 }
 
 /* --- Formuláre ----------------------------------------------------------------------------- */
@@ -979,6 +1004,10 @@ input[type='checkbox'] {
     display: grid;
     grid-template: auto 1fr / 15rem minmax(0, 1fr);
     padding-bottom: 0;
+  }
+
+  .app__hore > .len-mobil {
+    display: none;
   }
 
   .app__hore {

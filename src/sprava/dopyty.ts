@@ -16,17 +16,20 @@ const FILTRE = [
 ] as const;
 
 const nazovStavu = (d: Dopyt) => STAVY.find(([stav]) => stav === d.stav)![1];
-const spoj = (casti: unknown[], oddelovac = ' · ') => casti.filter(Boolean).join(oddelovac);
-const kusov = (pocet?: string) => pocet && (/^\d+$/.test(pocet) ? `${pocet} ks` : pocet);
+const spoj = (casti: unknown[], oddelovac = ', ') => casti.filter(Boolean).join(oddelovac);
+const kusov = (p: PolozkaDopytu) => Number.parseInt(p.pocet ?? '', 10) || 1;
 const nazovPolozky = (p: PolozkaDopytu) => spoj([p.nazov, p.dekor]);
-/** Podrobnosti položky okrem názvu: „3 ks · šírka 80 · ľavé“. */
-const podrobnosti = (p: PolozkaDopytu) => spoj([kusov(p.pocet), p.sirka && `šírka ${p.sirka}`, p.otvaranie, p.poznamka]);
+/** Podrobnosti položky okrem názvu a poznámky: „strana 42, šírka 80 cm, pravé“. */
+const podrobnosti = (p: PolozkaDopytu) => spoj([p.popis, p.sirka && `šírka ${p.sirka} cm`, p.otvaranie]);
 
-export function nazovDopytu(d: Dopyt): string {
-  if (d.druh === 'volanie') return 'Zavolajte mi späť';
-  const [prva, ...dalsie] = d.polozky;
-  return `${prva ? nazovPolozky(prva) : 'Dopyt'}${dalsie.length ? ` a ďalšie (${dalsie.length})` : ''}`;
+/** Koľko toho zákazník chce: „4 položky, 8 kusov“. */
+export function rozsahDopytu(d: Dopyt): string {
+  const kusy = d.polozky.reduce((spolu, p) => spolu + kusov(p), 0);
+  return spoj([sklonuj(d.polozky.length, 'položka', 'položky', 'položiek'), sklonuj(kusy, 'kus', 'kusy', 'kusov')]);
 }
+
+const MONTAZ: Record<string, string> = { áno: 'chce aj montáž', nie: 'bez montáže', 'ešte neviem': 'montáž ešte nevie' };
+const montaz = (d: Dopyt) => d.montaz && (MONTAZ[d.montaz] ?? `montáž: ${d.montaz}`);
 
 export const tlacidloVybavene = (d: Dopyt) =>
   h(
@@ -44,13 +47,16 @@ export const tlacidloVybavene = (d: Dopyt) =>
 /** Naposledy zvolený filter – ostane aj po návrate z detailu. */
 let filter = 'novy';
 
+const znacka = (d: Dopyt) => h('span', { class: `znacka znacka--${d.stav}` }, nazovStavu(d));
+
 const karta = (d: Dopyt, zvoleny: boolean) =>
   h(
     'a',
     { class: `karta karta--odkaz${d.stav === 'novy' ? ' karta--nova' : ''}`, href: `#dopyt/${d.id}`, 'aria-current': zvoleny && 'true' },
-    h('span', { class: 'karta__riadok' }, h('strong', null, nazovDopytu(d)), h('span', { class: `znacka znacka--${d.stav}` }, nazovStavu(d))),
-    d.druh === 'dopyt' && h('span', null, spoj([d.polozky.length === 1 && kusov(d.polozky[0]!.pocet), d.mesto, d.montaz && `montáž: ${d.montaz}`])),
-    h('span', { class: 'male' }, spoj([d.meno, kedy(d.vytvorene)])),
+    h('span', { class: 'karta__riadok' }, h('strong', null, d.meno), znacka(d)),
+    h('strong', null, d.druh === 'volanie' ? 'Zavolajte mi späť' : rozsahDopytu(d)),
+    h('span', { class: 'male skrat' }, d.druh === 'volanie' ? d.poznamka : spoj(d.polozky.map((p) => p.nazov))),
+    h('span', { class: 'male' }, spoj([d.mesto, kedy(d.vytvorene)])),
   );
 
 function zoznam(zvoleny?: string): HTMLElement {
@@ -61,7 +67,7 @@ function zoznam(zvoleny?: string): HTMLElement {
     h(
       'nav',
       { class: 'filtre', 'aria-label': 'Ktoré dopyty ukázať' },
-      FILTRE.map(([stav, text]) => h('a', { class: 'filter', href: `#dopyty/${stav}`, 'aria-current': filter === stav && 'true' }, spoj([text, vo(stav).length]))),
+      FILTRE.map(([stav, text]) => h('a', { class: 'filter', href: `#dopyty/${stav}`, 'aria-current': filter === stav && 'true' }, spoj([text, vo(stav).length], ' '))),
     ),
     vo(filter).length
       ? vo(filter).map((d) => karta(d, d.id === zvoleny))
@@ -73,29 +79,41 @@ function zoznam(zvoleny?: string): HTMLElement {
 
 const riadok = (nazov: string, ...obsah: Dieta[]) => [h('dt', null, nazov), h('dd', null, obsah)];
 
+const polozka = (p: PolozkaDopytu) =>
+  h(
+    'li',
+    null,
+    h('b', null, `${kusov(p)}×`),
+    h(
+      'div',
+      null,
+      h('strong', null, nazovPolozky(p)),
+      podrobnosti(p) && h('p', { class: 'polozky__pod' }, podrobnosti(p)),
+      p.poznamka && h('p', { class: 'polozky__poznamka' }, p.poznamka),
+    ),
+  );
+
 function detail(d: Dopyt): HTMLElement {
   const poznamka = h('textarea', { id: 'poznamka-majitela', rows: 3, maxlength: 2000, placeholder: 'Napríklad: poslaná ponuka 11. 12.' }, d.poznamka_majitela);
   return h(
     'section',
     { class: 'detail', 'aria-labelledby': 'detail-nadpis' },
-    h('div', { class: 'karta__riadok' }, h('h2', { id: 'detail-nadpis' }, nazovDopytu(d)), h('span', { class: 'male' }, kedy(d.vytvorene))),
+    h(
+      'div',
+      null,
+      h('div', { class: 'karta__riadok' }, h('h2', { id: 'detail-nadpis' }, d.meno), h('span', { class: 'male' }, kedy(d.vytvorene))),
+      h('p', { class: 'polozky__pod' }, d.druh === 'volanie' ? 'Zavolajte mi späť' : spoj([d.mesto, montaz(d)])),
+    ),
     d.telefon && h('a', { class: 'zavolat', href: odkazTel(d.telefon) }, ikona('telefon'), `Zavolať ${d.telefon}`),
     d.email && h('a', { class: 'tlacidlo tlacidlo--tiche', href: odkazMail(d.email) }, ikona('mail'), 'Napísať e-mail'),
-    h(
-      'dl',
-      null,
-      d.polozky.length > 0 &&
-        riadok(
-          d.polozky.length === 1 ? 'Čo chce' : `Čo chce · ${sklonuj(d.polozky.length, 'položka', 'položky', 'položiek')}`,
-          h('ul', { class: 'polozky' }, d.polozky.map((p) => h('li', null, h('strong', null, nazovPolozky(p)), podrobnosti(p) && h('span', null, podrobnosti(p))))),
-        ),
-      riadok('Meno', h('strong', null, d.meno)),
-      d.telefon && riadok('Telefón', d.telefon),
-      d.email && riadok('E-mail', d.email),
-      d.mesto && riadok('Mesto', d.mesto),
-      d.montaz && riadok('Montáž', d.montaz),
-      d.poznamka && riadok(d.druh === 'volanie' ? 'Záujem' : 'Poznámka zákazníka', d.poznamka),
-    ),
+    d.polozky.length > 0 && h('div', null, h('h3', { class: 'skupina' }, rozsahDopytu(d)), h('ul', { class: 'polozky' }, d.polozky.map(polozka))),
+    (d.poznamka || d.email) &&
+      h(
+        'dl',
+        null,
+        d.poznamka && riadok(d.druh === 'volanie' ? 'Záujem' : 'Poznámka zákazníka', d.poznamka),
+        d.email && riadok('E-mail', d.email),
+      ),
     prepinac('Stav', 'stav', STAVY, d.stav, (stav) =>
       // Rozpísaná poznámka sa uloží spolu so stavom, aby sa nestratila.
       void urob('sprava_dopyt', { id: d.id, stav, poznamka: poznamka.value }, { hotovo: 'Stav je uložený' }),
@@ -133,7 +151,7 @@ export function obrazovkaDopyt(id: string): Obrazovka | null {
     d.videne = true;
     void volaj('sprava_videne', { id }).catch(() => null);
   }
-  return { ...spolocne, spat: ['#dopyty', 'Dopyty'], obsah: h('div', { class: 'dve-stlpce s-detailom' }, zoznam(id), detail(d)) };
+  return { ...spolocne, spat: ['#dopyty', 'Dopyty'], hore: h('span', { class: 'len-mobil' }, znacka(d)), obsah: h('div', { class: 'dve-stlpce s-detailom' }, zoznam(id), detail(d)) };
 }
 
 // --- Vývoz do tabuľky ---------------------------------------------------------------------
@@ -158,7 +176,7 @@ function dopytyCsv(): string {
     d.email,
     d.mesto,
     d.montaz,
-    d.polozky.map((p) => spoj([nazovPolozky(p), podrobnosti(p)], ' – ')).join(' | '),
+    d.polozky.map((p) => `${kusov(p)}× ${spoj([nazovPolozky(p), podrobnosti(p), p.poznamka], ' – ')}`).join(' | '),
     d.poznamka,
     d.poznamka_majitela,
   ]);
