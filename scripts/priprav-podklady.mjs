@@ -95,19 +95,23 @@ async function logo() {
   const { width, height } = await sharp(cierneVelke).metadata();
   const dvere = await sharp(cierneVelke)
     .extract({
-      left: Math.round(width * 0.2),
+      // Vľavo tesne pri zárubni – o kúsok ďalej je už bodka zo susedného písmena.
+      left: Math.round(width * 0.2145),
       top: 0,
-      width: Math.round(width * 0.25),
+      width: Math.round(width * 0.2355),
       height,
     })
     .toBuffer();
-  const strana = Math.round(height * 1.3);
-  const stvorec = await sharp({
-    create: { width: strana, height: strana, channels: 4, background: ZLTA },
-  })
-    .composite([{ input: dvere, gravity: 'centre' }])
-    .png()
-    .toBuffer();
+  const naZltom = (okraj) => {
+    const strana = Math.round(height * okraj);
+    return sharp({
+      create: { width: strana, height: strana, channels: 4, background: ZLTA },
+    })
+      .composite([{ input: dvere, gravity: 'centre' }])
+      .png()
+      .toBuffer();
+  };
+  const stvorec = await naZltom(1.3);
 
   const verejne = path.join(KOREN, 'public');
   await mkdir(verejne, { recursive: true });
@@ -116,6 +120,28 @@ async function logo() {
     await sharp(stvorec).resize(velkost, velkost).png({ compressionLevel: 9 }).toFile(ikona);
     await vypis(ikona);
   }
+
+  // Ikona správy na ploche telefónu. Telefón ju môže orezať do kruhu, preto má
+  // druhá podoba („maska“) okolo dverí viac miesta.
+  const ikony = [
+    ['ikona-192.png', stvorec, 192],
+    ['ikona-512.png', stvorec, 512],
+    ['ikona-maska-512.png', await naZltom(1.75), 512],
+  ];
+  for (const [nazov, obrazok, velkost] of ikony) {
+    const subor = path.join(verejne, nazov);
+    await sharp(obrazok).resize(velkost, velkost).png({ compressionLevel: 9 }).toFile(subor);
+    await vypis(subor);
+  }
+
+  // Značka v hornej lište telefónu pri upozornení – len biely tvar bez pozadia.
+  const znacka = path.join(verejne, 'znacka-96.png');
+  await sharp(dvere)
+    .negate({ alpha: false })
+    .resize(96, 96, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 0 } })
+    .png({ compressionLevel: 9 })
+    .toFile(znacka);
+  await vypis(znacka);
 }
 
 // ---------------------------------------------------------------------------
