@@ -6,6 +6,7 @@ import type { Obrazovka } from './akcie';
 import { denKratko, dnes, hodiny, kedy, noveDopyty, noveRezervacie, platne, teraz, u, velkePrve, vynimky, type Dopyt, type Rezervacia } from './data';
 import { h, ikona, odkazTel, type Dieta } from './dom';
 import { rozsahDopytu, tlacidloVybavene } from './dopyty';
+import { vyzvaUpozornenia } from './upozornenia';
 
 /** Denná kontrola má bežať každý deň; tri dni bez nej znamenajú, že niečo nefunguje. */
 const KONTROLA_NAJVIAC_MS = 3 * 86_400_000;
@@ -105,6 +106,7 @@ export function obrazovkaDnes(): Obrazovka {
     zalozka: 'dnes',
     hore: h('a', { href: '#odhlasit' }, 'Odhlásiť sa'),
     obsah: [
+      vyzvaUpozornenia(),
       h('p', { class: 'stav', 'data-otvorene': stav.otvorene }, h('i', { 'aria-hidden': 'true' }), stav.text),
       varovanieRezervacii(),
       h(

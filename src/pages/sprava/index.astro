@@ -13,7 +13,7 @@ import { cesta } from '../../lib/cesta';
 import { zazemie } from '../../lib/nastavenia';
 
 // Stránka smie hovoriť len sama so sebou a so zázemím – nič iné sa do nej nedostane.
-const pravidla = `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' ${zazemie.adresa}; base-uri 'none'; form-action 'none'`;
+const pravidla = `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' ${zazemie.adresa}; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'`;
 ---
 
 <!doctype html>
@@ -27,6 +27,7 @@ const pravidla = `default-src 'none'; script-src 'self'; style-src 'self' 'unsaf
     <title>Správa ABC DVERE</title>
     <link rel="icon" type="image/png" sizes="32x32" href={cesta('ikona-32.png')} />
     <link rel="apple-touch-icon" href={cesta('ikona-180.png')} />
+    <link rel="manifest" href={cesta('sprava/manifest.webmanifest')} />
     <meta name="theme-color" content="#ffffff" />
   </head>
   <body data-zazemie={zazemie.adresa} data-zazemie-kluc={zazemie.verejnyKluc}>

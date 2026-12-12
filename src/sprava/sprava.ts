@@ -19,6 +19,7 @@ import {
   obrazovkaRezervacia,
   obrazovkaRezervacie,
 } from './rezervacie';
+import { obrazovkaUpozornenia, priTuknuti, vypniUpozornenia, zistiUpozornenia } from './upozornenia';
 
 const OBNOVIT_KAZDYCH_MS = 60_000;
 const NAJKRATSIE_HESLO = 10;
@@ -35,6 +36,7 @@ const OBRAZOVKY = new Map<string, (id: string) => Obrazovka | null>([
   ['mimoriadny', obrazovkaMimoriadny],
   ['kontrola', obrazovkaKontrola],
   ['nastavenia', obrazovkaNastavenia],
+  ['upozornenia', obrazovkaUpozornenia],
   ['dopyty', obrazovkaDopyty],
   ['dopyt', (id) => obrazovkaDopyt(id) ?? obrazovkaDopyty('')],
   ['hodiny', obrazovkaHodiny],
@@ -50,6 +52,7 @@ let aktualna: Obrazovka | null = null;
 function stopa(): string | null {
   const prvok = document.activeElement;
   if (!prvok || !koren.contains(prvok)) return null;
+  if (prvok.matches('h1')) return 'h1';
   if (prvok.id && !prvok.id.startsWith('pole-')) return `#${CSS.escape(prvok.id)}`;
   if (prvok instanceof HTMLInputElement && prvok.type === 'radio') return `input[name="${prvok.name}"][value="${prvok.value}"]`;
   const adresa = prvok.getAttribute('href');
@@ -250,11 +253,27 @@ async function otvor(): Promise<void> {
     );
   }
   kresli({ fokus: true });
+  // Upozornenia sa overia až potom – na rezervácie sa kvôli nim nečaká.
+  if (((await zistiUpozornenia()) || window.location.hash === '#upozornenia') && aktualna && !rozpisane()) kresli();
+}
+
+/** Ťuknutie na upozornenie, keď je správa už otvorená: načítať novinky a ukázať, čoho sa týka. */
+async function otvorZUpozornenia(adresa: string) {
+  if (aktualna) {
+    try {
+      await nacitaj();
+    } catch (chyba) {
+      if (chyba instanceof Odhlasene) ukazPrihlasenie('Prihláste sa, prosím, znova.');
+    }
+  }
+  if (window.location.hash !== adresa) window.location.hash = adresa;
+  else if (aktualna) kresli({ fokus: true });
 }
 
 async function odhlasSa() {
   history.replaceState(null, '', window.location.pathname);
   okno('Odhlasujem…');
+  await vypniUpozornenia();
   await odhlas();
   ukazPrihlasenie();
 }
@@ -281,6 +300,7 @@ window.addEventListener('hashchange', () => {
   else if (/[#&](access_token|error)=/.test(window.location.hash)) spust();
   else if (aktualna) kresli({ fokus: true });
 });
+priTuknuti((adresa) => void otvorZUpozornenia(adresa));
 document.addEventListener('visibilitychange', () => void obnovPotichu());
 window.setInterval(() => void obnovPotichu(), OBNOVIT_KAZDYCH_MS);
 spust();

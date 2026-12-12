@@ -3,6 +3,7 @@ import { urob, type Obrazovka } from './akcie';
 import { casyDna, denKratko, dnes, jeBuduca, kedy, minuty, naCas, obsadenost, platne, sklonuj, teraz, u, vCase, velkePrve, volaj, type Rezervacia } from './data';
 import { varovanieRezervacii } from './dnes';
 import { h, hlas, ikona, odkazMail, odkazTel, opytajSa, pole, prepinac, tlacidloFormulara, vyber, type Dieta } from './dom';
+import { upozorneniaPripravene } from './upozornenia';
 
 const spolocne = { zalozka: 'rezervacie', spat: ['#rezervacie', 'Rezervácie'] } satisfies Partial<Obrazovka>;
 const navstev = (n: number) => sklonuj(n, 'návšteva', 'návštevy', 'návštev');
@@ -392,6 +393,7 @@ export function obrazovkaNastavenia(): Obrazovka {
         ),
         h('button', { class: 'tlacidlo tlacidlo--zlte tlacidlo--siroke' }, 'Uložiť'),
       ),
+      upozorneniaPripravene() && h('p', null, h('a', { href: '#upozornenia' }, 'Upozornenia na telefón')),
       h('p', null, h('a', { href: '#heslo' }, 'Zmeniť heslo do správy')),
     ],
   };

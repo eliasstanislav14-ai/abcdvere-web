@@ -477,6 +477,45 @@ strong + .znacka {
   background: var(--svetlo);
 }
 
+/* Výzva hore na obrazovke Dnes: uložiť na plochu, zapnúť upozornenia. */
+.vyzva {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--r-3) var(--r-4);
+  max-width: 32rem;
+  padding: var(--r-4);
+  padding-bottom: var(--r-2);
+  border: 2px solid var(--cierna);
+  background: var(--papier);
+}
+
+.vyzva > .ikona {
+  width: 1.75rem;
+  height: 1.75rem;
+  stroke-width: 1.8;
+}
+
+.vyzva h2 {
+  font-size: 1.0625rem;
+  font-stretch: 100%;
+  font-weight: 700;
+}
+
+.vyzva > :is(.tlacidlo, .odkaz) {
+  grid-column: 1 / -1;
+}
+
+.vyzva > .odkaz {
+  justify-self: center;
+}
+
+.nast.odrazky {
+  gap: var(--r-2);
+  max-width: 32rem;
+  padding-left: 2.25rem;
+  list-style: disc;
+}
+
 /* --- Rezervácie podľa dní ------------------------------------------------------------- */
 h2.den-hlavicka {
   display: flex;

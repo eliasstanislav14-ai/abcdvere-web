@@ -18,6 +18,8 @@ const TVARY = {
   mail: 'M3 5h18v14H3zM3 6l9 7 9-7',
   spat: 'M15 5l-7 7 7 7',
   dalej: 'M9 5l7 7-7 7',
+  plocha: 'M7 3h10v18H7zM12 8v7M8.5 11.5h7',
+  zvonec: 'M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 21h4',
 } as const;
 export type NazovIkony = keyof typeof TVARY;
 
