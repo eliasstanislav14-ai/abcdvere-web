@@ -840,13 +840,23 @@ end $$;
 -- Prístupové práva
 -- ---------------------------------------------------------------------------
 
+alter table public.spravcovia enable row level security;
+alter table public.nastavenia enable row level security;
+alter table public.hodiny enable row level security;
+alter table public.vynimky enable row level security;
+alter table public.blokovania enable row level security;
+alter table public.mimoriadne enable row level security;
+alter table public.rezervacie enable row level security;
+alter table public.dopyty enable row level security;
+alter table interne.pokusy enable row level security;
+alter table interne.sol enable row level security;
+
 do $$
 declare
   t text;
   f regprocedure;
 begin
   foreach t in array array['spravcovia', 'nastavenia', 'hodiny', 'vynimky', 'blokovania', 'mimoriadne', 'rezervacie', 'dopyty'] loop
-    execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public, anon, authenticated', t);
   end loop;
 
@@ -878,9 +888,6 @@ begin
     execute format('grant execute on function interne.%s to authenticated', t);
   end loop;
 end $$;
-
-alter table interne.pokusy enable row level security;
-alter table interne.sol enable row level security;
 
 -- Keby sa niekedy pridala ďalšia tabuľka alebo funkcia, nebude automaticky prístupná z webu.
 alter default privileges in schema public revoke all on tables from anon, authenticated;
