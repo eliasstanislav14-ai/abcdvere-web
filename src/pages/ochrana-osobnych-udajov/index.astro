@@ -2,11 +2,10 @@
 /**
  * OCHRANA OSOBNÝCH ÚDAJOV (ZADANIE.md, kapitola 7) – odkazujú na ňu formuláre a pätička.
  *
- * Text je NÁVRH na kontrolu majiteľom. Kým web nie je ostro spustený, je to na stránke
- * napísané. Doby uchovávania stráži databáza (supabase/migrations, funkcia denna_kontrola).
+ * Text odsúhlasil majiteľ 12. 12. 2026. Doby uchovávania stráži databáza
+ * (supabase/migrations, funkcia denna_kontrola).
  */
 import Zaklad from '../../layouts/Zaklad.astro';
-import { nasadenie } from '../../../nasadenie.config.mjs';
 import { firma } from '../../data/firma';
 ---
 
@@ -16,13 +15,6 @@ import { firma } from '../../data/firma';
 >
   <article class="ochrana">
     <h1>Ochrana osobných údajov</h1>
-    {
-      !nasadenie.indexovat && (
-        <p class="ochrana__navrh">
-          <strong>Návrh textu.</strong> Pred spustením webu ho skontroluje majiteľ.
-        </p>
-      )
-    }
 
     <h2>V skratke</h2>
     <ul>
@@ -137,11 +129,5 @@ import { firma } from '../../data/firma';
 
   dd {
     margin: var(--r-1) 0 0;
-  }
-
-  .ochrana__navrh {
-    padding: var(--r-3) var(--r-4);
-    border-left: 6px solid var(--zlta);
-    background: var(--svetlo);
   }
 </style>
