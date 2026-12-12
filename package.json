@@ -19,7 +19,8 @@
     "kontrola-etapa4": "node scripts/kontrola-etapa4.mjs",
     "kontrola-zvacsenie": "node scripts/kontrola-zvacsenie.mjs",
     "kontrola-etapa5": "node scripts/kontrola-etapa5.mjs",
-    "skuska-databazy": "node scripts/zazemie/skuska-databazy.mjs"
+    "skuska-databazy": "node scripts/zazemie/skuska-databazy.mjs",
+    "skuska-upozorneni": "node scripts/zazemie/skuska-upozorneni.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",

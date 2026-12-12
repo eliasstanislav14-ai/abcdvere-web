@@ -12,6 +12,8 @@ import { spustDatabazu, SPRAVCA, CUDZI } from './databaza.mjs';
 
 export const PORT = 54400;
 export const VEREJNY_KLUC = 'sb_publishable_skuska';
+/** Týmto sa databáze preukazuje odosielateľ upozornení (odosielatel.mjs). */
+export const TAJNY_KLUC = 'sb_secret_skuska';
 /** Vymyslené prihlásenie do skúšobnej správy – nikde inde neplatí. */
 export const UCET = { email: 'spravca@skuska.test', heslo: 'skusobne-heslo-1' };
 export const UCET_CUDZI = { email: 'cudzi@skuska.test', heslo: 'skusobne-heslo-2' };
@@ -64,7 +66,8 @@ export async function spustZazemie({ port = PORT, databaza = undefined } = {}) {
     stav.volania.push(url.pathname);
     if (stav.meskanie) await new Promise((r) => setTimeout(r, stav.meskanie));
     if (stav.vypadok) return posli(503, { message: 'výpadok' });
-    if (poziadavka.headers.apikey !== VEREJNY_KLUC) return posli(401, { message: 'Invalid API key' });
+    const server = poziadavka.headers.apikey === TAJNY_KLUC;
+    if (!server && poziadavka.headers.apikey !== VEREJNY_KLUC) return posli(401, { message: 'Invalid API key' });
     let p = {};
     try {
       p = telo ? JSON.parse(telo) : {};
@@ -74,7 +77,7 @@ export async function spustZazemie({ port = PORT, databaza = undefined } = {}) {
 
     const rpc = url.pathname.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/)?.[1];
     if (rpc) {
-      const kto = ktoJe(poziadavka.headers.authorization);
+      const kto = server ? 'service_role' : ktoJe(poziadavka.headers.authorization);
       if (kto === false) return posli(401, { code: 'PGRST303', message: 'JWT expired' });
       try {
         return posli(200, await db.rpc(rpc, 'p' in p ? p.p : undefined, { kto, teraz: stav.teraz, ip: poziadavka.headers['x-skuska-ip'] ?? '127.0.0.1' }));
