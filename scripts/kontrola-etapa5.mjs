@@ -20,6 +20,7 @@ import path from 'node:path';
 import { kontrolaFokusu, kontrolaRozlozenia } from './lib/rozlozenie.mjs';
 import { spustServer } from './lib/server-dist.mjs';
 import { SPRAVCA } from './zazemie/databaza.mjs';
+import { desifruj, spustOdosielatela, vymyslenyTelefon } from './zazemie/odosielatel.mjs';
 import { spustZazemie, UCET, UCET_CUDZI, VEREJNY_KLUC } from './zazemie/server.mjs';
 import { DIST, KOREN, zostavSoZazemim } from './zazemie/zostav.mjs';
 
@@ -115,6 +116,7 @@ const snimka2 = async (s, nazov) => {
   await s.waitForTimeout(400);
   await s.screenshot({ path: path.join(CIEL, `etapa5-${nazov}.png`) });
 };
+const pretecenie = (s) => s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const bezSietovych = (chyby) => chyby.filter((c) => !/Failed to load resource|access control checks|due to access control|Load failed|net::ERR/.test(c));
 
 // --- Pomôcky rezervácie ----------------------------------------------------------------------
@@ -953,7 +955,6 @@ async function vzhlad(prehliadac) {
 
   for (const [sirka, vyska] of [[360, 740], [390, 844], [768, 1024], [1440, 900]]) {
     const obrazovka = { nazov: String(sirka), viewport: { width: sirka, height: vyska } };
-    const pretecenie = (s) => s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     {
       const { s, kontext } = await stranka(prehliadac, obrazovka, `${WEB}#rezervacia`);
       const skontroluj = async (nazov) => {
@@ -1073,6 +1074,265 @@ async function vzhlad(prehliadac) {
   }
 }
 
+/**
+ * Upozornenia: majiteľ si ich zapne v telefóne, zákazník si rezervuje, telefón pípne a ťuknutie
+ * otvorí správu. Skutočné je všetko okrem doručovacej služby – tú hrá skúška.
+ */
+const VYMYSLENY_PREHLIADAC = (telefon) => {
+  const b = (t) => Uint8Array.from(atob(t.replaceAll('-', '+').replaceAll('_', '/')), (x) => x.charCodeAt(0)).buffer;
+  const pamat = localStorage;
+  Object.defineProperty(Notification, 'permission', { get: () => pamat.getItem('skuska-povolenie') ?? 'default' });
+  Notification.requestPermission = async () => {
+    const odpoved = pamat.getItem('skuska-odpoved') ?? 'granted';
+    if (odpoved !== 'default') pamat.setItem('skuska-povolenie', odpoved);
+    return odpoved;
+  };
+  const odber = () =>
+    pamat.getItem('skuska-odber') && {
+      endpoint: telefon.adresa,
+      options: { applicationServerKey: b(pamat.getItem('skuska-odber')) },
+      getKey: (co) => b(co === 'auth' ? telefon.tajomstvo : telefon.kluc),
+      unsubscribe: async () => (pamat.removeItem('skuska-odber'), true),
+    };
+  PushManager.prototype.getSubscription = async () => odber() || null;
+  PushManager.prototype.subscribe = async ({ applicationServerKey: k, userVisibleOnly }) => {
+    if (!userVisibleOnly || Notification.permission !== 'granted') throw new DOMException('zakázané', 'NotAllowedError');
+    pamat.setItem('skuska-odber', btoa(String.fromCharCode(...new Uint8Array(k.buffer ?? k))));
+    return odber();
+  };
+};
+const ANDROID = { ...TELEFON, userAgent: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36' };
+
+async function upozornenia(prehliadac) {
+  cast('Upozornenia na telefón – kým nie sú pripravené');
+  await vycisti();
+  const o = await spustOdosielatela(z.adresa);
+  const telefon = vymyslenyTelefon();
+  const { s, kontext, chyby } = await stranka(prehliadac, ANDROID, SPRAVA);
+  await kontext.grantPermissions(['notifications'], { origin: new URL(WEB).origin });
+  await s.addInitScript(VYMYSLENY_PREHLIADAC, telefon);
+  await s.reload({ waitUntil: 'networkidle' });
+  await prihlasSa(s);
+  await aplikacia(s);
+  await s.waitForTimeout(400);
+  over((await s.locator('.vyzva, .varovanie').count()) === 0, 'bez kľúča odosielateľa správa nič neponúka');
+  await na(s, '#nastavenia');
+  over((await s.locator('a[href="#upozornenia"]').count()) === 0, 'ani v nastaveniach');
+
+  cast('Upozornenia na telefón – zapnutie');
+  await o.zavolaj();
+  await na(s, '#dnes');
+  await s.reload({ waitUntil: 'networkidle' });
+  await s.locator('.vyzva h2', { hasText: 'Majte správu na ploche' }).waitFor();
+  over((await s.locator('.vyzva', { hasText: 'tri bodky' }).count()) === 1, 'najprv radí uložiť správu na plochu, aj keď prehliadač tlačidlo neponúkol');
+  const ponukni = (vysledok) =>
+    s.evaluate((v) => window.dispatchEvent(Object.assign(new Event('beforeinstallprompt', { cancelable: true }), { prompt: async () => ((window.ponuknute = true), { outcome: v }) })), vysledok);
+  await ponukni('accepted');
+  await snimka2(s, 'upozornenia-plocha');
+  await s.click('text=Uložiť na plochu');
+  over(await s.evaluate(() => window.ponuknute === true), 'tlačidlo otvorí ponuku prehliadača');
+  await s.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
+  over(await hlasenie(s, 'Správa je na ploche'), 'po uložení na plochu to povie');
+  over((await s.locator('.vyzva h2').textContent()) === 'Upozornenia na tomto telefóne', 'potom ponúkne upozornenia');
+  await snimka2(s, 'upozornenia-zapnut');
+  await s.evaluate(() => localStorage.setItem('skuska-odpoved', 'default'));
+  await s.click('text=Zapnúť upozornenia');
+  over(await hlasenie(s, 'Upozornenia ostali vypnuté'), 'zavretá otázka telefónu: nič sa nezapne, dá sa skúsiť znova');
+  await s.evaluate(() => localStorage.removeItem('skuska-odpoved'));
+  await s.click('text=Zapnúť upozornenia');
+  over((await hlasenie(s, 'Upozornenia na tomto telefóne sú zapnuté')) && (await pocet('interne.telefony', `adresa = '${telefon.adresa}'`)) === 1, 'zapnutie: telefón je zapísaný');
+  over((await s.locator('.vyzva').count()) === 0, 'výzva zmizne');
+  await na(s, '#nastavenia');
+  await s.click('a[href="#upozornenia"]');
+  await s.locator('h1', { hasText: 'Upozornenia' }).waitFor();
+  over((await s.getAttribute('#spinac', 'aria-checked')) === 'true', 'v nastaveniach je prepínač zapnutý');
+  await snimka(s, 'upozornenia-nastavenia');
+
+  cast('Upozornenia na telefón – príde a otvorí');
+  const cdp = await kontext.newCDPSession(s);
+  let registrationId = null;
+  cdp.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => (registrationId = registrations.find((r) => r.scopeURL === SPRAVA)?.registrationId ?? registrationId));
+  await cdp.send('ServiceWorker.enable');
+  over(await kym(() => registrationId !== null), 'telefón má nainštalovanú obsluhu upozornení');
+  /** Funkcia odošle, čo čaká; telefón zásielky prečíta a ukáže. Vráti ukázané upozornenia. */
+  const dorucit = async () => {
+    o.stav.zasielky.length = 0;
+    await o.zavolaj();
+    for (const { telo } of o.stav.zasielky) await cdp.send('ServiceWorker.deliverPushMessage', { origin: new URL(WEB).origin, registrationId, data: desifruj(telo, telefon) });
+    await s.waitForTimeout(300);
+    return s.evaluate(async () => (await (await navigator.serviceWorker.getRegistration()).getNotifications()).map((n) => ({ nadpis: n.title, text: n.body, odkaz: n.data.odkaz, ikona: n.icon, znacka: n.badge, kedy: n.timestamp })));
+  };
+  const obsluha = kontext.serviceWorkers()[0];
+  const tukni = (nadpis, jeOkno = true) =>
+    obsluha.evaluate(
+      async ([n, okno]) => {
+        // Prehliadač dovolí prepnúť okno len po skutočnom ťuknutí prstom, to sa v skúške nedá.
+        WindowClient.prototype.focus = async function () {
+          return this;
+        };
+        if (!okno) Clients.prototype.matchAll = async () => [];
+        Clients.prototype.openWindow = async (adresa) => void (self.otvorene = adresa);
+        const [notification] = (await self.registration.getNotifications()).filter((x) => x.title === n);
+        self.dispatchEvent(new NotificationEvent('notificationclick', { notification }));
+        await new Promise((r) => setTimeout(r, 100));
+        return self.otvorene;
+      },
+      [nadpis, jeOkno],
+    );
+
+  await s.click('text=Poslať skúšobné upozornenie');
+  over(await hlasenie(s, 'Skúšobné upozornenie je na ceste'), 'skúšobné upozornenie sa pošle');
+  over((await dorucit()).map((n) => n.nadpis).join() === 'Skúšobné upozornenie', 'a príde');
+  await tukni('Skúšobné upozornenie');
+
+  await zakaznik({ den: '2026-12-15', cas: '10:30', meno: 'Tajné Meno', telefon: '0911 222 333' });
+  const prisli = await dorucit();
+  over(prisli.length === 1 && prisli[0].nadpis === 'Nová rezervácia' && prisli[0].text === 'Utorok 15. 12. o 10:30', 'nová rezervácia: telefón ukáže deň a čas', prisli);
+  over(!JSON.stringify(prisli).includes('Tajné') && !o.stav.zasielky.some((x) => x.telo.includes('Tajné')), 'bez mena zákazníka');
+  for (const obrazok of [prisli[0].ikona, prisli[0].znacka]) over((await s.evaluate(async (a) => (await fetch(a)).headers.get('content-type'), obrazok)) === 'image/png', `obrázok upozornenia existuje: ${path.basename(obrazok)}`);
+  await tukni('Nová rezervácia');
+  over(await s.locator('.detail dd', { hasText: 'Tajné Meno' }).waitFor({ timeout: 4000 }).then(() => true, () => false), 'ťuknutie otvorí práve tú rezerváciu, aj keď ju správa ešte nemala načítanú', s.url());
+  over((await s.evaluate(async () => (await (await navigator.serviceWorker.getRegistration()).getNotifications()).length)) === 0, 'upozornenie po ťuknutí zmizne');
+
+  await z.db.rpc('posli_dopyt', { druh: 'dopyt', mesto: 'Prešov', meno: 'Eva Tajná', telefon: noveCislo(), suhlas: true, trvanie: 9000, polozky: [{ nazov: 'Nida 2', pocet: '5' }, { nazov: 'Okná', pocet: '3' }] }, { teraz: TERAZ });
+  await z.db.rpc('posli_dopyt', { druh: 'volanie', meno: 'Ivan Tajný', telefon: noveCislo(), suhlas: true, trvanie: 9000 }, { teraz: TERAZ });
+  const dopyty = await dorucit();
+  over(dopyty.some((n) => n.nadpis === 'Nový dopyt' && n.text === '2 položky, 8 kusov') && dopyty.some((n) => n.nadpis === 'Zavolajte mi späť'), 'nový dopyt aj „Zavolajte mi späť“', dopyty);
+  const otvorene = await tukni('Nový dopyt', false);
+  over(otvorene?.startsWith(`${SPRAVA}#dopyt/`), 'keď je správa zavretá, ťuknutie ju otvorí na tom dopyte', otvorene);
+
+  // Odhlásený telefón po ťuknutí: po prihlásení sa ukáže to, na čo ťukol.
+  const druha = await kontext.newPage();
+  await druha.clock.install({ time: new Date(TERAZ) });
+  const prihlasenie = await s.evaluate(() => localStorage.getItem('abc-sprava'));
+  await s.evaluate(() => localStorage.removeItem('abc-sprava'));
+  await druha.goto(otvorene, { waitUntil: 'networkidle' });
+  await prihlasSa(druha);
+  over(await druha.locator('h2', { hasText: 'Eva Tajná' }).waitFor({ timeout: 4000 }).then(() => true, () => false), 'po vypršanom prihlásení sa dopyt ukáže hneď po zadaní hesla');
+  await druha.close();
+  await s.evaluate((p) => localStorage.setItem('abc-sprava', p), prihlasenie);
+
+  cast('Upozornenia na telefón – vypnutie, zákaz, odhlásenie');
+  // Databáza o telefóne nevie (napríklad ho služba vyradila) – správa ho pri otvorení prihlási znova.
+  await db('delete from interne.telefony');
+  await na(s, '#dnes');
+  await s.reload({ waitUntil: 'networkidle' });
+  over(await kym(async () => (await pocet('interne.telefony')) === 1), 'stratené prihlásenie telefónu sa obnoví samo');
+  await na(s, '#upozornenia');
+  await s.focus('#spinac');
+  await s.keyboard.press('Space');
+  over((await hlasenie(s, 'sú vypnuté')) && (await pocet('interne.telefony')) === 0 && (await s.getAttribute('#spinac', 'aria-checked')) === 'false', 'vypnutie prepínačom (klávesnicou)');
+  await na(s, '#dnes');
+  over((await s.locator('.vyzva').count()) === 0, 'kto si ich vypol, toho výzva neotravuje');
+  await na(s, '#upozornenia');
+  await s.click('#spinac');
+  over((await hlasenie(s, 'sú zapnuté')) && (await pocet('interne.telefony')) === 1, 'a znova zapnutie');
+
+  await s.evaluate(() => localStorage.setItem('skuska-povolenie', 'denied'));
+  await na(s, '#dnes');
+  await s.reload({ waitUntil: 'networkidle' });
+  over(await s.locator('.varovanie', { hasText: 'Podržte prst na ikone ABC DVERE' }).waitFor({ timeout: 4000 }).then(() => true, () => false), 'keď ich telefón zakáže, správa povie, čo spraviť');
+  await snimka2(s, 'upozornenia-zakazane');
+  await s.click('text=Skúsiť znova');
+  over(await hlasenie(s, 'stále zakázané'), '„Skúsiť znova“ pri trvajúcom zákaze');
+  await s.evaluate(() => localStorage.setItem('skuska-povolenie', 'granted'));
+  await s.click('text=Skúsiť znova');
+  await s.locator('.varovanie').waitFor({ state: 'detached', timeout: 4000 }).catch(() => {});
+  over((await s.locator('.varovanie').count()) === 0, 'po povolení varovanie zmizne');
+  await na(s, '#upozornenia');
+  await s.evaluate(() => localStorage.setItem('skuska-povolenie', 'denied'));
+  await s.reload({ waitUntil: 'networkidle' });
+  await s.locator('.varovanie').waitFor();
+  over((await s.locator('#spinac, #skusobne').count()) === 0, 'na obrazovke Upozornenia pri zákaze nie je prepínač, ktorý by nič nerobil');
+  await s.evaluate(() => localStorage.setItem('skuska-povolenie', 'granted'));
+  await s.click('text=Skúsiť znova');
+  await s.locator('#spinac').waitFor();
+
+  await na(s, '#odhlasit');
+  await s.locator('h1', { hasText: 'Prihlásenie' }).waitFor();
+  over((await pocet('interne.telefony')) === 0 && (await s.evaluate(() => localStorage.getItem('skuska-odber'))) === null, 'odhlásením sa upozornenia na telefóne vypnú');
+  over(bezSietovych(chyby).length === 0, 'bez chýb v konzole', bezSietovych(chyby).slice(0, 3));
+  await kontext.close();
+
+  cast('Upozornenia – počítač a iPhone');
+  {
+    const { s: p, kontext: k } = await stranka(prehliadac, POCITAC, SPRAVA);
+    await p.addInitScript(VYMYSLENY_PREHLIADAC, vymyslenyTelefon('https://wns2-par02p.notify.windows.com/w/?token=skuska'));
+    await p.reload({ waitUntil: 'networkidle' });
+    await prihlasSa(p);
+    await aplikacia(p);
+    await p.waitForTimeout(400);
+    over((await p.locator('.vyzva').count()) === 0, 'na počítači sa nič nevnucuje');
+    await na(p, '#upozornenia');
+    over((await p.locator('#spinac-nazov').textContent()) === 'Upozornenia v tomto počítači', 'ale zapnúť sa dajú aj tam');
+    await p.click('#spinac');
+    over((await hlasenie(p, 'Upozornenia v tomto počítači sú zapnuté')) && (await pocet('interne.telefony')) === 1, 'zapnutie v počítači');
+    await snimka(p, 'upozornenia-pocitac');
+    await k.close();
+  }
+  {
+    const iphone = { ...TELEFON, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1' };
+    const { s: p, kontext: k } = await stranka(prehliadac, iphone, SPRAVA);
+    await p.addInitScript(() => delete window.PushManager);
+    await p.reload({ waitUntil: 'networkidle' });
+    await prihlasSa(p);
+    over(await p.locator('.vyzva', { hasText: 'Zdieľať' }).waitFor({ timeout: 4000 }).then(() => true, () => false), 'iPhone: poradí, ako správu uložiť na plochu');
+    await p.click('text=Teraz nie');
+    over((await p.locator('.vyzva').count()) === 0, '„Teraz nie“ výzvu schová');
+    await p.reload({ waitUntil: 'networkidle' });
+    await p.waitForTimeout(300);
+    over((await p.locator('.vyzva').count()) === 0, 'a ostane schovaná');
+    await na(p, '#upozornenia');
+    over((await p.locator('.varovanie', { hasText: 'iPhone' }).count()) === 1 && (await p.locator('#spinac').count()) === 0, 'iPhone: vysvetlí, prečo sa zatiaľ nedajú zapnúť');
+    await k.close();
+  }
+
+  cast('Upozornenia – ikona na plochu a vzhľad');
+  {
+    const { s: p, kontext: k } = await stranka(prehliadac, ANDROID, SPRAVA);
+    const manifest = await p.evaluate(async () => {
+      const odkaz = document.querySelector('link[rel=manifest]').href;
+      const m = await (await fetch(odkaz)).json();
+      const rozmery = await Promise.all(m.icons.map(async (i) => { const o = await createImageBitmap(await (await fetch(new URL(i.src, odkaz))).blob()); return `${o.width}x${o.height}` === i.sizes; }));
+      return { ...m, rozmery, start: new URL(m.start_url, odkaz).href };
+    });
+    over(manifest.name === 'ABC DVERE' && manifest.start === SPRAVA && manifest.rozmery.every(Boolean), 'ikona a názov pre plochu sú v poriadku', manifest);
+    const kontrola = await (await k.newCDPSession(p)).send('Page.getInstallabilityErrors');
+    over(kontrola.installabilityErrors.filter((e) => e.errorId !== 'in-incognito').length === 0, 'Chrome nemá výhrady k uloženiu na plochu', kontrola.installabilityErrors);
+    await p.goto(WEB);
+    over((await p.locator('link[rel=manifest]').count()) === 0, 'verejný web sa na plochu neponúka');
+    await k.close();
+  }
+  for (const sirka of [360, 390, 768, 1440]) {
+    const { s: p, kontext: k } = await stranka(prehliadac, { ...ANDROID, nazov: String(sirka), viewport: { width: sirka, height: 844 } }, SPRAVA);
+    await p.addInitScript(VYMYSLENY_PREHLIADAC, vymyslenyTelefon());
+    await p.reload({ waitUntil: 'networkidle' });
+    await prihlasSa(p);
+    const pozri = async (nazov) => {
+      const r = await p.evaluate(kontrolaRozlozenia, { koren: '.app__obsah' });
+      const nizke = await p.$$eval('.app__obsah :is(a, button)', (x) => x.filter((e) => e.offsetParent && !e.closest('p, .karta__odkaz') && e.getBoundingClientRect().height < 43.5).map((e) => e.textContent.trim()));
+      over((await pretecenie(p)) <= 0 && r.length === 0 && nizke.length === 0, `${sirka}: ${nazov}`, [...r.slice(0, 2), ...nizke]);
+      await snimka(p, `upozornenia-${nazov.normalize('NFD').replace(/\p{M}/gu, '').replaceAll(' ', '-')}-${sirka}`);
+    };
+    await p.locator('.vyzva').waitFor();
+    await pozri('výzva na plochu bez tlačidla');
+    await p.click('text=Teraz nie');
+    await pozri('výzva na upozornenia');
+    await p.click('text=Zapnúť upozornenia');
+    await hlasenie(p, 'zapnuté');
+    await na(p, '#upozornenia');
+    await pozri('nastavenie zapnuté');
+    await p.evaluate(() => localStorage.setItem('skuska-povolenie', 'denied'));
+    await na(p, '#dnes');
+    await p.reload({ waitUntil: 'networkidle' });
+    await p.locator('.varovanie').waitFor();
+    await pozri('zákaz');
+    await k.close();
+  }
+  o.zastav();
+  await db('truncate interne.telefony, interne.upozornenia; update interne.upozornenia_nastavenia set verejny_kluc = null, sukromny_kluc = null');
+}
+
 /** Správa sa z webu nedá náhodou nájsť; osobné údaje sa nedostanú von. */
 async function utajenie(prehliadac) {
   cast('Utajenie');
@@ -1121,7 +1381,8 @@ async function dennaKontrola() {
 }
 
 try {
-  const chrome = await chromium.launch({ channel: 'chrome' });
+  // Upozornenia si prehliadač nechá u seba, do Windowsu ich neposiela.
+  const chrome = await chromium.launch({ channel: 'chrome', args: ['--disable-features=NativeNotifications,SystemNotifications'] });
   const safari = await webkit.launch();
   const casti = {
     denna: () => dennaKontrola(),
@@ -1132,6 +1393,7 @@ try {
     'chrome-sprava': () => sprava(chrome, POCITAC, 'Chrome'),
     zaplavenie: () => zaplavenie(chrome),
     utajenie: () => utajenie(chrome),
+    upozornenia: () => upozornenia(chrome),
     'safari-rezervacia': () => rezervacia(safari, TELEFON, 'Safari (WebKit)'),
     'safari-dopyt': () => zoznamDopytu(safari, TELEFON, 'Safari (WebKit)'),
     'safari-formulare': () => formulareAHodiny(safari, TELEFON, 'Safari (WebKit)'),
