@@ -113,9 +113,9 @@ export const firma = {
   // --- Zázemie: rezervácie, dopyty, hodiny a správa webu (kapitola 6.9) -----
   zazemie: {
     /** Adresa projektu v Supabase, napr. 'https://….supabase.co'. Prázdne = zázemie ešte neexistuje. */
-    adresa: '',
+    adresa: 'https://cwevwbljgzxdyrvynawk.supabase.co',
     /** Verejný („publishable“) kľúč. Nie je tajný, do stránky patrí. Tajný kľúč sem NIKDY nepatrí. */
-    verejnyKluc: '',
+    verejnyKluc: 'sb_publishable_wxECMiwFg-9IELbyfJnirQ_SfS7Mr4K',
   },
 
   // --- Vizualizácia (kapitola 6.5) -----------------------------------------
