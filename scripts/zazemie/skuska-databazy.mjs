@@ -98,13 +98,23 @@ try {
     const p = nazov === 'sprava_nacitaj' ? undefined : {};
     over(`${nazov}: neprihlásený nie`, (await kodChyby(() => db.rpc(nazov, p))) === '42501');
     over(`${nazov}: cudzí prihlásený nie`, (await kodChyby(() => db.rpc(nazov, p, { kto: CUDZI }))) === '42501');
-    over(`${nazov}: beží s právami prihláseného, nie databázy`, !f.definer);
+    // Upozornenia siahajú na tabuľky (kľúče, telefóny), ktoré nesmie čítať ani prihlásený správca.
+    const cezDatabazu = nazov.includes('upozorneni');
+    over(`${nazov}: beží s právami ${cezDatabazu ? 'databázy' : 'prihláseného, nie databázy'}`, f.definer === cezDatabazu);
   }
   const verejne = JSON.stringify([await terminy(), await db.rpc('verejne_hodiny', undefined, { teraz: TERAZ })]);
   over('verejné odpovede neobsahujú nič osobné', !/Tajn|0911|tajny/i.test(verejne));
   over('správca vidí rezerváciu aj dopyt', await (async () => { const s = await sprava('nacitaj'); return s.rezervacie.length === 1 && s.dopyty.length === 1; })());
-  const sol = await kodChyby(() => db.ako(SPRAVCA, (k) => k.query('select * from interne.sol')));
-  over('vnútorné tabuľky nečíta nikto z webu', sol === '42501', sol);
+  for (const tabulka of ['sol', 'pokusy', 'upozornenia_nastavenia', 'telefony', 'upozornenia']) {
+    for (const kto of [null, CUDZI, SPRAVCA]) {
+      const kod = await kodChyby(() => db.ako(kto, (k) => k.query(`select * from interne.${tabulka}`)));
+      over(`vnútornú tabuľku ${tabulka} nečíta nikto z webu`, kod === '42501', kod);
+    }
+  }
+  over('všetky vnútorné tabuľky majú pravidlá prístupu', (await pocet('pg_tables', "schemaname = 'interne' and not rowsecurity")) === 0);
+  for (const [f, p] of [['upozornenia_uloz_kluce', {}], ['upozornenia_prevezmi', undefined], ['upozornenia_hotovo', {}]]) {
+    for (const kto of [null, CUDZI, SPRAVCA]) over(`${f}: z webu ju nezavolá nikto`, (await kodChyby(() => db.rpc(f, p, { kto }))) === '42501');
+  }
 
   // -------------------------------------------------------------------------
   cast('Voľné termíny');
@@ -315,6 +325,102 @@ try {
   for (let i = 0; i < 12; i++) vela.push((await dopyt({ zariadenie: 'jedno' })).vysledok);
   over('z jedného zariadenia najviac 10 dopytov za deň', vela.filter((v) => v === 'ok').length === 10 && vela[11] === 'limit', vela);
   over('robot dopyt neuloží', await (async () => { const pred = await pocet('public.dopyty'); await dopyt({ web: 'x' }); return pred === (await pocet('public.dopyty')); })());
+
+  // -------------------------------------------------------------------------
+  cast('Upozornenia na telefón');
+  await vycisti();
+  const server = (f, p, teraz = TERAZ) => db.rpc(`upozornenia_${f}`, p, { kto: 'service_role', teraz });
+  const volani = () => pocet('net.volania');
+  const spravy = async () => (await db.pool.query('select nadpis, text, odkaz from interne.upozornenia order by vytvorene, nadpis')).rows;
+  const telefon = (cislo, navyse = {}) => ({ adresa: `https://fcm.googleapis.com/fcm/send/skuska-${cislo}:APA91b`, kluc: 'B'.padEnd(87, 'a'), tajomstvo: 'x'.repeat(22), ...navyse });
+
+  await rezervuj(zakaznik());
+  over('kým si nikto upozornenia nezapol, nič sa nepripravuje', (await pocet('interne.upozornenia')) === 0 && (await volani()) === 0);
+  over('bez kľúčov odosielateľ nič nedostane', (await server('prevezmi')).kluc === null);
+  over('správa sa dozvie, že kľúč ešte nie je', JSON.stringify(await sprava('upozornenia', { adresa: null })) === '{"kluc": null, "zapnute": false, "vysledok": "ok"}'.replaceAll(': ', ':').replaceAll(', ', ','), await sprava('upozornenia', { adresa: null }));
+  const verejny = 'B'.padEnd(87, 'k');
+  await server('uloz_kluce', { verejny, sukromny: { d: 'tajne' } });
+  await server('uloz_kluce', { verejny: 'B'.padEnd(87, 'z'), sukromny: { d: 'ine' } });
+  const stavKluca = await sprava('upozornenia', { adresa: null });
+  over('kľúče sa uložia raz a nedajú sa prepísať', stavKluca.kluc === verejny, stavKluca);
+  over('súkromný kľúč sa do správy nedostane', !JSON.stringify(stavKluca).includes('tajne'));
+
+  for (const zly of [{}, telefon(1, { adresa: 'http://fcm.googleapis.com/x' }), telefon(1, { adresa: 'https://zlodej.sk/fcm.googleapis.com/x' }), telefon(1, { adresa: 'https://fcm.googleapis.com.zlodej.sk/x' }),
+    telefon(1, { adresa: 'https://fcm.googleapis.com@zlodej.sk/x' }), telefon(1, { adresa: 'https://127.0.0.1/x' }), telefon(1, { adresa: `https://fcm.googleapis.com/${'x'.repeat(1000)}` }), telefon(1, { kluc: 'kratky' }), telefon(1, { tajomstvo: "' or 1=1" })]) {
+    over(`nezmyselný telefón odmietne ${JSON.stringify(zly).slice(0, 60)}`, (await sprava('zapni_upozornenia', zly)).vysledok === 'neplatne');
+  }
+  for (const adresa of ['https://fcm.googleapis.com/fcm/send/a:b', 'https://jmt17.google.com/fcm/send/a:b', 'https://updates.push.services.mozilla.com/wpush/v2/g', 'https://wns2-par02p.notify.windows.com/w/?token=a%3d', 'https://web.push.apple.com/Qx']) {
+    over(`skutočnú službu prijme: ${adresa.slice(0, 40)}`, (await sprava('zapni_upozornenia', telefon(0, { adresa }))).vysledok === 'ok');
+  }
+  await db.pool.query('truncate interne.telefony cascade');
+
+  await sprava('zapni_upozornenia', telefon(1));
+  await sprava('zapni_upozornenia', telefon(1));
+  over('telefón je zapísaný len raz', (await pocet('interne.telefony')) === 1);
+  over('správa vie, že na tomto telefóne sú zapnuté', (await sprava('upozornenia', { adresa: telefon(1).adresa })).zapnute === true && (await sprava('upozornenia', { adresa: telefon(2).adresa })).zapnute === false);
+
+  const r1 = await rezervuj(zakaznik({ den: '2026-12-15', cas: '10:30', meno: 'Tajné Meno', telefon: '0911 222 333', zaujem: 'tajný záujem' }));
+  await db.rpc('posli_dopyt', { druh: 'dopyt', polozky: [{ nazov: 'A', pocet: '3' }, { nazov: 'B' }, { nazov: 'C', pocet: 'x' }, { nazov: 'D', pocet: '3' }], mesto: 'Tajné Mesto', meno: 'Tajné Meno', telefon: '0911 222 333', suhlas: true, trvanie: 9000 }, { teraz: TERAZ });
+  await db.rpc('posli_dopyt', { druh: 'volanie', meno: 'Tajné Meno', telefon: '0911 222 333', poznamka: 'tajná', suhlas: true, trvanie: 9000 }, { teraz: TERAZ });
+  await db.rpc('zrus_moj_termin', { kod: r1.kod }, { teraz: TERAZ });
+  const idR = (await db.pool.query("select id from public.rezervacie where meno = 'Tajné Meno'")).rows[0].id;
+  const vsetky = await spravy();
+  const text = (n) => vsetky.find((s) => s.nadpis === n)?.text;
+  over('štyri prípady = štyri upozornenia', vsetky.length === 4 && (await volani()) === 4, vsetky);
+  over('nová rezervácia: termín slovom', text('Nová rezervácia') === 'Utorok 15. 12. o 10:30', vsetky);
+  over('zrušenie zákazníkom: termín slovom', text('Zákazník zrušil návštevu') === 'Utorok 15. 12. o 10:30', vsetky);
+  over('nový dopyt: koľko toho je', text('Nový dopyt') === '4 položky, 8 kusov', vsetky);
+  over('zavolajte mi späť', text('Zavolajte mi späť') === 'Zákazník čaká na zavolanie', vsetky);
+  over('upozornenie neobsahuje nič osobné', !/Tajn|0911|tajn/i.test(JSON.stringify(vsetky)), vsetky);
+  over('odkaz vedie na konkrétnu rezerváciu', vsetky.filter((s) => s.odkaz === `rezervacia/${idR}`).length === 2, vsetky);
+  over('volá sa len vlastná funkcia, bez akýchkoľvek údajov', (await pocet('net.volania', "url <> 'https://cwevwbljgzxdyrvynawk.supabase.co/functions/v1/upozornenia' or body <> '{}'")) === 0);
+
+  await sprava('pridaj_rezervaciu', { den: '2026-12-16', cas: '9:45', meno: 'Ručne' });
+  await sprava('zrus_rezervacie', { id: [(await db.pool.query("select id from public.rezervacie where meno = 'Ručne'")).rows[0].id] });
+  await rezervuj(zakaznik({ web: 'robot' }));
+  over('na to, čo spraví sám majiteľ alebo robot, telefón nepípa', (await pocet('interne.upozornenia')) === 4);
+
+  const davka = await server('prevezmi');
+  over('odosielateľ dostane správy, kľúče aj telefón', davka.spravy.length === 4 && davka.sukromny.d === 'tajne' && davka.spravy[0].telefony[0].adresa === telefon(1).adresa, davka);
+  over('tú istú správu nedostane naraz nikto druhý', (await server('prevezmi')).spravy.length === 0);
+  await server('hotovo', { odoslane: davka.spravy.slice(0, 3).map((s) => s.id), neplatne: [] });
+  over('čo sa neodoslalo, skúsi sa neskôr znova', (await server('prevezmi', undefined, '2026-12-10 08:03:00+01')).spravy.length === 1);
+  over('po 12 hodinách sa už stará správa neposiela', (await server('prevezmi', undefined, '2026-12-10 21:00:00+01')).spravy.length === 0);
+  await server('prevezmi', undefined, '2026-12-12 09:00:00+01');
+  over('po dvoch dňoch sa správy zmažú', (await pocet('interne.upozornenia')) === 0);
+  const naraz = await (async () => { for (let i = 0; i < 6; i++) await rezervuj(zakaznik({ den: '2026-12-17', cas: ['9:00', '9:45', '10:30'][i % 3] })); return Promise.all(Array.from({ length: 8 }, () => server('prevezmi'))); })();
+  over('pri ôsmich odosielateľoch naraz ide každá správa len raz', naraz.flatMap((d) => d.spravy).length === 6 && new Set(naraz.flatMap((d) => d.spravy.map((s) => s.id))).size === 6, naraz.map((d) => d.spravy.length));
+
+  await sprava('zapni_upozornenia', telefon(2));
+  over('skúšobné upozornenie len zo zapnutého telefónu', (await sprava('skus_upozornenie', { adresa: telefon(9).adresa })).vysledok === 'vypnute' && (await sprava('skus_upozornenie', { adresa: telefon(2).adresa })).vysledok === 'ok');
+  const skusobna = (await server('prevezmi')).spravy;
+  over('a príde len naň', skusobna.length === 1 && skusobna[0].telefony.length === 1 && skusobna[0].telefony[0].adresa === telefon(2).adresa, skusobna);
+  await server('hotovo', { odoslane: [], neplatne: [skusobna[0].telefony[0].id] });
+  over('neplatný telefón sa vyradí', (await pocet('interne.telefony')) === 1);
+  for (let i = 10; i < 24; i++) await sprava('zapni_upozornenia', telefon(i), { teraz: `2026-12-10 09:${i}:00+01` });
+  over('najviac 10 telefónov na človeka, najstaršie vypadnú', (await pocet('interne.telefony')) === 10 && (await sprava('upozornenia', { adresa: telefon(1).adresa })).zapnute === false);
+  await sprava('vypni_upozornenia', { adresa: telefon(23).adresa });
+  over('vypnutie telefónu', (await pocet('interne.telefony')) === 9);
+
+  // Pozastavenie po priveľa rezerváciách.
+  await vycisti();
+  await db.pool.query('truncate interne.upozornenia; update public.nastavenia set strop_za_hodinu = 3');
+  for (let i = 0; i < 3; i++) await rezervuj(zakaznik({ den: '2026-12-18', cas: ['9:00', '9:45', '10:30'][i] }));
+  over('samočinné pozastavenie pošle jedno upozornenie navyše', (await spravy()).filter((s) => s.odkaz === 'kontrola').length === 1 && (await spravy()).length === 4, await spravy());
+  await sprava('nastav', { rezervacie_zapnute: true });
+  over('opätovné zapnutie majiteľom nepípa', (await spravy()).length === 4);
+
+  // Pokazené upozornenia nesmú pokaziť rezerváciu ani dopyt.
+  await vycisti();
+  await db.pool.query('alter function net.http_post rename to http_post_nejde');
+  over('keď sa funkcii nedá ozvať, rezervácia prejde a správa počká', (await rezervuj(zakaznik())).vysledok === 'ok' && (await pocet('interne.upozornenia')) === 5);
+  await db.pool.query('alter function net.http_post_nejde rename to http_post; alter table interne.upozornenia rename to upozornenia_preč');
+  over('aj keby upozornenia boli celkom pokazené, rezervácia prejde', (await rezervuj(zakaznik())).vysledok === 'ok' && (await pocet('public.rezervacie')) === 2);
+  over('aj dopyt prejde', (await db.rpc('posli_dopyt', { druh: 'volanie', meno: 'X Y', telefon: '0900 000 009', suhlas: true, trvanie: 9000 }, { teraz: TERAZ })).vysledok === 'ok' && (await pocet('public.dopyty')) === 1);
+  await db.pool.query('alter table interne."upozornenia_preč" rename to upozornenia');
+  await db.pool.query(`delete from public.spravcovia where user_id = '${SPRAVCA}'`);
+  over('kto prestal byť správcom, upozornenia nedostáva', await (async () => { const pred = await pocet('interne.upozornenia'); await rezervuj(zakaznik({ den: '2026-12-21', cas: '10:00' })); return pred === (await pocet('interne.upozornenia')); })());
+  await db.pool.query(`insert into public.spravcovia (user_id) values ('${SPRAVCA}')`);
 
   // -------------------------------------------------------------------------
   cast('Mazanie údajov');

@@ -22,6 +22,11 @@ create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin bypassrls;
 create schema auth;
+-- Namiesto rozšírenia pg_net: volania sa len zapíšu, na internet nič neodíde.
+create schema net;
+create table net.volania (id bigint generated always as identity, url text, body jsonb, kedy timestamptz default now());
+create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 5000)
+returns bigint language sql as $$ insert into net.volania (url, body) values (url, body) returning id $$;
 grant usage on schema auth to anon, authenticated;
 create table auth.users (id uuid primary key default gen_random_uuid(), email text unique);
 create function auth.uid() returns uuid language sql stable as $$
@@ -75,17 +80,18 @@ export async function spustDatabazu({ port = 54329, nazov = 'data' } = {}) {
   await pool.query('insert into auth.users (id, email) values ($1, $2), ($3, $4)', [SPRAVCA, 'spravca@skuska.test', CUDZI, 'cudzi@skuska.test']);
   await pool.query('insert into public.spravcovia (user_id) values ($1)', [SPRAVCA]);
 
-  /** Vykoná prácu tak, ako keby prišla z internetu od daného človeka (null = neprihlásený návštevník). */
+  /** Vykoná prácu tak, ako keby prišla z internetu od daného človeka (null = neprihlásený návštevník, 'service_role' = funkcia na serveri). */
   async function ako(kto, praca, { teraz = '', ip = '203.0.113.1' } = {}) {
+    const server = kto === 'service_role';
     const klient = await pool.connect();
     try {
       await klient.query('begin');
       await klient.query("select set_config('abc.teraz', $1, true), set_config('request.headers', $2, true), set_config('request.jwt.claims', $3, true)", [
         teraz,
         JSON.stringify({ 'cf-connecting-ip': ip }),
-        kto ? JSON.stringify({ sub: kto, role: 'authenticated' }) : '',
+        kto && !server ? JSON.stringify({ sub: kto, role: 'authenticated' }) : '',
       ]);
-      await klient.query(kto ? 'set local role authenticated' : 'set local role anon');
+      await klient.query(`set local role ${server ? 'service_role' : kto ? 'authenticated' : 'anon'}`);
       const vysledok = await praca(klient);
       await klient.query('commit');
       return vysledok;
