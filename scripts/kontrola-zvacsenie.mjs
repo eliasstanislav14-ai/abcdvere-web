@@ -14,19 +14,19 @@
  *  6. Jadro Safari (WebKit): okno sa otvorí a zavrie, nič sa v ňom neprekrýva.
  *  Všade: žiadna chyba v konzole.
  *
- * Spustenie:  npm run build && npm run kontrola-zvacsenie
+ * Spustenie:  npm run kontrola-zvacsenie
  * Výstup:     snímky `zvacsenie-*.png` a `sprava-zvacsenie.txt` v test-vystupy/snimky/
  */
 import { chromium, webkit } from 'playwright';
-import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { kontrolaRozlozenia } from './lib/rozlozenie.mjs';
+import { zostavBezZazemia } from './lib/bez-zazemia.mjs';
 import { spustServer } from './lib/server-dist.mjs';
 
 const KOREN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DIST = path.join(KOREN, 'dist');
+const DIST = zostavBezZazemia();
 const CIEL = path.join(KOREN, 'test-vystupy', 'snimky');
 const ZAKLAD = '/abcdvere-web/';
 
@@ -51,10 +51,6 @@ function over(podmienka, popis, podrobnosti = '') {
   }
 }
 
-if (!existsSync(DIST)) {
-  console.error('Chýba priečinok dist/ – najprv spustite „npm run build“.');
-  process.exit(1);
-}
 await mkdir(CIEL, { recursive: true });
 const { server, adresa: ADRESA } = await spustServer(DIST, ZAKLAD);
 

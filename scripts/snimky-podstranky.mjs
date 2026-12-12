@@ -1,7 +1,7 @@
 /**
  * KONTROLA A SNÍMKY PODSTRÁNOK (etapa 3)
  *
- * Otvorí zostavený web (priečinok `dist/`) v prehliadači „na pozadí“ a sám
+ * Zostaví web bez databázy, otvorí ho v prehliadači „na pozadí“ a sám
  * prekliká to, čo sa má pred odovzdaním overiť:
  *   /skladom/    filtre, počty, poradie, adresa stránky, tlačidlo späť, panel
  *                filtrov na telefóne, prepínanie dekorov, okno „Mám záujem“,
@@ -15,24 +15,24 @@
  *
  * Výstup: snímky a `sprava-etapa3.txt` v `test-vystupy/snimky/` (nezverejňuje sa).
  *
- * Spustenie:  npm run build && npm run snimky-podstranky
+ * Spustenie:  npm run snimky-podstranky
  *             npm run snimky-podstranky -- https://…/abcdvere-web/   (nasadený web)
  */
 import sharp from 'sharp';
-import { existsSync } from 'node:fs';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spustPrehliadac } from './lib/prehliadac.mjs';
 import { kontrolaFokusu, kontrolaRozlozenia } from './lib/rozlozenie.mjs';
+import { zostavBezZazemia } from './lib/bez-zazemia.mjs';
 import { spustServer } from './lib/server-dist.mjs';
 import { rozbal, slug } from '../src/lib/dvere-rozbal.ts';
 
 const KOREN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DIST = path.join(KOREN, 'dist');
+const VZDIALENA = process.argv[2];
+const DIST = VZDIALENA ? path.join(KOREN, 'dist') : zostavBezZazemia();
 const CIEL = path.join(KOREN, 'test-vystupy', 'snimky');
 const ZAKLAD = '/abcdvere-web/';
-const VZDIALENA = process.argv[2];
 
 const OBRAZOVKY = [
   { nazov: '360', width: 360, height: 640, deviceScaleFactor: 2, isMobile: true },
@@ -850,10 +850,6 @@ let server;
 if (VZDIALENA) {
   ADRESA = VZDIALENA.replace(/\/?$/, '/');
 } else {
-  if (!existsSync(path.join(DIST, 'skladom', 'index.html'))) {
-    console.error('Chýba zostavený web – najprv spustite „npm run build“.');
-    process.exit(1);
-  }
   ({ server, adresa: ADRESA } = await spustServer(DIST, ZAKLAD));
 }
 console.log(`Adresa: ${ADRESA}`);

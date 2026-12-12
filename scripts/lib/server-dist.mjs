@@ -1,11 +1,15 @@
 /**
  * Malý server pre zostavený web (priečinok dist/), aby kontrolné skripty
  * nezáviseli od bežiaceho náhľadu. Počúva len na tomto počítači (127.0.0.1).
+ *
+ * Web napojený na skutočnú databázu odmietne spustiť, aby do nej skúšky nikdy nič
+ * nezapísali. Kto to naozaj chce, musí povedať { ostra: true }.
  */
 import http from 'node:http';
 import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { firma } from '../../src/data/firma.ts';
 
 const TYPY = {
   '.html': 'text/html; charset=utf-8',
@@ -21,7 +25,11 @@ const TYPY = {
 };
 
 /** Spustí server pre priečinok `DIST`; web je na adrese …/`ZAKLAD`. */
-export async function spustServer(DIST, ZAKLAD) {
+export async function spustServer(DIST, ZAKLAD, { ostra = false } = {}) {
+  const { adresa: databaza } = firma.zazemie;
+  if (databaza && !ostra && (await readFile(path.join(DIST, 'index.html'), 'utf8')).includes(databaza)) {
+    throw new Error(`Web v priečinku ${DIST} je napojený na skutočnú databázu – skúšky do nej nesmú písať.`);
+  }
   const server = http.createServer(async (poziadavka, odpoved) => {
     try {
       const cesta = decodeURIComponent(new URL(poziadavka.url, 'http://x').pathname);

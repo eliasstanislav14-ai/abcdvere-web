@@ -3,7 +3,7 @@
  * (podľa zadania v8: mapa z OpenStreetMap hneď viditeľná, recenzie ako posuvný pás,
  * bez Cal.com a bez Google tabuľky – výnimky posiela zázemie z etapy 5)
  *
- *  1. Výnimky z hodín (kapitola 6.8) na bežnom zostavení (dist/): vzorové výnimky
+ *  1. Výnimky z hodín (kapitola 6.8) na zostavení bez databázy: vzorové výnimky
  *     zo scripts/vzorky-vynimiek.mjs posiela malé falošné zázemie na inej adrese
  *     (s povolením CORS) a stránka dostane jeho adresu. Dátum a čas sa nastaví „naoko“.
  *     Overí sa veta v hlavičke, riadok „Mimoriadne“ v kontakte a pätičke, pás s oznamom –
@@ -20,7 +20,7 @@
  *  5. Skúšobné zostavenie (test-vystupy/dist-skuska/, nikdy sa nenasadzuje) bez
  *     textov recenzií: ostane len hodnotenie a tlačidlá.
  *
- * Spustenie:  npm run build && npm run kontrola-etapa4
+ * Spustenie:  npm run kontrola-etapa4
  * Výstup:     snímky `etapa4-*.png` a `sprava-etapa4.txt` v test-vystupy/snimky/
  */
 import { chromium, webkit } from 'playwright';
@@ -32,11 +32,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { firma } from '../src/data/firma.ts';
 import { kontrolaFokusu, kontrolaRozlozenia } from './lib/rozlozenie.mjs';
+import { BEZ_ZAZEMIA, zostavBezZazemia } from './lib/bez-zazemia.mjs';
 import { spustServer } from './lib/server-dist.mjs';
 import { VZORKY } from './vzorky-vynimiek.mjs';
 
 const KOREN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DIST = path.join(KOREN, 'dist');
+const DIST = zostavBezZazemia();
 const DIST_SKUSKA = path.join(KOREN, 'test-vystupy', 'dist-skuska');
 const CIEL = path.join(KOREN, 'test-vystupy', 'snimky');
 const ZAKLAD = '/abcdvere-web/';
@@ -59,10 +60,6 @@ function over(podmienka, popis, podrobnosti = '') {
 }
 const snimka = (stranka, nazov, moznosti = {}) => stranka.screenshot({ path: path.join(CIEL, `etapa4-${nazov}.png`), ...moznosti });
 
-if (!existsSync(DIST)) {
-  console.error('Chýba zostavený web. Najprv spustite „npm run build“.');
-  process.exit(1);
-}
 await mkdir(CIEL, { recursive: true });
 
 // --- Falošné zázemie so vzorovými výnimkami (iná adresa ako web, ako pri Supabase) -----------
@@ -640,7 +637,7 @@ async function prekryvanie(adresa, popis) {
 // =====================================================================================
 async function bezTextovRecenzii() {
   console.log('\nSkúšobné zostavenie bez textov recenzií (nenasadzuje sa)');
-  const skuska = { hodnotenie: { ...RECENZIE, recenzie: [] } };
+  const skuska = { ...BEZ_ZAZEMIA, hodnotenie: { ...RECENZIE, recenzie: [] } };
   delete skuska.hodnotenie._poznamka;
   const vysledok = spawnSync('npx astro build --outDir test-vystupy/dist-skuska', {
     cwd: KOREN,

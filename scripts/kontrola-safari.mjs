@@ -14,23 +14,23 @@
  * Výstup: snímky `safari-*.png` a `sprava-safari.txt` v `test-vystupy/snimky/`.
  *
  * Prvé spustenie na novom počítači:  npx playwright install webkit
- * Spustenie:  npm run build && npm run kontrola-safari
+ * Spustenie:  npm run kontrola-safari
  *             npm run kontrola-safari -- https://…/abcdvere-web/   (nasadený web)
  *             LEN=katalogy npm run kontrola-safari                 (len jedna stránka)
  */
 import { webkit } from 'playwright';
-import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { kontrolaFokusu, kontrolaRozlozenia } from './lib/rozlozenie.mjs';
+import { zostavBezZazemia } from './lib/bez-zazemia.mjs';
 import { spustServer } from './lib/server-dist.mjs';
 
 const KOREN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DIST = path.join(KOREN, 'dist');
+const VZDIALENA = process.argv[2];
+const DIST = VZDIALENA ? '' : zostavBezZazemia();
 const CIEL = path.join(KOREN, 'test-vystupy', 'snimky');
 const ZAKLAD = '/abcdvere-web/';
-const VZDIALENA = process.argv[2];
 const PREDPONA = process.env.PREDPONA ?? 'safari';
 
 /** Šírky bežných iPhonov: SE / mini, 12 – 16, Plus / Pro Max. */
@@ -212,10 +212,6 @@ let server;
 if (VZDIALENA) {
   ADRESA = VZDIALENA.replace(/\/?$/, '/');
 } else {
-  if (!existsSync(path.join(DIST, 'katalogy', 'index.html'))) {
-    console.error('Chýba zostavený web – najprv spustite „npm run build“.');
-    process.exit(1);
-  }
   ({ server, adresa: ADRESA } = await spustServer(DIST, ZAKLAD));
 }
 console.log(`Adresa: ${ADRESA}`);
