@@ -13,12 +13,9 @@
  */
 import type { ImageMetadata } from 'astro';
 import { getImage } from 'astro:assets';
-import udaje from '../data/dvere.json';
-import { slug, type ModelDveri, type Subor } from './dvere-rozbal';
-import { vsetkyModely } from './dvere';
-import { stavKarty, prazdneFiltre, zapis, type DekorTabulky, type StavKarty, type TypDveri, type Variant, type VariantZapis } from './hladac-vyber';
-
-const subor = udaje as unknown as Subor;
+import { slug, type ModelDveri } from './dvere-rozbal';
+import { subor, vsetkyModely } from './dvere';
+import { stavKarty, prazdneFiltre, variantyModelu, zapis, type DekorTabulky, type StavKarty, type TypDveri, type Variant, type VariantZapis } from './hladac-vyber';
 
 type Obrazky = Record<string, { default: ImageMetadata }>;
 const kridlaDekorov = import.meta.glob<{ default: ImageMetadata }>('../assets/modely/*.webp', { eager: true }) as Obrazky;
@@ -46,6 +43,28 @@ async function obrazok(zdroj: ImageMetadata): Promise<ObrazokKridla> {
   const sirky = [...new Set(SIRKY_KRIDLA.filter((s) => s < zdroj.width).concat(Math.min(zdroj.width, 380), zdroj.width))];
   const vysledok = await getImage({ src: zdroj, widths: sirky, format: 'webp', quality: 82 });
   return { src: vysledok.src, srcset: vysledok.srcSet.attribute, sirka: zdroj.width, vyska: zdroj.height };
+}
+
+/** Obrázky pre správu webu: krídlo modelu (aj v jednotlivých dekoroch) a vzorky dekorov. */
+export async function obrazkyPreSpravu() {
+  // Tie isté súbory, ktoré už má stránka /skladom/ – stačí šírka do 300 bodov.
+  const maly = async (zdroj: ImageMetadata) => {
+    const adresy = (await obrazok(zdroj)).srcset.split(', ').map((cast) => cast.split(' ') as [string, string]);
+    return (adresy.filter(([, sirka]) => parseInt(sirka, 10) <= 300).at(-1) ?? adresy[0]!)[0];
+  };
+  const nazov = (cesta: string) => cesta.split('/').at(-1)!.replace('.webp', '');
+  const modely: Record<string, { src: string; dekor: string; vlastne: Record<string, string> }> = {};
+  const zapisModel = (id: string) => (modely[id] ??= { src: '', dekor: '', vlastne: {} });
+  for (const [cesta, subor] of Object.entries(kridlaModelov)) {
+    const id = nazov(cesta);
+    Object.assign(zapisModel(id), { src: await maly(subor.default), dekor: naObrazkoch[id]?.dekor ?? '' });
+  }
+  for (const [cesta, subor] of Object.entries(kridlaDekorov)) {
+    const [id, dekor] = nazov(cesta).split('--') as [string, string];
+    zapisModel(id).vlastne[dekor] = await maly(subor.default);
+  }
+  const vzorky = Object.fromEntries(Object.entries(vzorkyDekorov).map(([cesta, subor]) => [nazov(cesta), subor.default.src]));
+  return { modely, vzorky };
 }
 
 export interface KartaHladaca {
@@ -119,6 +138,8 @@ export async function nacitajHladac(): Promise<Hladac> {
     return index;
   }
 
+  const tabulky = { dekor: dekorDoTabulky, stitok: (text: string) => doTabulky(stitky, text), text: (text: string) => doTabulky(texty, text) };
+
   // Poradie „najpredávanejšie“: modely z hlavnej stránky (kapitola 5.2), ostatné skladom,
   // potom na objednávku v poradí katalógu a úplne na konci vchodové dvere do bytu.
   const najpredavanejsie = subor.hlavnaStranka.map((polozka) => slug(polozka.model));
@@ -139,41 +160,15 @@ export async function nacitajHladac(): Promise<Hladac> {
 
   const karty: KartaHladaca[] = [];
   for (const [poradie, model] of zoradene.entries()) {
-    // --- varianty: skladom pred objednávkou, pri rovnakom dekore platí najnižšia cena ---
     const varianty: Variant[] = [];
-    const podlaKluca = new Map<string, Variant>();
-    const ponuky = [...model.ponuky].sort((a, b) => Number(b.dostupnost === 'skladom') - Number(a.dostupnost === 'skladom'));
     let prvyVlastnyObrazok: { variant: Variant; zdroj: ImageMetadata } | null = null;
-
-    for (const ponuka of ponuky) {
-      const skladom = ponuka.dostupnost === 'skladom';
-      // Lehota dodania skladom: 1 = prvá v tabuľke lehôt, 2 = druhá… (0 = na objednávku).
-      const lehota = skladom ? KLUCE_LEHOT.indexOf(ponuka.dodanie ?? '') + 1 : 0;
-      if (skladom && lehota === 0) {
-        throw new Error(`Model „${model.nazov}“ (${ponuka.zdroj}) je skladom, ale jeho „dodanie“ nie je v tabuľke lehôt v dvere.json: „${ponuka.dodanie ?? ''}“.`);
+    for (const { variant, dekor } of variantyModelu(model.ponuky, KLUCE_LEHOT, tabulky, model.nazov)) {
+      const vlastny = kridlaDekorov[`../assets/modely/${model.id}--${dekor.id}.webp`]?.default;
+      if (vlastny) {
+        variant.o = obrazky.push(await obrazok(vlastny)) - 1;
+        prvyVlastnyObrazok ??= { variant, zdroj: vlastny };
       }
-      const cena = Math.min(...ponuka.ceny.map((c) => c.cena));
-      const konstrukcia = ponuka.konstrukcia === 'falcové' ? 1 : ponuka.konstrukcia === 'bezfalcové' ? 2 : 0;
-      for (const dekor of ponuka.dekory) {
-        const kluc = `${skladom ? 's' : 'o'}:${dekor.kod ?? dekor.id}`;
-        const novy = {
-          d: dekorDoTabulky(dekor),
-          c: cena,
-          st: ponuka.stitok ? doTabulky(stitky, ponuka.stitok) : -1,
-          t: doTabulky(texty, ponuka.vCene),
-        };
-        const existujuci = podlaKluca.get(kluc);
-        if (existujuci) {
-          existujuci.k |= konstrukcia;
-          if (cena < existujuci.c) Object.assign(existujuci, novy);
-          continue;
-        }
-        const vlastny = kridlaDekorov[`../assets/modely/${model.id}--${dekor.id}.webp`]?.default;
-        const variant: Variant = { ...novy, s: lehota, k: konstrukcia, o: vlastny ? obrazky.push(await obrazok(vlastny)) - 1 : -1 };
-        if (vlastny && !prvyVlastnyObrazok) prvyVlastnyObrazok = { variant, zdroj: vlastny };
-        podlaKluca.set(kluc, variant);
-        varianty.push(variant);
-      }
+      varianty.push(variant);
     }
 
     // --- obrázok, s ktorým sa karta ukáže, a dekor na ňom ---

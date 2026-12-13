@@ -39,6 +39,12 @@ export interface SuborRiadok {
   bezfalcove?: CenaVSubore[];
   kridlo?: number;
   stitok?: string;
+  // --- Len z úprav majiteľa (src/lib/upravy.ts), v dátovom súbore sa nepíšu ---
+  /** Iná dostupnosť než má celý rámček. */
+  dostupnost?: Dostupnost;
+  dodanie?: string;
+  /** Dekory (id), ktoré sa na webe neukážu. */
+  skryteDekory?: string[];
 }
 
 export interface SuborModel {
@@ -114,6 +120,8 @@ export interface Ponuka {
   sirky?: string;
   dodanie?: string;
   poznamka?: string;
+  /** Majiteľ zmenil dostupnosť – dekory preto nemusia mať obrázok na hlavnú stránku. */
+  presunuta?: boolean;
 }
 
 export interface ModelDveri {
@@ -169,7 +177,7 @@ export function dekoryRiadka(subor: Subor, riadok: SuborRiadok, kde: string): De
       });
     }
   }
-  return vysledok;
+  return vysledok.filter((dekor) => !riadok.skryteDekory?.includes(dekor.id));
 }
 
 /** „Akciový katalóg 2026/10, s. 8“ alebo „Leták Nová akcia 1“. */
@@ -202,8 +210,9 @@ export function rozbal(subor: Subor): ModelDveri[] {
     for (const riadok of blok.riadky) {
       const kde = `${zdroj}, ${blok.modely[0]?.nazov}`;
       const dekory = dekoryRiadka(subor, riadok, kde);
+      const presunuta = riadok.dostupnost !== undefined && riadok.dostupnost !== blok.dostupnost;
       const spolocne = {
-        dostupnost: blok.dostupnost,
+        dostupnost: riadok.dostupnost ?? blok.dostupnost,
         zdroj,
         klucZdroja: blok.zdroj,
         strana: blok.strana,
@@ -214,8 +223,9 @@ export function rozbal(subor: Subor): ModelDveri[] {
         stitok: riadok.stitok,
         vCene: blok.vCene,
         sirky: blok.sirky,
-        dodanie: blok.dodanie,
+        dodanie: riadok.dostupnost ? riadok.dodanie : blok.dodanie,
         poznamka: blok.poznamka,
+        ...(presunuta ? { presunuta } : {}),
       };
       if (!riadok.ceny && !riadok.falcove && !riadok.bezfalcove) throw new Error(`${kde}: riadok nemá žiadnu cenu.`);
       if (riadok.ceny) ponuky.push({ ...spolocne, ceny: naCeny(riadok.ceny) });

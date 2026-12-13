@@ -9,6 +9,7 @@
  * cena kompletu. Model vyhovuje filtrom, ak má aspoň jeden variant, ktorý spĺňa
  * dostupnosť, farbu aj cenu naraz (typ a výrobca sú vlastnosti celého modelu).
  */
+import type { DekorPonuky, Ponuka } from './dvere-rozbal';
 
 /** Jeden variant modelu, zapísaný úsporne (ide do stránky pre 165 modelov). */
 export interface Variant {
@@ -162,6 +163,52 @@ export function stavKarty(
   const ostatneVyhovujuce = zhoda.filter((v) => v !== vybrany);
   const zvysok = ponuka.filter((v) => !zhoda.includes(v));
   return { vzorky: [vybrany, ...ostatneVyhovujuce, ...zvysok], vybrany, cenaOd };
+}
+
+/** Spoločné tabuľky, na ktoré sa varianty odvolávajú číslom. */
+export interface TabulkyVariantov {
+  dekor(dekor: DekorPonuky): number;
+  stitok(text: string): number;
+  text(text: string): number;
+}
+
+/**
+ * Varianty modelu z jeho ponúk: skladom pred objednávkou, pri rovnakom dekore platí najnižšia cena.
+ * Obrázky (`o`) doplní ten, kto ich má.
+ */
+export function variantyModelu(ponukyModelu: Ponuka[], lehotySkladom: string[], tabulky: TabulkyVariantov, kde: string): { variant: Variant; dekor: DekorPonuky }[] {
+  const varianty: { variant: Variant; dekor: DekorPonuky }[] = [];
+  const podlaKluca = new Map<string, Variant>();
+  const ponuky = [...ponukyModelu].sort((a, b) => Number(b.dostupnost === 'skladom') - Number(a.dostupnost === 'skladom'));
+  for (const ponuka of ponuky) {
+    const skladom = ponuka.dostupnost === 'skladom';
+    // Lehota dodania skladom: 1 = prvá v tabuľke lehôt, 2 = druhá… (0 = na objednávku).
+    const lehota = skladom ? lehotySkladom.indexOf(ponuka.dodanie ?? '') + 1 : 0;
+    if (skladom && lehota === 0) {
+      throw new Error(`Model „${kde}“ (${ponuka.zdroj}) je skladom, ale jeho „dodanie“ nie je v tabuľke lehôt v dvere.json: „${ponuka.dodanie ?? ''}“.`);
+    }
+    const cena = Math.min(...ponuka.ceny.map((c) => c.cena));
+    const konstrukcia = ponuka.konstrukcia === 'falcové' ? 1 : ponuka.konstrukcia === 'bezfalcové' ? 2 : 0;
+    for (const dekor of ponuka.dekory) {
+      const kluc = `${skladom ? 's' : 'o'}:${dekor.kod ?? dekor.id}`;
+      const novy = {
+        d: tabulky.dekor(dekor),
+        c: cena,
+        st: ponuka.stitok ? tabulky.stitok(ponuka.stitok) : -1,
+        t: tabulky.text(ponuka.vCene),
+      };
+      const existujuci = podlaKluca.get(kluc);
+      if (existujuci) {
+        existujuci.k |= konstrukcia;
+        if (cena < existujuci.c) Object.assign(existujuci, novy);
+        continue;
+      }
+      const variant: Variant = { ...novy, s: lehota, k: konstrukcia, o: -1 };
+      podlaKluca.set(kluc, variant);
+      varianty.push({ variant, dekor });
+    }
+  }
+  return varianty;
 }
 
 /** Koľko vzoriek je vidno hneď (ostatné sa rozbalia tlačidlom „+N“). */

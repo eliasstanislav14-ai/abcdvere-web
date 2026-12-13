@@ -10,6 +10,7 @@
  */
 import { firma } from '../data/firma';
 import recenzieSubor from '../data/recenzie.json';
+import type { ZverejneneCeny } from './zverejnene-ceny';
 
 export interface Recenzia {
   meno: string;
@@ -31,6 +32,8 @@ export interface Hodnotenie {
 interface Skuska {
   zazemie?: { adresa: string; verejnyKluc: string };
   hodnotenie?: Hodnotenie;
+  /** Úpravy cien namiesto tých z databázy. */
+  ceny?: ZverejneneCeny;
 }
 
 const prostredie = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
@@ -39,6 +42,9 @@ const skuska: Skuska = prostredie.ABC_SKUSKA ? (JSON.parse(prostredie.ABC_SKUSKA
 /** Adresa a verejný kľúč zázemia (prázdne = zázemie ešte neexistuje). */
 export const zazemie: { adresa: string; verejnyKluc: string } = skuska.zazemie ?? firma.zazemie;
 export const jeZazemie = zazemie.adresa !== '' && zazemie.verejnyKluc !== '';
+
+/** Len pri skúšobnom zostavení: ceny, ako keby ich zverejnil majiteľ. */
+export const skusobneCeny = skuska.ceny;
 
 /** Hodnotenie z Google a texty recenzií. */
 export const hodnotenie: Hodnotenie = skuska.hodnotenie ?? {

@@ -1,15 +1,24 @@
 /**
  * MODELY DVERÍ – načítanie dátového súboru src/data/dvere.json a obrázkov krídel.
  *
- * Ceny, dekory a texty sa menia len v dvere.json. Obrázky krídel a vzorky dekorov
+ * Ceny, dekory a texty sa menia v dvere.json; k nim sa pridajú úpravy, ktoré majiteľ
+ * zverejnil v správe webu (zverejnene-ceny.ts). Obrázky krídel a vzorky dekorov
  * vyrába skript scripts/priprav-podklady.mjs do src/assets/modely a src/assets/vzorky
  * (názov súboru = model--dekor.webp).
  */
 import type { ImageMetadata } from 'astro';
 import udaje from '../data/dvere.json';
 import { rozbal, slug, type ModelDveri, type Subor } from './dvere-rozbal';
+import { uprav } from './upravy';
+import { zverejneneCeny } from './zverejnene-ceny';
 
-const subor = udaje as unknown as Subor;
+const { subor: upraveny, neplatne } = uprav(udaje as unknown as Subor, zverejneneCeny.upravy);
+for (const kluc of neplatne) console.warn(`Úprava ceny „${kluc}“ sa nepoužila – v dvere.json je medzitým iná ponuka.`);
+
+/** Dáta o dverách vrátane úprav majiteľa – z tohto sa zostavuje celý web. */
+export const subor: Subor = upraveny;
+
+const kridla = import.meta.glob<{ default: ImageMetadata }>('../assets/modely/*.webp', { eager: true });
 
 /** Všetky modely z letákov a z Akciového katalógu (pre vyhľadávač /skladom/). */
 export const vsetkyModely: ModelDveri[] = rozbal(subor);
@@ -53,7 +62,7 @@ export interface Model {
  * Pri každom dekore platí prvá (základná) ponuka skladom; príplatkové vyhotovenia
  * (plná doska, bezfalcové) ukazuje až vyhľadávač.
  */
-export const modely: Model[] = subor.hlavnaStranka.map((polozka) => {
+const modelyHlavnej: Model[] = subor.hlavnaStranka.map((polozka) => {
   const model = vsetkyModely.find((m) => m.id === slug(polozka.model))!;
   const skladom = model.ponuky.filter((ponuka) => ponuka.dostupnost === 'skladom');
   const zakladna = skladom[0];
@@ -61,6 +70,8 @@ export const modely: Model[] = subor.hlavnaStranka.map((polozka) => {
   for (const ponuka of skladom) {
     for (const dekor of ponuka.dekory) {
       if (dekory.some((d) => d.id === dekor.id)) continue;
+      // Z objednávky na sklad presunul ponuku majiteľ – ukážu sa len dekory, ku ktorým máme obrázok dverí.
+      if (ponuka.presunuta && !kridla[`../assets/modely/${model.id}--${dekor.id}.webp`]) continue;
       dekory.push({
         id: dekor.id,
         nazov: dekor.nazov,
@@ -89,20 +100,24 @@ export const modely: Model[] = subor.hlavnaStranka.map((polozka) => {
     dekory,
   };
 });
+/** Model, ku ktorému po úpravách neostal dekor s obrázkom, sa na hlavnej stránke vynechá. */
+export const modely = modelyHlavnej.filter((model) => model.dekory.length > 0);
 
 export const vetaPodCenami: string = subor.vetaPodCenami;
 
 /** „Skladom, do 7 pracovných dní“ – ten istý text ako na páse karty vo vyhľadávači. */
 export const textSkladom = (dodanie?: string): string => (dodanie && subor.lehoty.skladom[dodanie]?.dlhy) || 'Skladom';
 
+/** Kedy sa ceny naposledy zmenili: v dátovom súbore alebo v správe webu. */
+const denZverejnenia = zverejneneCeny.kedy ? new Intl.DateTimeFormat('sv', { timeZone: 'Europe/Bratislava' }).format(new Date(zverejneneCeny.kedy)) : '';
+
 /** '2026-12-09' → '9. 12. 2026' */
-export const cenyAktualizovane: string = subor.aktualizovane
+export const cenyAktualizovane: string = (denZverejnenia > subor.aktualizovane ? denZverejnenia : subor.aktualizovane)
   .split('-')
   .map(Number)
   .reverse()
   .join('. ');
 
-const kridla = import.meta.glob<{ default: ImageMetadata }>('../assets/modely/*.webp', { eager: true });
 const vzorky = import.meta.glob<{ default: ImageMetadata }>('../assets/vzorky/*.webp', { eager: true });
 
 function najdi(zoznam: Record<string, { default: ImageMetadata }>, priecinok: string, model: string, dekor: string) {

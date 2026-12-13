@@ -24,14 +24,22 @@ const male = modely.filter((model) => model.naHlavnej === 'maly');
       </p>
     </div>
 
-    <ul class="skladom__velke">
-      {velke.map((model) => <li><ModelKarta model={model} velka /></li>)}
-    </ul>
+    {velke.length > 0 && <ul class="skladom__velke">{velke.map((model) => <li><ModelKarta model={model} velka /></li>)}</ul>}
 
-    <h3 class="skladom__podnadpis">Ďalšie dvere skladom</h3>
-    <ul class="skladom__male" tabindex="0" aria-label="Ďalšie dvere skladom – zoznam sa dá posúvať do strán">
-      {male.map((model) => <li><ModelKarta model={model} /></li>)}
-    </ul>
+    {
+      male.length > 0 && (
+        <>
+          <h3 class="skladom__podnadpis">Ďalšie dvere skladom</h3>
+          <ul class="skladom__male" tabindex="0" aria-label="Ďalšie dvere skladom – zoznam sa dá posúvať do strán">
+            {male.map((model) => (
+              <li>
+                <ModelKarta model={model} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )
+    }
 
     <p class="skladom__vsetky">
       <a class="tlacidlo tlacidlo--cierne" href={cesta('skladom/?dostupnost=skladom')}>Všetky dvere skladom</a>
