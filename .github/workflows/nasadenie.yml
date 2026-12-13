@@ -1,5 +1,5 @@
 # Automatické nasadenie webu na GitHub Pages.
-# Spustí sa samo pri každej zmene v hlavnej vetve (main).
+# Spustí sa samo pri každej zmene v hlavnej vetve (main) a keď majiteľ v správe webu zverejní ceny.
 name: Nasadenie webu
 
 on:
@@ -37,6 +37,13 @@ jobs:
         run: npm ci
       - name: Zostavenie
         run: npm run build
+      # Zverejnené ceny odložené mimo databázy, posledných 90 dní (záložka Actions → beh → Artifacts).
+      - name: Záloha zverejnených cien
+        uses: actions/upload-artifact@v7
+        with:
+          name: zverejnene-ceny
+          path: dist/sprava/verzia.json
+          retention-days: 90
       - name: Odovzdanie výsledku
         uses: actions/upload-pages-artifact@v5
         with:
