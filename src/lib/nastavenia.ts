@@ -36,7 +36,7 @@ interface Skuska {
   ceny?: ZverejneneCeny;
 }
 
-const prostredie = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
+const prostredie = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
 const skuska: Skuska = prostredie.ABC_SKUSKA ? (JSON.parse(prostredie.ABC_SKUSKA) as Skuska) : {};
 
 /** Adresa a verejný kľúč zázemia (prázdne = zázemie ešte neexistuje). */

@@ -85,7 +85,8 @@ export function cenyRiadka(riadok: SuborRiadok): { kluc: string; druh: DruhCeny 
   ];
 }
 
-function upravRiadok(subor: Subor, miesto: MiestoRiadka, uprava: UpravaRiadka, neplatne: (co: string) => void): SuborRiadok {
+/** Jedna ponuka po úprave. Čo sa už použiť nedá, ohlási cez `neplatne`. */
+export function upravRiadok(subor: Subor, miesto: MiestoRiadka, uprava: UpravaRiadka, neplatne: (co: string) => void = () => {}): SuborRiadok {
   const riadok: SuborRiadok = { ...miesto.riadok };
   for (const [kluc, [povodna, nova]] of Object.entries(uprava.ceny ?? {})) {
     const dnes = cenyRiadka(miesto.riadok).find((c) => c.kluc === kluc);
