@@ -2,7 +2,7 @@
 import { urob, type Obrazovka } from './akcie';
 import { casyDna, denKratko, dnes, jeBuduca, kedy, minuty, naCas, obsadenost, platne, sklonuj, teraz, u, vCase, velkePrve, volaj, type Rezervacia } from './data';
 import { varovanieRezervacii } from './dnes';
-import { h, hlas, ikona, odkazMail, odkazTel, opytajSa, pole, prepinac, tlacidloFormulara, vyber, type Dieta } from './dom';
+import { h, hlas, ikona, odkazMail, odkazTel, opytajSa, pole, prepinac, spinac, tlacidloFormulara, vyber, type Dieta } from './dom';
 import { upozorneniaPripravene } from './upozornenia';
 
 const spolocne = { zalozka: 'rezervacie', spat: ['#rezervacie', 'Rezervácie'] } satisfies Partial<Obrazovka>;
@@ -352,20 +352,13 @@ export function obrazovkaNastavenia(): Obrazovka {
           h('strong', { id: 'spinac-nazov' }, 'Rezervácie z webu'),
           h('p', { class: 'male' }, zapnute ? 'Vypnutím ich hneď zastavíte. Zákazníci uvidia telefónne číslo.' : 'Teraz sú vypnuté. Zákazníci vidia telefónne číslo.'),
         ),
-        h('button', {
-          id: 'spinac',
-          type: 'button',
-          class: 'spinac',
-          role: 'switch',
-          'aria-checked': String(zapnute),
-          'aria-labelledby': 'spinac-nazov',
-          onclick: (e: Event) =>
-            void urob(
-              'sprava_nastav',
-              { rezervacie_zapnute: !zapnute },
-              { hotovo: `Rezervácie z webu sú ${zapnute ? 'vypnuté' : 'zapnuté'}`, tlacidlo: e.currentTarget as HTMLButtonElement },
-            ),
-        }),
+        spinac('spinac', 'spinac-nazov', zapnute, (e) =>
+          void urob(
+            'sprava_nastav',
+            { rezervacie_zapnute: !zapnute },
+            { hotovo: `Rezervácie z webu sú ${zapnute ? 'vypnuté' : 'zapnuté'}`, tlacidlo: e.currentTarget as HTMLButtonElement },
+          ),
+        ),
       ),
       h(
         'form',

@@ -6,18 +6,27 @@ import { Odhlasene } from './prihlasenie';
 export interface Obrazovka {
   titul: string;
   podtitul?: string;
-  zalozka: 'dnes' | 'rezervacie' | 'dopyty' | 'hodiny';
+  zalozka: 'dnes' | 'rezervacie' | 'dopyty' | 'hodiny' | 'web';
   /** Návrat v hlavičke: adresa a text. */
   spat?: [adresa: string, text: string];
   /** Druhotná akcia vpravo hore. */
   hore?: Dieta;
   /** Obrazovka s formulárom sa sama neobnovuje, aby sa nestratilo, čo je rozpísané. */
   formular?: boolean;
+  /** Je vo formulári niečo, čo by sa odchodom stratilo? */
+  neulozene?: () => boolean;
+  /** Pás, ktorý sa drží dole na obrazovke. */
+  pas?: HTMLElement | false;
   obsah: Dieta;
 }
 
 /** Vypĺňa hlavný súbor (sprava.ts). */
-export const spojka = { kresli: () => {}, odhlasene: () => {} };
+export const spojka = {
+  kresli: () => {},
+  /** Prekreslí, len keď na obrazovke nie je nič rozpísané. */
+  potichu: () => {},
+  odhlasene: () => {},
+};
 
 const CHYBY: Record<string, string> = {
   meno: 'Napíšte meno.',
@@ -38,7 +47,7 @@ interface Odpoved {
 export async function urob(
   funkcia: string,
   p: unknown,
-  { hotovo, kam, tlacidlo }: { hotovo?: string; kam?: string; tlacidlo?: HTMLButtonElement | null } = {},
+  { hotovo, kam, tlacidlo, obnov = nacitaj }: { hotovo?: string; kam?: string; tlacidlo?: HTMLButtonElement | null; obnov?: () => Promise<unknown> } = {},
 ): Promise<Odpoved | null> {
   if (tlacidlo) tlacidlo.disabled = true;
   try {
@@ -46,7 +55,7 @@ export async function urob(
     if (odpoved.vysledok === 'neplatne') hlas(CHYBY[odpoved.pole ?? ''] ?? 'Skontrolujte, prosím, zadané údaje.', true);
     if (odpoved.vysledok !== 'ok') return odpoved;
     // Zmena je uložená; keby sa nové údaje nenačítali hneď, prídu pri najbližšom obnovení.
-    await nacitaj().catch(() => false);
+    await obnov().catch(() => false);
     if (kam && window.location.hash !== kam) window.location.replace(kam);
     else spojka.kresli();
     if (hotovo) hlas(hotovo);

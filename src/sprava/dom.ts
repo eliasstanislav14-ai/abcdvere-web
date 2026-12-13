@@ -14,6 +14,7 @@ const TVARY = {
   rezervacie: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4',
   dopyty: 'M4 5h16v11H8l-4 4z',
   hodiny: 'M12 3.5a8.5 8.5 0 100 17 8.5 8.5 0 000-17zM12 7v5l3 2',
+  web: 'M3 5h18v14H3zM3 9.5h18M6 7.2h.01M8.6 7.2h.01',
   telefon: 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a1 1 0 01-1 1A16 16 0 014 5a1 1 0 011-1z',
   mail: 'M3 5h18v14H3zM3 6l9 7 9-7',
   spat: 'M15 5l-7 7 7 7',
@@ -117,6 +118,10 @@ export function prepinac(
 
 export const vyber = (moznosti: readonly (readonly [hodnota: string, text: string])[], zvolene: string, vlastnosti: Vlastnosti = {}) =>
   h('select', vlastnosti, moznosti.map(([hodnota, text]) => h('option', { value: hodnota, selected: hodnota === zvolene }, text)));
+
+/** Vypínač zapnuté/vypnuté. `nazov` = id prvku, ktorý hovorí, čo sa zapína. */
+export const spinac = (id: string, nazov: string, zapnute: boolean, priTuknuti: (udalost: Event) => void) =>
+  h('button', { id, type: 'button', class: 'spinac', role: 'switch', 'aria-checked': String(zapnute), 'aria-labelledby': nazov, onclick: priTuknuti });
 
 /** Tlačidlo, ktorým sa formulár odoslal – počas ukladania sa vypne. */
 export const tlacidloFormulara = (udalost: Event) => (udalost as SubmitEvent).submitter as HTMLButtonElement | null;

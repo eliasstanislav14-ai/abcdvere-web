@@ -4,9 +4,10 @@
  */
 import { ChybaZazemia, pripojenie } from '../lib/zazemie';
 import { spojka, type Obrazovka } from './akcie';
+import { obrazovkaCena, obrazovkaCeny } from './ceny';
 import { kedy, nacitaj, nacitane, noveDopyty, noveRezervacie } from './data';
 import { obrazovkaDnes } from './dnes';
-import { h, hlas, ikona, pole, type Dieta } from './dom';
+import { h, hlas, ikona, opytajSa, pole, type Dieta } from './dom';
 import { obrazovkaDopyt, obrazovkaDopyty } from './dopyty';
 import { obrazovkaHodiny } from './hodiny';
 import { jePrihlaseny, nastavHeslo, odhlas, Odhlasene, posliObnovuHesla, prihlas, zOdkazu } from './prihlasenie';
@@ -20,6 +21,9 @@ import {
   obrazovkaRezervacie,
 } from './rezervacie';
 import { obrazovkaUpozornenia, priTuknuti, vypniUpozornenia, zistiUpozornenia } from './upozornenia';
+import { obrazovkaHistoria, obrazovkaWeb, obrazovkaZverejnenie, obrazovkaZverejnit } from './web';
+import { pocetZmien } from './web-data';
+import { obnovWeb } from './web-spolocne';
 
 const OBNOVIT_KAZDYCH_MS = 60_000;
 const NAJKRATSIE_HESLO = 10;
@@ -41,12 +45,20 @@ const OBRAZOVKY = new Map<string, (id: string) => Obrazovka | null>([
   ['dopyt', (id) => obrazovkaDopyt(id) ?? obrazovkaDopyty('')],
   ['hodiny', obrazovkaHodiny],
   ['vynimka', obrazovkaHodiny],
+  ['web', obrazovkaWeb],
+  ['ceny', obrazovkaCeny],
+  ['cena', obrazovkaCena],
+  ['zverejnit', obrazovkaZverejnit],
+  ['zverejnenie', obrazovkaZverejnenie],
+  ['historia', obrazovkaHistoria],
 ]);
 
 // --- Prihlásená časť -------------------------------------------------------------------------
 
 /** Práve ukázaná obrazovka; null = prihlásenie alebo načítavanie. */
 let aktualna: Obrazovka | null = null;
+/** Adresa práve ukázanej obrazovky. */
+let aktualnaAdresa = '';
 
 /** Podľa čoho sa po prekreslení nájde ten istý prvok, aby sa ovládanie klávesnicou nestratilo. */
 function stopa(): string | null {
@@ -64,22 +76,23 @@ function kresli({ fokus = false } = {}) {
   if (nazov === 'heslo') return ukazNoveHeslo();
   const obrazovka = (OBRAZOVKY.get(nazov) ?? obrazovkaDnes)(id)!;
   aktualna = obrazovka;
+  aktualnaAdresa = window.location.hash;
 
   const noveR = noveRezervacie().length;
   const noveD = noveDopyty().length;
-  const zalozka = (kluc: Obrazovka['zalozka'], text: string, pocet = 0) =>
+  const zalozka = (kluc: Obrazovka['zalozka'], text: string, pocet = 0, coho = 'nové') =>
     h(
       'a',
-      { class: 'nav', href: `#${kluc}`, 'aria-current': obrazovka.zalozka === kluc && 'page' },
+      { class: 'nav', href: `#${kluc}`, 'aria-current': obrazovka.zalozka === kluc && (nazov === kluc ? 'page' : 'true') },
       ikona(kluc),
       text,
-      pocet > 0 && h('span', { class: 'nav__pocet' }, pocet, h('span', { class: 'len-pre-citacky' }, ' nové')),
+      pocet > 0 && h('span', { class: 'nav__pocet' }, pocet, h('span', { class: 'len-pre-citacky' }, ` ${coho}`)),
     );
 
   const predtym = fokus ? null : stopa();
   const posun = window.scrollY;
   const nadpis = h('h1', { tabindex: '-1' }, obrazovka.titul);
-  koren.className = 'app';
+  koren.className = obrazovka.pas ? 'app s-pasom' : 'app';
   koren.replaceChildren(
     h(
       'header',
@@ -90,6 +103,7 @@ function kresli({ fokus = false } = {}) {
       obrazovka.hore,
     ),
     h('main', { class: 'app__obsah' }, h('div', null, nadpis, obrazovka.podtitul && h('p', { class: 'podtitul' }, obrazovka.podtitul)), obrazovka.obsah),
+    obrazovka.pas || '',
     h(
       'nav',
       { class: 'app__nav', 'aria-label': 'Časti správy' },
@@ -97,6 +111,8 @@ function kresli({ fokus = false } = {}) {
       zalozka('rezervacie', 'Rezervácie', noveR),
       zalozka('dopyty', 'Dopyty', noveD),
       zalozka('hodiny', 'Hodiny'),
+      zalozka('web', 'Web', pocetZmien(), 'nezverejnené'),
+      h('a', { class: 'nav nav--pod', href: '#ceny', 'aria-current': ['ceny', 'cena'].includes(nazov) && 'page' }, 'Ceny dverí'),
     ),
   );
   document.title = `${noveR + noveD > 0 ? `(${noveR + noveD}) ` : ''}${obrazovka.titul} – Správa ABC DVERE`;
@@ -122,12 +138,18 @@ function spojenie(text: string) {
   pas.hidden = text === '';
 }
 
+/** Prekreslí, len keď nie je nič rozpísané. */
+function kresliPotichu() {
+  if (aktualna && !rozpisane()) kresli();
+}
+
 async function obnovPotichu() {
   if (!aktualna || document.hidden) return;
   try {
-    const zmena = await nacitaj();
+    // Zmeny cien od iného správcu stačí sledovať, kým je otvorená záložka Web.
+    const [zmena, zmenaCien] = await Promise.all([nacitaj(), aktualna.zalozka === 'web' && obnovWeb()]);
     spojenie('');
-    if (aktualna && zmena && !rozpisane()) kresli();
+    if (zmena || zmenaCien) kresliPotichu();
   } catch (chyba) {
     if (!aktualna) return;
     if (chyba instanceof Odhlasene) ukazPrihlasenie('Prihláste sa, prosím, znova.');
@@ -253,8 +275,9 @@ async function otvor(): Promise<void> {
     );
   }
   kresli({ fokus: true });
-  // Upozornenia sa overia až potom – na rezervácie sa kvôli nim nečaká.
-  if (((await zistiUpozornenia()) || window.location.hash === '#upozornenia') && aktualna && !rozpisane()) kresli();
+  // Upozornenia a ceny sa overia až potom – na rezervácie sa kvôli nim nečaká.
+  const [zmenaUpozorneni] = await Promise.all([zistiUpozornenia(), aktualna?.zalozka === 'web' || obnovWeb().catch(() => false)]);
+  if (zmenaUpozorneni || pocetZmien() > 0 || window.location.hash === '#upozornenia') kresliPotichu();
 }
 
 /** Ťuknutie na upozornenie, keď je správa už otvorená: načítať novinky a ukázať, čoho sa týka. */
@@ -292,13 +315,28 @@ function spust(): void {
 }
 
 spojka.kresli = () => kresli();
+spojka.potichu = kresliPotichu;
 spojka.odhlasene = () => ukazPrihlasenie('Prihláste sa, prosím, znova.');
+
+/** Odchod z formulára s neuloženými cenami. Vráti, či sa naozaj odchádza. */
+async function odchod(): Promise<boolean> {
+  if (window.location.hash === aktualnaAdresa || !aktualna?.neulozene?.()) return true;
+  const nechat = await opytajSa({
+    nadpis: 'Zmeny ešte nie sú uložené',
+    text: h('p', null, `${aktualna.titul}: čo ste napísali, sa odchodom stratí.`),
+    ano: 'Odísť bez uloženia',
+    nie: 'Vrátiť sa k úprave',
+    nebezpecne: true,
+  });
+  if (!nechat) history.replaceState(null, '', aktualnaAdresa);
+  return nechat;
+}
 
 window.addEventListener('hashchange', () => {
   if (window.location.hash === '#odhlasit') void odhlasSa();
   // Odkaz z e-mailu otvorený v tom istom okne.
   else if (/[#&](access_token|error)=/.test(window.location.hash)) spust();
-  else if (aktualna) kresli({ fokus: true });
+  else if (aktualna) void odchod().then((ide) => ide && kresli({ fokus: true }));
 });
 priTuknuti((adresa) => void otvorZUpozornenia(adresa));
 document.addEventListener('visibilitychange', () => void obnovPotichu());

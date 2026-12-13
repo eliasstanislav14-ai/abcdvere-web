@@ -76,7 +76,7 @@ body {
   inset: auto 0 0;
   z-index: 10;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   padding-bottom: env(safe-area-inset-bottom);
   border-top: 1px solid var(--ciara);
   background: var(--papier);
@@ -990,6 +990,458 @@ input[type='checkbox'] {
   list-style: disc;
 }
 
+/* --- Záložka Web: zoznam dverí --------------------------------------------------------------------- */
+/* Časti záložky – len na počítači, v ľavom menu. */
+.nav--pod {
+  display: none;
+}
+
+/* Pás s nezverejnenými zmenami sa drží dole, aby sa na ne nezabudlo. */
+.cakaju {
+  position: fixed;
+  inset: auto 0 calc(var(--menu-vyska) + env(safe-area-inset-bottom));
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--r-3);
+  padding: var(--r-2) var(--r-4);
+  background: var(--cierna);
+  color: var(--papier);
+  font-size: var(--text-maly);
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.cakaju .tlacidlo {
+  flex: none;
+  min-height: 2.75rem;
+  padding-inline: 1.1rem;
+}
+
+.s-pasom {
+  padding-bottom: calc(var(--menu-vyska) + 4.5rem + env(safe-area-inset-bottom));
+}
+
+.s-pasom ~ .hlasenie {
+  bottom: calc(var(--menu-vyska) + 4.5rem + env(safe-area-inset-bottom));
+}
+
+.hladat input {
+  width: 100%;
+}
+
+.riadok--obr {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.riadok--obr[aria-current] {
+  box-shadow: inset 0 0 0 2px var(--cierna);
+}
+
+.mini {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 3.75rem;
+  background: var(--letakova-siva);
+}
+
+.mini img {
+  width: auto;
+  max-width: 100%;
+  height: 3.5rem;
+}
+
+.mini[data-skryte] {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
+.cena-vpravo {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.cena-vpravo strong {
+  font-size: 1.1875rem;
+  font-stretch: var(--sirka-uzka);
+  font-weight: 850;
+}
+
+.bolo {
+  color: var(--kovanie);
+  text-decoration: line-through;
+}
+
+.znacka--zmenene {
+  border-color: #e3c25a;
+  background: var(--svetlo);
+  color: #6b5000;
+}
+
+/* --- Úprava dverí: jedna ponuka = jeden rámček z letáku --------------------------------------------- */
+.ponuka {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--r-3);
+  padding: var(--r-4);
+  border: 1px solid var(--ciara);
+  background: var(--papier);
+}
+
+.ponuka[data-zmenena] {
+  border-left: 4px solid var(--zlta);
+}
+
+.ponuka h3 {
+  font-size: 1.0625rem;
+  font-stretch: 100%;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+
+.spolocna-cena {
+  padding: var(--r-3) var(--r-4);
+  border-left: 4px solid var(--obrys);
+  background: var(--papier);
+}
+
+.dekory {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.35rem;
+}
+
+:is(.dekory, .volba) img {
+  width: 2rem;
+  height: 2rem;
+  outline: 1px solid rgb(0 0 0 / 0.28);
+  outline-offset: -1px;
+}
+
+.cena-riadok {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--r-3);
+  padding-top: var(--r-3);
+  border-top: 1px solid var(--ciara);
+}
+
+.cena-riadok label {
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.cena-riadok .male {
+  display: block;
+}
+
+.cena-riadok__oznam {
+  grid-column: 1 / -1;
+}
+
+.cena-riadok__oznam:empty {
+  display: none;
+}
+
+.cena-pole {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+
+.cena-pole input {
+  width: 6.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.cena-pole input[data-zmenene] {
+  border-color: var(--cierna);
+  background: var(--svetlo);
+}
+
+.cena-pole input[aria-invalid] {
+  border-color: var(--cervena);
+  background: #fdf1f0;
+}
+
+.varovanie .tlacidlo {
+  min-height: 2.75rem;
+}
+
+.varovanie ul {
+  padding-left: 1.2em;
+  list-style: disc;
+}
+
+.varovanie--cervene {
+  border-left-color: var(--cervena);
+  background: #fdf1f0;
+}
+
+:is(.hotovo, .varovanie) h2 {
+  font-size: 1.25rem;
+}
+
+.viac summary {
+  min-height: 2.75rem;
+  padding-block: 0.6rem;
+  border-top: 1px solid var(--ciara);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.viac .pole {
+  margin-block: var(--r-3);
+}
+
+.volba {
+  display: flex;
+  align-items: center;
+  gap: var(--r-3);
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.volba input {
+  flex: none;
+}
+
+/* --- Karta dverí tak, ako ju vidí zákazník ----------------------------------------------------------- */
+.nahlad--karty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--r-4);
+}
+
+.wk {
+  width: 14.5rem;
+  max-width: 100%;
+  border: 1px solid var(--ciara);
+  background: var(--papier);
+}
+
+.wk__stav {
+  display: flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0.2rem 0.6rem;
+  background: var(--cierna);
+  color: var(--papier);
+  font-size: 0.8125rem;
+  font-stretch: 105%;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.wk__javisko {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 12.25rem;
+  padding: 0.75rem 0.5rem 0;
+  background: linear-gradient(var(--letakova-siva) 0 calc(100% - 0.625rem), #d5d8dc calc(100% - 0.625rem));
+}
+
+.wk__javisko img {
+  width: auto;
+  max-width: none;
+  height: 11.5rem;
+  margin-right: 3.5rem;
+  box-shadow: 0 0.75rem 1.25rem -0.75rem rgb(0 0 0 / 0.45);
+}
+
+.wk__zvislo {
+  align-self: center;
+  max-height: 11rem;
+  color: var(--kovanie);
+  font-size: 0.75rem;
+  font-stretch: 118%;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.wk__cena {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  justify-items: end;
+  padding: 0.3rem 0.5rem 0.35rem 0.6rem;
+  background: var(--zlta);
+  font-size: 0.6875rem;
+  font-stretch: 118%;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.wk__cena strong {
+  font-size: 2rem;
+  font-stretch: 68%;
+  font-weight: 850;
+  letter-spacing: -0.01em;
+}
+
+.wk__text {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.75rem 0.6rem 0.8rem;
+  font-size: var(--text-maly);
+  line-height: 1.3;
+}
+
+.wk__text b {
+  font-size: 1.5rem;
+  font-stretch: 68%;
+  font-weight: 850;
+  line-height: 1;
+}
+
+.wk__text .dekory {
+  margin: 0.2rem 0 0;
+  gap: 0.3rem;
+}
+
+.wk__text .dekory img {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+/* --- Zverejnenie: čo bolo a čo bude, priebeh ----------------------------------------------------------- */
+.zmena {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--r-1) var(--r-4);
+  margin-top: -1px;
+  padding: var(--r-3);
+  border: 1px solid var(--ciara);
+  background: var(--papier);
+  overflow-wrap: anywhere;
+}
+
+.zmena > .mini {
+  width: 3.25rem;
+  height: 4.5rem;
+}
+
+.zmena > .mini img {
+  height: 4.25rem;
+}
+
+.zmena > div {
+  display: grid;
+  gap: 0.15rem;
+  align-content: start;
+}
+
+.zmena .z-na {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.6rem;
+  font-size: 1.25rem;
+  font-stretch: var(--sirka-uzka);
+  font-weight: 850;
+  line-height: 1.2;
+}
+
+.zmena .z-na .bolo {
+  font-weight: 600;
+}
+
+.zmena strong {
+  font-weight: 700;
+}
+
+.zmena .odkaz {
+  font-size: var(--text-maly);
+}
+
+.kroky li {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--r-3);
+  padding: var(--r-3) 0;
+  border-top: 1px solid var(--ciara);
+  font-weight: 650;
+}
+
+.kroky li > i {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--obrys);
+  border-radius: 50%;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.kroky .je > i {
+  border-color: var(--zelena);
+  background: var(--zelena);
+  color: var(--papier);
+}
+
+.kroky .ide > i {
+  border-color: var(--cierna);
+  border-right-color: transparent;
+  animation: krok 1.1s linear infinite;
+}
+
+.kroky .zle > i {
+  border-color: var(--cervena);
+  background: var(--cervena);
+  color: var(--papier);
+}
+
+.kroky .este {
+  color: var(--kovanie);
+  font-weight: 500;
+}
+
+.kroky .male {
+  display: block;
+}
+
+@keyframes krok {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kroky .ide > i {
+    animation: none;
+  }
+}
+
+.hotovo {
+  display: grid;
+  gap: var(--r-2);
+  padding: var(--r-4);
+  border-left: 4px solid var(--zelena);
+  background: #eef7f0;
+}
+
 /* --- Hlásenia ------------------------------------------------------------------------------------- */
 .hlasenie {
   position: fixed;
@@ -1090,6 +1542,52 @@ input[type='checkbox'] {
     position: static;
   }
 
+  /* Keď svieti časť záložky, celá záložka už nie. */
+  .nav[aria-current]:has(+ .nav--pod[aria-current]) {
+    background: none;
+  }
+
+  .nav[aria-current]:has(+ .nav--pod[aria-current])::before {
+    display: none;
+  }
+
+  .nav--pod {
+    display: grid;
+    grid-template-columns: 1fr;
+    min-height: 2.75rem;
+    padding-left: 3rem;
+    font-size: 0.9375rem;
+  }
+
+  .cakaju {
+    inset: auto 0 0 15rem;
+    justify-content: flex-start;
+    gap: var(--r-5);
+    padding-inline: 2.5rem;
+  }
+
+  .s-pasom {
+    padding-bottom: 0;
+  }
+
+  .s-pasom .app__obsah {
+    padding-bottom: 6rem;
+  }
+
+  .s-pasom ~ .hlasenie {
+    bottom: 5rem;
+  }
+
+  /* Vpravo náhľad, pod zoznamom zmien tlačidlo. */
+  .zverejnit {
+    grid-template-rows: auto 1fr;
+    row-gap: var(--r-5);
+  }
+
+  .zverejnit > :nth-child(2) {
+    grid-area: 1 / 2 / span 2;
+  }
+
   .app__obsah {
     grid-area: 2 / 2;
     width: 100%;
@@ -1141,6 +1639,13 @@ input[type='checkbox'] {
 
   .hlasenie {
     bottom: var(--r-5);
+  }
+}
+
+/* Päť položiek v menu na úzkom telefóne. */
+@media (max-width: 24rem) {
+  .nav {
+    font-size: 0.75rem;
   }
 }
 
