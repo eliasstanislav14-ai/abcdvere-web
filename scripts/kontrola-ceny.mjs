@@ -238,9 +238,13 @@ async function formular(prehliadac, obrazovka, meno) {
   await cenaVPoli(s).fill('183');
   z.stav.vypadok = true;
   await tlacidlo(s, 'Uložiť návrh').click();
-  over(await cakaj(s, 'Nepodarilo sa uložiť'), 'výpadok pri ukladaní sa povie');
+  over(await cakaj(s, 'dajte vedieť Stanislavovi'), 'keď zázemie odmietne, správa neposiela kontrolovať internet');
   over((await cenaVPoli(s).inputValue()) === '183', 'a cena ostane vyplnená');
   z.stav.vypadok = false;
+  await kontext.setOffline(true);
+  await tlacidlo(s, 'Uložiť návrh').click();
+  over(await cakaj(s, 'Nepodarilo sa uložiť. Skontrolujte internet'), 'bez internetu povie, že treba skontrolovať internet');
+  await kontext.setOffline(false);
   over(await s.evaluate(() => document.activeElement?.textContent === 'Uložiť návrh' && !document.querySelector('form').inert), 'ukladanie sa dá hneď zopakovať');
   // Pomalý internet: kým sa ukladá, nedá sa prepísať cena, ktorá by sa potom stratila.
   z.stav.meskanie = 700;

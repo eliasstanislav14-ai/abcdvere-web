@@ -1,5 +1,6 @@
 /** AKCIE – odoslanie zmeny do zázemia a obnovenie obrazovky. */
 import { nacitaj, volaj } from './data';
+import { ChybaZazemia } from '../lib/zazemie';
 import { hlas, type Dieta } from './dom';
 import { Odhlasene } from './prihlasenie';
 
@@ -62,6 +63,8 @@ export async function urob(
     return odpoved;
   } catch (chyba) {
     if (chyba instanceof Odhlasene) spojka.odhlasene();
+    // Zázemie odpovedalo, ale odmietlo: internet je v poriadku, neposielať človeka kontrolovať ho.
+    else if (chyba instanceof ChybaZazemia && chyba.stav > 0) hlas('Nepodarilo sa uložiť. Skúste to o chvíľu znova. Ak to nepôjde, dajte vedieť Stanislavovi.', true);
     else hlas('Nepodarilo sa uložiť. Skontrolujte internet a skúste to znova.', true);
     return null;
   } finally {

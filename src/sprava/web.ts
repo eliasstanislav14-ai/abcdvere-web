@@ -20,7 +20,7 @@ function priebehStrucne(): Dieta {
   const stav = stavZverejnenia();
   if (stav === 'hotove' || stav === 'nezname') return null;
   const [nadpis, text] = {
-    caka: ['Nový web sa pripravuje', 'Zmeny budú na webe o 1 až 4 minúty.'],
+    caka: ['Nový web sa pripravuje', 'Zmeny budú na webe zvyčajne do 4 minút, niekedy to trvá dlhšie.'],
     nevyslo: ['Posledné zmeny sa nedostali na web', 'Nič sa nestratilo, dá sa to skúsiť znova.'],
     kluc: ['Zverejnenie teraz nejde', 'Dajte vedieť Stanislavovi. Vaše zmeny sú uložené a na web sa dostanú samy, zvyčajne do druhého dňa.'],
   }[stav] as [string, string];
@@ -215,7 +215,7 @@ export const obrazovkaZverejnit = () =>
               `Zverejniť ${zmienKoho(zmeny.length)} na web`,
             ),
           ),
-          h('p', { class: 'male' }, 'Na webe budú o 1 až 4 minúty. Keby niečo nesedelo, dá sa to vrátiť späť.'),
+          h('p', { class: 'male' }, 'Na webe budú zvyčajne do 4 minút, niekedy to trvá dlhšie. Keby niečo nesedelo, dá sa to vrátiť späť.'),
         ),
       ),
     };
@@ -300,7 +300,7 @@ export const obrazovkaZverejnenie = () =>
       default:
         return obrazovka(
           'Zverejňujem…',
-          'Trvá to 1 až 4 minúty.',
+          'Zvyčajne to trvá do 4 minút, niekedy dlhšie.',
           h('ul', { class: 'kroky' }, ulozene, krok('ide', 'Pripravuje sa nový web'), krok('este', 'Na webe')),
           h('p', { class: 'male' }, 'Správu môžete pokojne zavrieť, dokončí sa to aj bez vás.'),
         );

@@ -88,11 +88,19 @@ try {
 
   const funkcie = (await db.pool.query(`select n.nspname || '.' || p.proname as nazov,
       has_function_privilege('anon', p.oid, 'execute') as anon, has_function_privilege('authenticated', p.oid, 'execute') as prihlaseny,
-      p.prosecdef as definer, coalesce(array_to_string(p.proconfig, ','), '') as nastavenie
+      p.prosecdef as definer, coalesce(array_to_string(p.proconfig, ','), '') as nastavenie, p.prosrc as telo
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'interne')`)).rows;
   const preVsetkych = funkcie.filter((f) => f.anon).map((f) => f.nazov).sort();
   over('neprihlásený má presne osem funkcií', JSON.stringify(preVsetkych) === JSON.stringify(['public.denna_kontrola', 'public.moj_termin', 'public.posli_dopyt', 'public.rezervuj', 'public.verejne_ceny', 'public.verejne_hodiny', 'public.volne_terminy', 'public.zrus_moj_termin']), preVsetkych);
   over('každá funkcia má pevne dané, kde hľadá tabuľky', funkcie.filter((f) => f.nazov !== 'interne.teraz').every((f) => f.nastavenie.includes('search_path')), funkcie.filter((f) => !f.nastavenie.includes('search_path')));
+  // Supabase má pri požiadavkách z internetu zapnutú poistku „safeupdate“: zmazanie alebo zmenu celej tabuľky
+  // bez podmienky odmietne. Skúšobný Postgres ju nemá, preto sa príkazy bez „where“ hľadajú priamo vo funkciách.
+  const bezPodmienky = funkcie.flatMap((f) =>
+    f.telo.replace(/--.*/g, '').replace(/'(?:[^']|'')*'/g, "''").split(';')
+      .flatMap((prikaz) => [...prikaz.matchAll(/\bdelete\s+from\s+[\w.]+|(?<!\bfor\s+)(?<!\bdo\s+)\bupdate\s+[\w.]+\s+(?:\w+\s+)?set\b/gi)].map((m) => prikaz.slice(m.index)))
+      .filter((prikaz) => !/\bwhere\b/i.test(prikaz))
+      .map((prikaz) => `${f.nazov}: ${prikaz.trim().replace(/\s+/g, ' ').slice(0, 80)}`));
+  over('žiadna funkcia nemaže ani nemení celú tabuľku bez podmienky', bezPodmienky.length === 0, bezPodmienky);
   for (const f of funkcie.filter((x) => x.nazov.startsWith('public.sprava_'))) {
     const nazov = f.nazov.slice('public.'.length);
     const p = ['sprava_nacitaj', 'sprava_web', 'sprava_web_znova'].includes(nazov) ? undefined : {};
