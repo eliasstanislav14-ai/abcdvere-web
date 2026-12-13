@@ -22,7 +22,7 @@ function priebehStrucne(): Dieta {
   const [nadpis, text] = {
     caka: ['Nový web sa pripravuje', 'Zmeny budú na webe o 1 až 4 minúty.'],
     nevyslo: ['Posledné zmeny sa nedostali na web', 'Nič sa nestratilo, dá sa to skúsiť znova.'],
-    kluc: ['Zverejnenie teraz nejde', 'Dajte vedieť Stanislavovi. Vaše zmeny sú uložené a na web sa dostanú samy v noci.'],
+    kluc: ['Zverejnenie teraz nejde', 'Dajte vedieť Stanislavovi. Vaše zmeny sú uložené a na web sa dostanú samy, zvyčajne do druhého dňa.'],
   }[stav] as [string, string];
   return h(
     'div',
@@ -278,7 +278,7 @@ export const obrazovkaZverejnenie = () =>
             'div',
             { class: 'varovanie', role: 'status' },
             h('h2', null, 'Dajte vedieť Stanislavovi'),
-            h('p', null, 'Vaše zmeny sú uložené, nič sa nestratilo. Na web sa dostanú samy v noci.'),
+            h('p', null, 'Vaše zmeny sú uložené, nič sa nestratilo. Na web sa dostanú samy, zvyčajne do druhého dňa.'),
           ),
           h('button', { type: 'button', class: 'tlacidlo tlacidlo--tiche', onclick: (e: Event) => void skusZnova(e) }, 'Skúsiť znova'),
           h('p', { class: 'male' }, 'Pre Stanislava: treba obnoviť kľúč na zverejňovanie, postup je v návode.'),
@@ -295,7 +295,7 @@ export const obrazovkaZverejnenie = () =>
           ),
           h('ul', { class: 'kroky' }, ulozene, krok('zle', 'Nový web sa nepripravil', 'Služba, ktorá ho pripravuje, neodpovedá.')),
           h('div', { class: 'akcie-hore' }, h('button', { type: 'button', class: 'tlacidlo tlacidlo--zlte tlacidlo--siroke', onclick: (e: Event) => void skusZnova(e) }, 'Skúsiť znova')),
-          h('p', { class: 'male' }, 'Ak to nepôjde ani teraz, web to skúsi v noci sám. Keby tam zmeny neboli ani ráno, dajte vedieť Stanislavovi.'),
+          h('p', { class: 'male' }, 'Ak to nepôjde ani teraz, web to do druhého dňa skúsi sám. Keby tam zmeny neboli ani potom, dajte vedieť Stanislavovi.'),
         );
       default:
         return obrazovka(

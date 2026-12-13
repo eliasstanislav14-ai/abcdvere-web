@@ -347,7 +347,7 @@ async function zverejnenie(prehliadac, obrazovka, meno) {
   await github(401);
   over(await cakaj(s, 'Zverejnenie teraz nejde', 12_000), 'neplatný kľúč: povie, že to teraz nejde');
   const oKluci = await textObsahu(s);
-  over(oKluci.includes('Dajte vedieť Stanislavovi') && oKluci.includes('dostanú samy v noci'), 'komu to povedať a že zmeny prídu v noci', oKluci);
+  over(oKluci.includes('Dajte vedieť Stanislavovi') && oKluci.includes('dostanú samy, zvyčajne do druhého dňa'), 'komu to povedať a že zmeny prídu samy', oKluci);
   over(!/GitHub|40[134]|error|token/i.test(oKluci), 'bez technických slov', oKluci);
   await snimka(s, `kluc-${obrazovka.nazov}`);
   await na(s, '#web');

@@ -29,8 +29,8 @@ kód webu zmeniť nevie.
 **Kľúč platí do: 13. 12. 2027** (vytvorený 13. 12. 2026)
 
 **Keď kľúč vyprší,** správa po zverejnení napíše „Zverejnenie teraz nejde, dajte vedieť Stanislavovi“.
-Nič sa nestratí: zmeny sú uložené a na web sa dostanú samy v noci. Kým sa kľúč neobnoví,
-trvá teda zverejnenie do rána namiesto pár minút.
+Nič sa nestratí: zmeny sú uložené a na web sa dostanú samy pri dennej kontrole.
+Kým sa kľúč neobnoví, trvá teda zverejnenie zvyčajne do druhého dňa namiesto pár minút.
 
 **Ako ho obnoviť** (najlepšie týždeň pred dátumom hore):
 

@@ -78,7 +78,7 @@ export async function nacitajVsetko(): Promise<void> {
 /**
  * Je posledné zverejnenie už na internete?
  * 'caka' = pripravuje sa, 'nevyslo' = služba zlyhala, 'kluc' = nedá sa spustiť hneď, web si zmeny
- * vezme v noci, 'nezname' = nepodarilo sa zistiť, čo je na internete.
+ * vezme pri dennej kontrole, 'nezname' = nepodarilo sa zistiť, čo je na internete.
  */
 export function stavZverejnenia(): 'hotove' | 'caka' | 'nevyslo' | 'kluc' | 'nezname' {
   if (web.cislo === 0 || (naInternete !== null && naInternete >= web.cislo)) return 'hotove';
