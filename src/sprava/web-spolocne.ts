@@ -121,7 +121,7 @@ export function kartaWebu(model: ModelDveri): HTMLElement {
       { class: 'wk__javisko' },
       h('span', { class: 'wk__zvislo' }, k.dekor),
       k.obrazok && h('img', { src: k.obrazok, alt: '' }),
-      h('p', { class: 'wk__cena' }, h('span', null, k.jeSet ? 'set od' : 'komplet od'), h('strong', null, cenovka(k.cena)), h('span', null, 's DPH')),
+      h('p', { class: 'wk__cena', 'data-na-obrazku': true }, h('span', null, k.jeSet ? 'set od' : 'komplet od'), h('strong', null, cenovka(k.cena)), h('span', null, 's DPH')),
     ),
     h(
       'div',

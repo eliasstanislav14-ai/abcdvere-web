@@ -342,7 +342,11 @@ function formularModelu(model: ModelDveri): { prvok: HTMLElement; neulozene: () 
     }
     const zmeny = rozdiely(ponuky, model.id, ukazat, upravy);
     if (zmeny.length === 0) return hlas('Nič sa nezmenilo, netreba ukladať.');
+    // Kým sa ukladá, nedá sa písať – obrazovka sa potom prekreslí a napísané by sa stratilo.
+    formular.inert = true;
     const odpoved = await urob('sprava_web_uloz', { zmeny }, { hotovo: 'Uložené do návrhu', tlacidlo: tlacidloFormulara(udalost), obnov: obnovWeb });
+    formular.inert = false;
+    if (!odpoved) ulozit.focus({ preventScroll: true });
     if (odpoved?.vysledok === 'medzitym') await medzitym();
   }
 

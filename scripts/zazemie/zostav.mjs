@@ -2,7 +2,7 @@
  * SKÚŠOBNÉ ZOSTAVENIE webu napojené na skúšobné zázemie (server.mjs).
  * Výsledok je v test-vystupy/dist-zazemie a nikdy sa nenasadzuje.
  */
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PORT, VEREJNY_KLUC } from './server.mjs';
@@ -19,4 +19,22 @@ export function zostavSoZazemim(ceny = { cislo: 0, kedy: null, upravy: {} }) {
     env: { ...process.env, ABC_SKUSKA: JSON.stringify({ zazemie: { adresa: `http://127.0.0.1:${PORT}`, verejnyKluc: VEREJNY_KLUC }, ceny }) },
   });
   if (vysledok.status !== 0) throw new Error(`Skúšobné zostavenie zlyhalo:\n${vysledok.stdout}\n${vysledok.stderr}`);
+}
+
+/**
+ * Zostaví web tak ako GitHub: ceny si pri tom vypýta od bežiaceho skúšobného zázemia.
+ * Vráti { ok, vystup } – zlyhanie je pri niektorých skúškach správny výsledok.
+ */
+export function zostavZDatabazy(kam) {
+  return new Promise((hotovo) => {
+    const beh = spawn(`npx astro build --outDir "${path.relative(KOREN, kam).replaceAll('\\', '/')}"`, {
+      cwd: KOREN,
+      shell: true,
+      env: { ...process.env, ABC_SKUSKA: JSON.stringify({ zazemie: { adresa: `http://127.0.0.1:${PORT}`, verejnyKluc: VEREJNY_KLUC } }) },
+    });
+    let vystup = '';
+    beh.stdout.on('data', (d) => (vystup += d));
+    beh.stderr.on('data', (d) => (vystup += d));
+    beh.on('close', (kod) => hotovo({ ok: kod === 0, vystup }));
+  });
 }
