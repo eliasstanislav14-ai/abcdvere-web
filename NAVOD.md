@@ -26,7 +26,7 @@ Keď majiteľ v správe zverejní nové ceny, databáza dá GitHubu pokyn, aby p
 Preukazuje sa pri tom kľúčom. Kľúč vie len spúšťať a riadiť prípravu tohto jedného webu,
 kód webu zmeniť nevie.
 
-**Kľúč platí do: [DOPLNIŤ: dátum, zapíše sa pri vytvorení kľúča]**
+**Kľúč platí do: 13. 12. 2027** (vytvorený 13. 12. 2026)
 
 **Keď kľúč vyprší,** správa po zverejnení napíše „Zverejnenie teraz nejde, dajte vedieť Stanislavovi“.
 Nič sa nestratí: zmeny sú uložené a na web sa dostanú samy v noci. Kým sa kľúč neobnoví,
