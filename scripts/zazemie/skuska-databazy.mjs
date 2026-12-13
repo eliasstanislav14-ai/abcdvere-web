@@ -91,15 +91,16 @@ try {
       p.prosecdef as definer, coalesce(array_to_string(p.proconfig, ','), '') as nastavenie
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'interne')`)).rows;
   const preVsetkych = funkcie.filter((f) => f.anon).map((f) => f.nazov).sort();
-  over('neprihlásený má presne sedem funkcií', JSON.stringify(preVsetkych) === JSON.stringify(['public.denna_kontrola', 'public.moj_termin', 'public.posli_dopyt', 'public.rezervuj', 'public.verejne_hodiny', 'public.volne_terminy', 'public.zrus_moj_termin']), preVsetkych);
+  over('neprihlásený má presne osem funkcií', JSON.stringify(preVsetkych) === JSON.stringify(['public.denna_kontrola', 'public.moj_termin', 'public.posli_dopyt', 'public.rezervuj', 'public.verejne_ceny', 'public.verejne_hodiny', 'public.volne_terminy', 'public.zrus_moj_termin']), preVsetkych);
   over('každá funkcia má pevne dané, kde hľadá tabuľky', funkcie.filter((f) => f.nazov !== 'interne.teraz').every((f) => f.nastavenie.includes('search_path')), funkcie.filter((f) => !f.nastavenie.includes('search_path')));
   for (const f of funkcie.filter((x) => x.nazov.startsWith('public.sprava_'))) {
     const nazov = f.nazov.slice('public.'.length);
-    const p = nazov === 'sprava_nacitaj' ? undefined : {};
+    const p = ['sprava_nacitaj', 'sprava_web', 'sprava_web_znova'].includes(nazov) ? undefined : {};
     over(`${nazov}: neprihlásený nie`, (await kodChyby(() => db.rpc(nazov, p))) === '42501');
     over(`${nazov}: cudzí prihlásený nie`, (await kodChyby(() => db.rpc(nazov, p, { kto: CUDZI }))) === '42501');
     // Upozornenia siahajú na tabuľky (kľúče, telefóny), ktoré nesmie čítať ani prihlásený správca.
-    const cezDatabazu = nazov.includes('upozorneni');
+    // Ceny tiež: zverejnené verzie sa nesmú dať prepísať ani priamo, len pridať cez tieto funkcie.
+    const cezDatabazu = nazov.includes('upozorneni') || nazov.startsWith('sprava_web');
     over(`${nazov}: beží s právami ${cezDatabazu ? 'databázy' : 'prihláseného, nie databázy'}`, f.definer === cezDatabazu);
   }
   const verejne = JSON.stringify([await terminy(), await db.rpc('verejne_hodiny', undefined, { teraz: TERAZ })]);
@@ -421,6 +422,89 @@ try {
   await db.pool.query(`delete from public.spravcovia where user_id = '${SPRAVCA}'`);
   over('kto prestal byť správcom, upozornenia nedostáva', await (async () => { const pred = await pocet('interne.upozornenia'); await rezervuj(zakaznik({ den: '2026-12-21', cas: '10:00' })); return pred === (await pocet('interne.upozornenia')); })());
   await db.pool.query(`insert into public.spravcovia (user_id) values ('${SPRAVCA}')`);
+
+  // -------------------------------------------------------------------------
+  cast('Ceny na webe');
+  const DETI = 'riadok:l2-kleopatra-dub-wotan';
+  const MODEL = 'model:kleopatra';
+  const cena = (nova, povodna = 175) => ({ ceny: { 'ceny.0': [povodna, nova] } });
+  const web = () => sprava('web');
+  const uloz = (...zmeny) => sprava('web_uloz', { zmeny: zmeny.map(([kluc, hodnota, predtym = null]) => ({ kluc, hodnota, predtym })) });
+  const zverejni = async (navyse = {}) => { const w = await web(); return sprava('web_zverejni', { navrh: w.navrh, cislo: w.cislo, popis: 'Skúška', ...navyse }); };
+  const zverejnene = () => db.rpc('verejne_ceny', undefined, { teraz: TERAZ });
+  const volaniaGithub = async () => (await db.pool.query("select * from net.volania where url like '%github%' order by id")).rows;
+
+  for (const t of ['web_verzie', 'web_navrh', 'web_zostavenie']) {
+    for (const [meno, kto] of [['neprihlásený', null], ['cudzí', CUDZI], ['správca priamo', SPRAVCA], ['server', 'service_role']]) {
+      over(`${meno} sa nedostane do interne.${t}`, (await kodChyby(() => db.ako(kto, (k) => k.query(`select * from interne.${t}`)))) === '42501');
+    }
+  }
+  for (const [f, p] of [['web', undefined], ['web_uloz', { zmeny: [] }], ['web_zverejni', {}], ['web_vrat', {}], ['web_znova', undefined]]) {
+    over(`sprava_${f}: neprihlásený ani cudzí nesmie`, (await kodChyby(() => sprava(f, p, { kto: null }))) === '42501' && (await kodChyby(() => sprava(f, p, { kto: CUDZI }))) === '42501');
+  }
+  for (const f of ["web_uprava_ok('x', '{}')", 'web_cislo()', 'web_upravy(1)', 'web_navrh_vsetko()', 'web_zostav()', 'web_stav_zostavenia()']) {
+    over(`vnútorná ${f} sa zvonka nedá zavolať`, (await kodChyby(() => db.ako(SPRAVCA, (k) => k.query(`select interne.${f}`)))) === '42501');
+  }
+  over('na začiatku sú zverejnené pôvodné ceny', JSON.stringify(await zverejnene()) === JSON.stringify({ kedy: null, cislo: 0, upravy: {}, vysledok: 'ok' }), await zverejnene());
+  over('bez zmien niet čo zverejniť', (await zverejni()).vysledok === 'nic');
+
+  over('zmena ceny sa uloží do návrhu', (await uloz([DETI, cena(179)])).vysledok === 'ok' && (await web()).navrh[DETI].ceny['ceny.0'][1] === 179);
+  over('zákazník ju ešte nevidí', (await zverejnene()).cislo === 0);
+  over('kto medzitým nevidel novú hodnotu, neprepíše ju', (await uloz([DETI, cena(185)])).vysledok === 'medzitym' && (await web()).navrh[DETI].ceny['ceny.0'][1] === 179);
+  over('pri nezhode sa neuloží ani zvyšok', (await uloz([MODEL, { skryty: true }], [DETI, cena(185)])).vysledok === 'medzitym' && !(await web()).navrh[MODEL]);
+  over('s dnešnou hodnotou sa zmeniť dá', (await uloz([DETI, cena(185), cena(179)])).vysledok === 'ok');
+  over('návrat na pôvodné zmenu z návrhu vyhodí', (await uloz([DETI, null, cena(185)])).vysledok === 'ok' && Object.keys((await web()).navrh).length === 0);
+
+  const zle = [
+    ['riadok:x', {}], ['riadok:x', { ceny: {} }], ['riadok:x', { ceny: { 'ceny.0': 179 } }], ['riadok:x', cena(0)], ['riadok:x', cena(19)], ['riadok:x', cena(20001)], ['riadok:x', cena(179.5)],
+    ['riadok:x', cena('179')], ['riadok:x', { ceny: { 'ine.0': [1, 100] } }], ['riadok:x', { navyse: 1 }], ['riadok:x', { stitok: 'Novinka' }], ['riadok:x', { dostupnost: '' }], ['riadok:x', { skryte: [] }],
+    ['riadok:x', { skryte: ['<script>'] }], ['model:x', { skryty: false }], ['model:x', { skryty: true, navyse: 1 }], ['ine:x', { skryty: true }], ['riadok:<b>', cena(179)], ['', cena(179)], ['riadok:x', [1]], ['riadok:x', 'x'],
+  ];
+  for (const [kluc, hodnota] of zle) over(`neplatná úprava sa neuloží: ${kluc} ${JSON.stringify(hodnota)}`, (await uloz([kluc, hodnota])).vysledok === 'neplatne');
+  for (const p of [{}, { zmeny: [] }, { zmeny: 'x' }, null]) over(`neplatné volanie: ${JSON.stringify(p)}`, (await sprava('web_uloz', p)).vysledok === 'neplatne');
+  over('a v návrhu nič neostalo', Object.keys((await web()).navrh).length === 0);
+  over('platná úprava so všetkým', (await uloz(['riadok:x', { ceny: { 'falcove.1': [300, 310], kridlo: [100, 110] }, stitok: false, dostupnost: 'objednavka', skryte: ['dub-wotan'] }])).vysledok === 'ok' && (await uloz(['riadok:x', null, (await web()).navrh['riadok:x']])).vysledok === 'ok');
+
+  // Zverejnenie bez kľúča, s kľúčom a odpovede GitHubu.
+  await uloz([DETI, cena(179)], [MODEL, { skryty: true }]);
+  over('zverejniť sa dá len to, čo si správca pozrel', (await zverejni({ navrh: { [DETI]: cena(179) } })).vysledok === 'medzitym' && (await zverejni({ cislo: 5 })).vysledok === 'medzitym' && (await zverejnene()).cislo === 0);
+  const prve = await zverejni();
+  over('zverejnenie spraví verziu 1', prve.vysledok === 'ok' && prve.cislo === 1 && (await zverejnene()).cislo === 1, prve);
+  over('vo verzii sú obe zmeny a návrh je prázdny', Object.keys((await zverejnene()).upravy).length === 2 && Object.keys((await web()).navrh).length === 0);
+  over('verejne nevidno, kto to zmenil', !/kto|popis|Skúška/.test(JSON.stringify(await zverejnene())));
+  over('bez kľúča sa GitHub nevolá a správa to povie', (await volaniaGithub()).length === 0 && (await web()).zostavenie.stav === 'kluc');
+  await db.pool.query("insert into vault.decrypted_secrets values ('github_zostavenie', ' vymysleny-kluc ')");
+  await sprava('web_znova');
+  const [volanie] = await volaniaGithub();
+  over('s kľúčom ide správna požiadavka', volanie?.url === 'https://api.github.com/repos/eliasstanislav14-ai/abcdvere-web/actions/workflows/nasadenie.yml/dispatches' && volanie.headers.Authorization === 'Bearer vymysleny-kluc' && volanie.body.ref === 'main', volanie);
+  over('kým GitHub neodpovie, čaká sa', (await web()).zostavenie.stav === 'caka');
+  const odpovedal = async (kod, chyba = null) => { await db.pool.query('delete from net._http_response'); await db.pool.query('insert into net._http_response (id, status_code, error_msg, timed_out) select max(id), $1, $2, false from net.volania', [kod, chyba]); return (await web()).zostavenie.stav; };
+  over('odpovede GitHubu', [await odpovedal(204), await odpovedal(200), await odpovedal(401), await odpovedal(403), await odpovedal(404), await odpovedal(500), await odpovedal(null, 'timeout')].join() === 'ok,ok,kluc,kluc,kluc,chyba,chyba');
+  over('kľúč sa do správy nikdy nedostane', !JSON.stringify(await web()).includes('vymysleny'));
+
+  // Ďalšia verzia, súbeh a vrátenie.
+  await uloz([DETI, cena(189), cena(179)], [MODEL, null, { skryty: true }]);
+  over('opätovné ukázanie modelu je tiež zmena', (await web()).navrh[MODEL] === null);
+  const navrhTeraz = (await web()).navrh;
+  const obaja = await Promise.all([1, 2, 3, 4].map(() => sprava('web_zverejni', { navrh: navrhTeraz, cislo: 1, popis: '' })));
+  over('pri štyroch ťuknutiach naraz vznikne len jedna verzia', obaja.filter((o) => o.vysledok === 'ok').length === 1 && (await zverejnene()).cislo === 2, obaja);
+  over('a v nej len zmenená cena', JSON.stringify((await zverejnene()).upravy) === JSON.stringify({ [DETI]: cena(189) }), await zverejnene());
+  await uloz([DETI, cena(199), cena(189)]);
+  over('vrátiť sa dá len na staršiu verziu', (await sprava('web_vrat', { kam: 2, cislo: 2 })).vysledok === 'neplatne' && (await sprava('web_vrat', { kam: -1, cislo: 2 })).vysledok === 'neplatne' && (await sprava('web_vrat', { cislo: 2 })).vysledok === 'neplatne');
+  over('vrátenie so starým číslom sa odmietne', (await sprava('web_vrat', { kam: 1, cislo: 1 })).vysledok === 'medzitym');
+  over('vrátenie je nová verzia', (await sprava('web_vrat', { kam: 1, cislo: 2, popis: 'Vrátené' })).cislo === 3 && Object.keys((await zverejnene()).upravy).length === 2);
+  over('rozpracovaná zmena pri vrátení ostane', (await web()).navrh[DETI].ceny['ceny.0'][1] === 199);
+  over('vrátenie na rovnaký obsah nič nerobí', (await sprava('web_vrat', { kam: 1, cislo: 3 })).vysledok === 'nic');
+  over('dá sa vrátiť až na pôvodné ceny', (await sprava('web_vrat', { kam: 0, cislo: 3 })).cislo === 4 && JSON.stringify((await zverejnene()).upravy) === '{}');
+  const historia = (await web()).historia;
+  over('história je od najnovšej a staré verzie sa nezmenili', historia.map((v) => v.cislo).join() === '4,3,2,1' && historia[3].popis === 'Skúška' && Object.keys(historia[3].upravy).length === 2 && historia[0].kto === 'správca', historia);
+  await db.pool.query("update public.spravcovia set meno = 'majiteľ'");
+  over('v histórii je meno správcu', (await web()).historia[0].kto === 'majiteľ');
+  await db.pool.query('alter function net.http_post rename to http_post_nejde');
+  over('keď sa GitHub nedá zavolať, zmena sa aj tak zverejní', (await zverejni()).vysledok === 'ok' && (await zverejnene()).cislo === 5 && (await web()).zostavenie.stav === 'chyba');
+  await db.pool.query('alter function net.http_post_nejde rename to http_post; drop table vault.decrypted_secrets');
+  await uloz([DETI, cena(181), cena(199)]);
+  over('aj bez trezoru', (await zverejni()).vysledok === 'ok' && (await web()).zostavenie.stav === 'kluc');
 
   // -------------------------------------------------------------------------
   cast('Mazanie údajov');

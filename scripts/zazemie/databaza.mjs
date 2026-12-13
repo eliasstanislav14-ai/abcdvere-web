@@ -24,9 +24,13 @@ create role service_role nologin bypassrls;
 create schema auth;
 -- Namiesto rozšírenia pg_net: volania sa len zapíšu, na internet nič neodíde.
 create schema net;
-create table net.volania (id bigint generated always as identity, url text, body jsonb, kedy timestamptz default now());
+create table net.volania (id bigint generated always as identity, url text, body jsonb, headers jsonb, kedy timestamptz default now());
+create table net._http_response (id bigint, status_code int, content_type text, headers jsonb, content text, timed_out bool, error_msg text, created timestamptz default now());
+-- Namiesto trezoru (Vault): kľúče sú len vymyslené.
+create schema vault;
+create table vault.decrypted_secrets (name text, decrypted_secret text);
 create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 5000)
-returns bigint language sql as $$ insert into net.volania (url, body) values (url, body) returning id $$;
+returns bigint language sql as $$ insert into net.volania (url, body, headers) values (url, body, headers) returning id $$;
 grant usage on schema auth to anon, authenticated;
 create table auth.users (id uuid primary key default gen_random_uuid(), email text unique);
 create function auth.uid() returns uuid language sql stable as $$
