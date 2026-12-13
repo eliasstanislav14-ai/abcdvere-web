@@ -1369,7 +1369,7 @@ async function dennaKontrola() {
   await zakaznik({ meno: 'Nová Návšteva' });
   const spusti = (zazemie) =>
     new Promise((hotovo) =>
-      spawn(process.execPath, ['scripts/denna-kontrola.mjs'], { cwd: KOREN, stdio: 'ignore', env: { ...process.env, ABC_PAUZA_MS: '10', ABC_ZAZEMIE: JSON.stringify(zazemie) } }).on('exit', hotovo),
+      spawn(process.execPath, ['scripts/denna-kontrola.mjs'], { cwd: KOREN, stdio: 'ignore', env: { ...process.env, ABC_PAUZA_MS: '10', ABC_WEB: WEB, ABC_ZAZEMIE: JSON.stringify(zazemie) } }).on('exit', hotovo),
     );
   const pripojene = { adresa: z.adresa, verejnyKluc: VEREJNY_KLUC };
   over((await spusti(pripojene)) === 0 && (await jedno('select posledna_kontrola is not null from public.nastavenia')), 'zavolá databázu a tá si zapíše dátum');
