@@ -345,9 +345,13 @@ async function zverejnenie(prehliadac, obrazovka, meno) {
   over(await cakaj(s, 'Pripravuje sa nový web'), '„Skúsiť znova“ požiada znova');
   over(Number((await db('select count(*) from net.volania'))[0].count) === 3, 'GitHub dostal tretiu požiadavku');
   await github(401);
-  over(await cakaj(s, 'Na webe to bude v noci', 12_000), 'neplatný kľúč: zmeny pôjdu v noci');
+  over(await cakaj(s, 'Zverejnenie teraz nejde', 12_000), 'neplatný kľúč: povie, že to teraz nejde');
+  const oKluci = await textObsahu(s);
+  over(oKluci.includes('Dajte vedieť Stanislavovi') && oKluci.includes('dostanú samy v noci'), 'komu to povedať a že zmeny prídu v noci', oKluci);
+  over(!/GitHub|40[134]|error|token/i.test(oKluci), 'bez technických slov', oKluci);
+  await snimka(s, `kluc-${obrazovka.nazov}`);
   await na(s, '#web');
-  over((await textObsahu(s)).includes('budú na webe až v noci'), 'pripomenie to aj úvod záložky');
+  over((await textObsahu(s)).includes('Zverejnenie teraz nejde'), 'pripomenie to aj úvod záložky');
 
   // Zostavenie sa spustilo, ale nikdy neskončilo.
   await db('delete from net._http_response');

@@ -20,6 +20,37 @@ dajte vedieť Stanislavovi, ak má byť v niektorý deň zatvorené. Deň sa zap
 
 ---
 
+## Kľúč na zverejňovanie cien (raz za rok, robí Stanislav)
+
+Keď majiteľ v správe zverejní nové ceny, databáza dá GitHubu pokyn, aby pripravil nový web.
+Preukazuje sa pri tom kľúčom. Kľúč vie len spúšťať a riadiť prípravu tohto jedného webu,
+kód webu zmeniť nevie.
+
+**Kľúč platí do: [DOPLNIŤ: dátum, zapíše sa pri vytvorení kľúča]**
+
+**Keď kľúč vyprší,** správa po zverejnení napíše „Zverejnenie teraz nejde, dajte vedieť Stanislavovi“.
+Nič sa nestratí: zmeny sú uložené a na web sa dostanú samy v noci. Kým sa kľúč neobnoví,
+trvá teda zverejnenie do rána namiesto pár minút.
+
+**Ako ho obnoviť** (najlepšie týždeň pred dátumom hore):
+
+1. Prihláste sa na GitHub do účtu `eliasstanislav14-ai` a otvorte
+   [predvyplnený formulár na nový kľúč](https://github.com/settings/personal-access-tokens/new?name=ABC+DVERE+zverejnovanie+cien&description=Spusta+pripravu+webu+po+zverejneni+cien+v+sprave&target_name=eliasstanislav14-ai&expires_in=365&actions=write).
+   Ručne sa k nemu dostanete cez fotku vpravo hore → Settings → Developer settings →
+   Personal access tokens → Fine-grained tokens → Generate new token.
+2. **Repository access:** zvoľte **Only select repositories** a vyberte jedine `abcdvere-web`.
+3. **Permissions:** pri **Actions** má byť **Read and write**. GitHub si sám pridá **Metadata: Read-only**,
+   to je v poriadku. Nič iné tam byť nemá, najmä nie **Contents** (kód webu) ani **Workflows**.
+4. Zapíšte si dátum pri **Expiration**, kliknite na **Generate token** a kľúč skopírujte.
+   GitHub ho ukáže len raz. Nikam inam ho neukladajte a nikomu ho neposielajte, ani do chatu.
+5. V Supabase otvorte projekt `abcdvere`, časť **Vault**, a pri položke `github_zostavenie` vložte nový
+   kľúč namiesto starého. Názov položky nemeňte.
+6. Vyskúšajte to: ak správa ukazuje „Zverejnenie teraz nejde“, kliknite tam na **Skúsiť znova**.
+   Inak počkajte na najbližšie zverejnenie cien. Keď sa web do pár minút zmení, kľúč funguje.
+7. Starý kľúč na GitHube zmažte (Fine-grained tokens → **Delete**) a prepíšte dátum v tomto návode.
+
+---
+
 ## Nový Akciový katalóg
 
 Akciový katalóg vychádza viackrát do roka. Ceny vo vyhľadávači dverí (`/skladom/`) sú z neho,
