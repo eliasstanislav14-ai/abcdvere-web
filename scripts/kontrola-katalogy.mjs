@@ -2,8 +2,9 @@
  * KONTROLA KATALÓGOV A LETÁKOV V SPRÁVE WEBU – od výberu súboru až po nový web.
  *
  * Všetko beží v tomto počítači: skúšobná databáza, skúšobné úložisko súborov, správa aj zostavenie
- * webu. Nahrávajú sa skutočné katalógy z public/katalogy/. Zakázané katalógy (zlotové ceny, Invado)
- * sú len v priečinku podklady/, ktorý nie je na GitHube; bez neho sa ich skúška preskočí.
+ * webu. Nahrávajú sa skutočné katalógy z public/katalogy/. Pôvodný, nezmenšený Akciový katalóg
+ * a katalógy, pri ktorých sa žiada potvrdenie (ceny v zlotých, Invado), sú len v priečinku podklady/,
+ * ktorý nie je na GitHube; bez neho sa ich skúška preskočí.
  *
  * Beží v Chrome (počítač) aj v jadre Safari (telefón).
  *
@@ -14,6 +15,7 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
+import { velkostText } from '../src/lib/katalogy-upravy.ts';
 import { otvorPdf } from './lib/pdf.mjs';
 import { kontrolaFokusu } from './lib/rozlozenie.mjs';
 import {
@@ -27,8 +29,13 @@ const NOVY_WEB = path.join(KOREN, 'test-vystupy', 'dist-nove-katalogy');
 const DOCASNE = path.join(KOREN, 'test-vystupy', 'subory-na-skusku');
 const pdf = (nazov) => path.join(KOREN, 'public', 'katalogy', nazov);
 const podklad = (nazov) => path.join(KOREN, 'podklady', 'katalogy + logo', nazov);
-const VELKY = pdf('akciovy-katalog-2026-10.pdf');
+const POVODNY = podklad('Akciovy-katalog-10_26-4.pdf');
+const VELKY = existsSync(POVODNY) ? POVODNY : pdf('akciovy-katalog-2026-10.pdf');
+// Na skúšky prerušenia treba súbor, ktorý sa nahráva po viacerých 6 MB kusoch.
+const NA_PRERUSENIE = existsSync(podklad('Katalog-skladoviek-2026-1.pdf')) ? podklad('Katalog-skladoviek-2026-1.pdf') : pdf('erkado-vnutorne-dvere-2026-2027.pdf');
+const velkost = (subor) => velkostText(readFileSync(subor).length);
 const MALY = pdf('gealan-letak.pdf');
+const GEALAN = existsSync(podklad('Leták_Gealan_SK.pdf')) ? podklad('Leták_Gealan_SK.pdf') : MALY;
 const { ulozisko } = z.stav;
 const { subory } = ulozisko;
 
@@ -92,12 +99,15 @@ async function zoznam(prehliadac, obrazovka, meno) {
   over(skupiny.join() === 'Letáky,Najpredávanejšie,Interiérové dvere,Vchodové dvere a okná', 'skupiny ako na webe', skupiny);
   const text = async (ktory) => cisty(await riadok(s, ktory).innerText());
   over((await text('Akciové letáky')) === 'Akciové letáky Nová akcia 1 až 4', 'riadok letákov', await text('Akciové letáky'));
-  over((await text('Akciový katalóg')) === 'Akciový katalóg 2026/10, 48 strán, 35 MB', 'riadok katalógu', await text('Akciový katalóg'));
+  over((await text('Akciový katalóg')) === 'Akciový katalóg 2026/10, 48 strán, 14 MB', 'riadok katalógu', await text('Akciový katalóg'));
   over((await text('Invado')).toLowerCase() === 'invado čaká na súhlas výrobcu nie je na webe', 'Invado čaká na súhlas', await text('Invado'));
   over((await s.locator('a.riadok').count()) === 11 && (await bezObrazka(s)) === 0, '11 riadkov, všetky obálky sú vidieť', [await s.locator('a.riadok').count(), await bezObrazka(s)]);
   await snimka(s, `zoznam-${obrazovka.nazov}`);
   await riadok(s, 'Invado').click();
-  over((await cakaj(s, 'Čaká sa na súhlas výrobcu')) && (await s.locator('input, .app__obsah button').count()) === 0, 'Invado sa zverejniť ani zmeniť nedá');
+  over((await cakaj(s, 'Treba písomný súhlas výrobcu')) && (await textObsahu(s)).includes('Pred zverejnením potvrdíte, že ho máte.') && (await tlacidlo(s, 'Vybrať PDF').count()) === 1, 'pri Invade povie, čo treba, a dá sa nahrať', await textObsahu(s));
+  over((await tlacidlo(s, 'Posunúť').count()) === 0, 'kým na webe nie je, nie je čo posúvať');
+  await tlacidlo(s, 'Uložiť návrh').click();
+  over((await cakaj(s, 'Vyberte súbor PDF.')) && Object.keys(await navrh()).length === 0, 'bez súboru sa uložiť nedá');
   await na(s, '#katalog/taky-nie-je');
   over((await nadpis(s)) === 'Katalógy a letáky', 'neznámy katalóg ukáže zoznam');
   over(chyby.length === 0, 'bez chýb v konzole', chyby.slice(0, 2));
@@ -122,18 +132,19 @@ async function vymena(prehliadac, obrazovka, meno) {
   await vyber(s, VELKY);
   over(await cakaj(s, 'Nahráva sa', 40_000), 'po kontrole sa začne nahrávať');
   await percent(s, 25);
-  over(/Nahráva sa, \d+(,\d)? z 35 MB/.test(cisty(await s.locator('.nahrava').textContent())), 'ukazuje, koľko je hotové', await s.locator('.nahrava').textContent());
+  over(new RegExp(`Nahráva sa, \\d+(,\\d)? z ${velkost(VELKY)}`).test(cisty(await s.locator('.nahrava').textContent())), 'ukazuje, koľko je hotové', await s.locator('.nahrava').textContent());
   await snimka(s, `nahrava-${obrazovka.nazov}`);
   await tlacidlo(s, 'Uložiť návrh').click();
   over((await cakaj(s, 'Počkajte, kým sa súbor nahrá celý')) && Object.keys(await navrh()).length === 0, 'kým sa nahráva, návrh sa neuloží');
   over(await nahrate(s), 'nahrá sa celý');
+  over((await textObsahu(s)).includes('Pri zverejnení sa sám zmenší'), 'povie, že sa zmenší sám');
   ulozisko.kusMs = 0;
   const [ulozenePdf, ulozenaObalka] = ['.pdf', '.jpg'].map((p) => [...subory.keys()].find((k) => k.endsWith(p)));
   over(subory.get(ulozenePdf)?.equals(readFileSync(VELKY)), 'v úložisku je presne ten istý súbor');
-  over(ulozisko.kusy.length === 6, 'nahral sa po kusoch', ulozisko.kusy);
+  over(ulozisko.kusy.length === Math.ceil(readFileSync(VELKY).length / (6 * 1048576)), 'nahral sa po kusoch', ulozisko.kusy);
   const obalka = await sharp(subory.get(ulozenaObalka)).metadata();
   over(obalka.width === 900 && obalka.format === 'jpeg' && ulozenaObalka.replace('.jpg', '') === ulozenePdf.replace('.pdf', ''), 'k nemu obálka 900 px', obalka);
-  over((await textObsahu(s)).includes('Nový súbor 48 strán, 35 MB'), 'počet strán a veľkosť prečítal z PDF');
+  over((await textObsahu(s)).includes(`Nový súbor 48 strán, ${velkost(VELKY)}`), 'počet strán a veľkosť prečítal z PDF');
 
   // Zabudnuté vydanie.
   await tlacidlo(s, 'Uložiť návrh').click();
@@ -144,7 +155,7 @@ async function vymena(prehliadac, obrazovka, meno) {
   await s.getByLabel('Vydanie alebo rok').fill(' 2027/03 ');
   await ulozNavrh(s);
   const ulozene = (await navrh())['katalog:akciovy-katalog'];
-  over(ulozene?.rok === '2027/03' && ulozene.subor.strany === 48 && ulozene.subor.bajty === 36584843 && !('nazov' in ulozene) && !('popis' in ulozene), 'v návrhu je len to, čo sa zmenilo', ulozene);
+  over(ulozene?.rok === '2027/03' && ulozene.subor.strany === 48 && ulozene.subor.bajty === readFileSync(VELKY).length && !('pozor' in ulozene.subor) && !('nazov' in ulozene) && !('popis' in ulozene), 'v návrhu je len to, čo sa zmenilo', ulozene);
   over((await textObsahu(s)).includes('Na webe je vydanie 2026/10.') && (await s.locator('.cakaju').innerText()).includes('1 zmena ešte nie je na webe'), 'na webe je stále staré vydanie');
   await pockajNaObrazky(s);
   over((await bezObrazka(s)) === 0 && (await s.locator('.vymena img').count()) === 2, 'vedľa seba sú obe obálky');
@@ -156,7 +167,7 @@ async function vymena(prehliadac, obrazovka, meno) {
   await s.waitForSelector('.mini--obalka');
   await pockajNaObrazky(s);
   const vZozname = cisty(await riadok(s, 'Akciový katalóg').innerText());
-  over(vZozname.toLowerCase() === 'akciový katalóg 2027/03, 48 strán, 35 mb nové pdf čaká' && (await bezObrazka(s)) === 0, 'v zozname čaká nové PDF aj s obálkou', vZozname);
+  over(vZozname.toLowerCase() === `akciový katalóg 2027/03, 48 strán, ${velkost(VELKY)} nové pdf čaká`.toLowerCase() && (await bezObrazka(s)) === 0, 'v zozname čaká nové PDF aj s obálkou', vZozname);
 
   // Odchod s nahratým, ale neuloženým súborom.
   await riadok(s, 'Katalóg skladoviek').click();
@@ -173,7 +184,7 @@ async function vymena(prehliadac, obrazovka, meno) {
 }
 
 // =====================================================================================
-// 3. Súbory, ktoré na web nesmú alebo nemôžu
+// 3. Súbory, ktoré na web nemôžu
 // =====================================================================================
 async function zle(prehliadac, obrazovka, meno) {
   cast(`Zlé súbory – ${meno}, ${obrazovka.nazov} px`);
@@ -187,13 +198,11 @@ async function zle(prehliadac, obrazovka, meno) {
     over(ukazalo && [...texty, 'Na webe ostáva katalóg 2026/10.'].every((t) => obsah.includes(t)), `${path.basename(subor)}: ${nadpisChyby}`, obsah.slice(0, 500));
     over(subory.size === 0, 'nič sa nenahralo', [...subory.keys()]);
   };
-  await skus(POLSKY, 'Tento katalóg sa nesmie zverejniť', 'Je to poľský katalóg Defendoor s cenami v zlotých');
-  await snimka(s, `zakazany-${obrazovka.nazov}`);
-  await skus(INVADO, 'Tento katalóg sa nesmie zverejniť', 'bez písomného súhlasu');
   await skus(OBROVSKY, 'Súbor je príliš veľký', 'Má 52 MB, najviac môže mať 50 MB');
   await skus(TEXT, 'Toto nie je PDF', 'Katalóg musí byť súbor PDF');
   await skus(POKAZENY, 'PDF sa nedá otvoriť', 'poškodený alebo zamknutý heslom');
   await skus(FOTKA, 'Toto nie je PDF');
+  await snimka(s, `zly-subor-${obrazovka.nazov}`);
   await tlacidlo(s, 'Uložiť návrh').click();
   over((await cakaj(s, 'Nič sa nezmenilo')) && Object.keys(await navrh()).length === 0, 'v návrhu nič nie je');
   const [vybratie] = await Promise.all([s.waitForEvent('filechooser', { timeout: 5000 }), tlacidlo(s, 'Vybrať iný súbor').click()]);
@@ -211,13 +220,125 @@ async function zle(prehliadac, obrazovka, meno) {
 }
 
 // =====================================================================================
+// 3b. Ceny v zlotých a súhlas výrobcu: upozorní, pýta sa, ale nezakáže
+// =====================================================================================
+const otazka = async (s) => cisty(await s.locator('dialog[open]').innerText({ timeout: 6000 }));
+async function potvrdenie(prehliadac, obrazovka, meno) {
+  cast(`Potvrdenie pred zverejnením – ${meno}, ${obrazovka.nazov} px`);
+  if (!existsSync(POLSKY) || !existsSync(INVADO)) return console.log('  – preskočené: katalógy z priečinka podklady/ nie sú v počítači');
+  await vycisti();
+  const { s, kontext, chyby } = await otvor(prehliadac, obrazovka, '#novy-katalog');
+  const cervene = async () => (await s.locator('.varovanie--cervene h2:visible').allTextContents()).join();
+  await vyber(s, POLSKY);
+  over(await nahrate(s), 'katalóg s cenami v zlotých sa nahrá');
+  over((await cervene()) === 'Tento katalóg má ceny v zlotých' && (await textObsahu(s)).includes('Zákazníci ich uvidia.'), 'a hneď upozorní', await textObsahu(s));
+  await snimka(s, `zlote-${obrazovka.nazov}`);
+  await vyber(s, MALY);
+  await nahrate(s);
+  over((await cervene()) === '', 'pri inom súbore upozornenie zmizne');
+  await vyber(s, POLSKY);
+  await nahrate(s);
+  await s.getByLabel('Názov').fill('Defendoor');
+  await s.getByLabel('Vydanie alebo rok').fill('2026');
+  await ulozNavrh(s);
+  await na(s, '#katalog/defendoor');
+  over((await cervene()) === 'Tento katalóg má ceny v zlotých', 'upozornenie ostane pri katalógu, aj keď sa k nemu vráti');
+
+  await na(s, '#katalog/invado');
+  await vyber(s, INVADO);
+  over((await nahrate(s)) && (await cervene()) === 'Treba písomný súhlas výrobcu', 'Invado sa nahrá tiež', await cervene());
+  await ulozNavrh(s);
+  const n = await navrh();
+  over(n['katalog:defendoor'].subor.pozor.join() === 'zlote' && n['katalog:invado'].subor.pozor.join() === 'suhlas' && !('skryty' in n['katalog:invado']), 'v návrhu je, čo treba potvrdiť', n);
+
+  await na(s, '#zverejnit');
+  over((await textObsahu(s)).includes('Má ceny v zlotých, zákazníci ich uvidia.') && (await textObsahu(s)).includes('Treba písomný súhlas výrobcu.'), 'pripomenie to aj zoznam zmien', await textObsahu(s));
+  const verzia = async () => (await sprava('')).cislo;
+  const zverejnit = () => tlacidlo(s, 'Zverejniť 2 zmeny na web').click();
+  const otazky = { invado: 'Máte písomný súhlas výrobcu? Invado', zlote: 'Tento katalóg má ceny v zlotých Defendoor 2026 Zákazníci ich uvidia. Naozaj zverejniť?' };
+  const odpovedz = async (text) => { await s.locator('dialog[open] button', { hasText: text }).click(); await s.waitForTimeout(150); };
+  await zverejnit();
+  const prva = await otazka(s);
+  const zlotePrve = prva.startsWith(otazky.zlote);
+  over(zlotePrve || prva.startsWith(otazky.invado), 'pred zverejnením sa opýta', prva);
+  await snimka(s, `otazka-1-${obrazovka.nazov}`);
+  await odpovedz(zlotePrve ? 'Nezverejniť' : 'Nemám, nezverejniť');
+  over((await s.locator('dialog[open]').count()) === 0 && (await verzia()) === 0, 'na „nie“ sa nezverejní nič');
+  await zverejnit();
+  await otazka(s);
+  await odpovedz(zlotePrve ? 'Áno, zverejniť' : 'Áno, súhlas mám');
+  const druha = await otazka(s);
+  over(druha.startsWith(zlotePrve ? otazky.invado : otazky.zlote) && (await verzia()) === 0, 'na druhý katalóg sa opýta zvlášť', druha);
+  await snimka(s, `otazka-2-${obrazovka.nazov}`);
+  await s.keyboard.press('Escape');
+  await s.waitForTimeout(150);
+  over((await verzia()) === 0 && Object.keys(await navrh()).length === 2, 'aj Esc znamená „nie“ a návrh ostane');
+  await zverejnit();
+  for (const text of zlotePrve ? ['Áno, zverejniť', 'Áno, súhlas mám'] : ['Áno, súhlas mám', 'Áno, zverejniť']) {
+    await otazka(s);
+    await odpovedz(text);
+  }
+  over((await cakaj(s, 'Pripravuje sa nový web')) && (await verzia()) === 1, 'po oboch „áno“ sa zverejní');
+
+  // Na webe už sú: ďalšia zmena sa znova nepýta, návrat na stav s nimi áno.
+  await na(s, '#katalog/defendoor');
+  await s.getByLabel('Krátky popis').fill('Vchodové dvere').catch(() => null);
+  await spinac(s).click();
+  await ulozNavrh(s);
+  await na(s, '#zverejnit');
+  await tlacidlo(s, 'Zverejniť').click();
+  await s.waitForTimeout(400);
+  over((await s.locator('dialog[open]').count()) === 0 && (await verzia()) === 2, 'skrytie sa už na nič nepýta', await verzia());
+  await na(s, '#historia');
+  await s.waitForSelector('.app__obsah li.riadok');
+  await s.locator('.app__obsah li.riadok', { hasText: 'Defendoor' }).getByRole('button').first().click();
+  await odpovedz('Áno, vrátiť a zverejniť');
+  over((await otazka(s)).startsWith(otazky.zlote), 'pri návrate na stav s týmto katalógom sa opýta znova', await otazka(s));
+  await odpovedz('Áno, zverejniť');
+  await s.waitForTimeout(400);
+  over((await verzia()) === 3, 'a vráti ho');
+  over(chyby.length === 0, 'bez chýb v konzole', chyby.slice(0, 2));
+  await kontext.close();
+}
+
+// =====================================================================================
+// 3c. PDF, ktoré ostalo veľké aj po zmenšení
+// =====================================================================================
+async function velky(prehliadac, obrazovka, meno) {
+  cast(`Veľký súbor – ${meno}, ${obrazovka.nazov} px`);
+  await vycisti();
+  const cesta = 'katalog/00000000-0000-4000-8000-000000000008';
+  for (const meno of [`${cesta}.pdf`, `${cesta}.jpg`]) await db("insert into storage.objects (bucket_id, name) values ('katalogy', $1)", meno);
+  subory.set(`${cesta}.jpg`, await sharp(FOTKA).resize({ width: 900 }).jpeg().toBuffer());
+  await sprava('_uloz', { zmeny: [{ kluc: 'katalog:gealan-letak', hodnota: { subor: { cesta, strany: 12, bajty: 40 * 1048576 } }, predtym: null }] });
+  const w = await sprava('');
+  await sprava('_zverejni', { navrh: w.navrh, cislo: w.cislo });
+  const { s, kontext, chyby } = await otvor(prehliadac, obrazovka, '#katalog/gealan-letak');
+  over(!(await textObsahu(s)).includes('Tento súbor je veľký'), 'kým nový web nie je hotový, veľkosť po zmenšení nepozná a nehlási nič');
+  // Nový web je vonku a povie, že súbor má po zmenšení stále 31 MB.
+  const subor = path.join(DIST, 'sprava', 'katalogy.json');
+  const povodny = readFileSync(subor, 'utf8');
+  const data = JSON.parse(povodny);
+  data.udaje[cesta] = { strany: 12, bajty: 31 * 1048576 };
+  writeFileSync(subor, JSON.stringify(data));
+  await s.reload({ waitUntil: 'networkidle' });
+  over((await cakaj(s, 'Tento súbor je veľký (31 MB)')) && (await textObsahu(s)).includes('Vypýtajte si od dodávateľa menšiu verziu na web'), 'povie, že je veľký a čo s tým', await textObsahu(s));
+  await snimka(s, `velky-${obrazovka.nazov}`);
+  await na(s, '#katalogy');
+  over(cisty(await riadok(s, 'Gealan – leták').innerText()).toLowerCase().includes('31 mb veľký súbor'), 'vidno to aj v zozname', cisty(await riadok(s, 'Gealan – leták').innerText()));
+  writeFileSync(subor, povodny);
+  over(chyby.length === 0, 'bez chýb v konzole', chyby.slice(0, 2));
+  await kontext.close();
+}
+
+// =====================================================================================
 // 4. Výpadky počas nahrávania
 // =====================================================================================
 async function vypadky(prehliadac, obrazovka, meno) {
   cast(`Výpadky pri nahrávaní – ${meno}, ${obrazovka.nazov} px`);
   await vycisti();
   const { s, kontext, chyby } = await otvor(prehliadac, obrazovka, '#katalog/katalog-skladoviek');
-  const SUBOR = pdf('katalog-skladoviek-2026.pdf');
+  const SUBOR = NA_PRERUSENIE;
   const obsah = readFileSync(SUBOR);
   const cele = () => [...subory.entries()].some(([k, v]) => k.endsWith('.pdf') && v.equals(obsah));
   const poslane = () => ulozisko.kusy.reduce((a, b) => a + b, 0);
@@ -472,14 +593,24 @@ async function vzhlad(prehliadac, meno) {
     await s.waitForSelector('.vymena img');
     await s.getByLabel('Názov').fill('Vianočná akcia na všetky interiérové dvere');
     await ulozNavrh(s);
+    const zlote = { novy: { skupina: 'vchodove-a-okna', dvere: true }, nazov: 'Defendoor', subor: { cesta: 'katalog/00000000-0000-4000-8000-000000000009', strany: 9, bajty: 2e7, pozor: ['zlote', 'suhlas'] } };
+    const obalka = `${zlote.subor.cesta}.jpg`;
+    await db("insert into storage.objects (bucket_id, name) values ('katalogy', $1)", obalka);
+    subory.set(obalka, await sharp(FOTKA).resize({ width: 900 }).jpeg().toBuffer());
+    const ulozene = await sprava('_uloz', { zmeny: [{ kluc: 'katalog:defendoor', hodnota: zlote, predtym: null }] });
+    over(ulozene.vysledok === 'ok', 'skúšobný katalóg na potvrdenie je v návrhu', ulozene);
     await sprava('_uloz', { zmeny: [{ kluc: 'letak:l1', hodnota: { skryty: true }, predtym: null }, { kluc: 'katalog:panely-despiro', hodnota: { skryty: true }, predtym: null }] });
     await s.reload({ waitUntil: 'networkidle' });
-    for (const hash of ['web', 'katalogy', 'katalog/akciovy-katalog', 'letaky', 'letak/l1', 'zverejnit']) {
+    for (const hash of ['web', 'katalogy', 'katalog/akciovy-katalog', 'katalog/defendoor', 'letaky', 'letak/l1', 'zverejnit']) {
       await na(s, `#${hash}`);
       await pockajNaObrazky(s);
       await kontrolaVzhladu(s, `${sirka}: ${hash} so zmenami`);
     }
     await snimka(s, `zverejnit-${sirka}`);
+    await tlacidlo(s, 'Zverejniť').click();
+    over((await otazka(s)).includes('ceny v zlotých'), `${sirka}: otázka pred zverejnením`);
+    await kontrolaVzhladu(s, `${sirka}: otázka pred zverejnením`);
+    await s.keyboard.press('Escape');
     over(chyby.length === 0, `${sirka}: bez chýb v konzole`, chyby.slice(0, 2));
     await kontext.close();
   }
@@ -496,7 +627,7 @@ async function kruh(prehliadac) {
   cast('Celý kruh – skutočné zostavenie webu s novými súbormi');
   await vycisti();
   const { s, kontext, chyby } = await otvor(prehliadac, POCITAC, '#katalog/katalog-skladoviek');
-  await vyber(s, MALY);
+  await vyber(s, GEALAN);
   await nahrate(s);
   await s.getByLabel('Vydanie alebo rok').fill('2027');
   await ulozNavrh(s);
@@ -530,13 +661,21 @@ async function kruh(prehliadac) {
   over(naWebe.includes('katalog-skladoviek-2027.pdf') && !naWebe.includes('katalog-skladoviek-2026.pdf') && !naWebe.includes('panely-despiro.pdf'), 'stránka odkazuje na nové PDF, skryté tam nie je', naWebe);
   const ulozene = readdirSync(path.join(NOVY_WEB, 'katalogy')).filter((f) => f.endsWith('.pdf'));
   over(ulozene.length === naWebe.length && ulozene.every((f) => naWebe.includes(f)), 'na webe ležia presne tie PDF, na ktoré stránka odkazuje', [ulozene, naWebe]);
-  over(readFileSync(path.join(NOVY_WEB, 'katalogy/katalog-skladoviek-2027.pdf')).equals(readFileSync(MALY)), 'nové PDF je to, ktoré sa nahralo');
+  // Nahráva sa pôvodný, nezmenšený leták Gealan – na webe musí byť ten istý, len menší.
+  const naWeb = readFileSync(path.join(NOVY_WEB, 'katalogy/katalog-skladoviek-2027.pdf'));
+  const nahrane = readFileSync(GEALAN);
+  over(GEALAN === pdf('gealan-letak.pdf') ? naWeb.equals(nahrane) : naWeb.length < nahrane.length * 0.85, 'nové PDF sa samo zmenšilo', [nahrane.length, naWeb.length]);
+  over(naWeb.equals(readFileSync(pdf('gealan-letak.pdf'))), 'rovnako ako ostatné katalógy na webe');
+  const udajeWebu = JSON.parse(stranka('sprava/katalogy.json')).udaje;
+  over(Object.entries(udajeWebu).some(([k, v]) => k.startsWith('katalog/') && v.bajty === naWeb.length) && stranka('katalogy/index.html').replaceAll('\u00a0', ' ').replaceAll('&nbsp;', ' ').includes(velkostText(naWeb.length)), 'web aj správa poznajú jeho skutočnú veľkosť');
   const spolu = await otvorPdf(path.join(NOVY_WEB, 'katalogy/akciove-letaky-abc-dvere.pdf'));
   over(spolu.numPages === 4, 'letáky sú spojené v novom PDF');
   over(!stranka('katalogy/index.html').includes('Enzo pokoj'), 'popis vymeneného letáku už nehovorí staré ceny');
 
   cpSync(NOVY_WEB, DIST, { recursive: true });
   over(await cakaj(s, 'Je to na webe', 12_000), 'správa zistí, že nový web je vonku');
+  await na(s, '#katalogy');
+  over(cisty(await riadok(s, 'Katalóg skladoviek').innerText()).includes(`2027, 12 strán, ${velkostText(naWeb.length)}`), 'a v zozname ukáže zmenšenú veľkosť', cisty(await riadok(s, 'Katalóg skladoviek').innerText()));
   const zakaznik = await kontext.newPage();
   await zakaznik.goto(`${WEB}katalogy/`, { waitUntil: 'networkidle' });
   over(cisty(await zakaznik.locator('body').innerText()).includes('Katalóg skladoviek'), 'zákazník vidí nový katalóg');
@@ -578,22 +717,25 @@ async function kruh(prehliadac) {
   // Súbor, ktorý sa do úložiska dostal inak než cez správu, zastaví zostavenie.
   const cesta = 'katalog/00000000-0000-4000-8000-000000000001';
   const obalka = await sharp({ create: { width: 900, height: 1273, channels: 3, background: '#999' } }).jpeg().toBuffer();
-  async function nasilu(data) {
+  async function nasilu(data, pozor, strany = 5) {
     await vycisti();
     for (const [meno, obsah] of [[`${cesta}.pdf`, data], [`${cesta}.jpg`, obalka]]) {
       await db("insert into storage.objects (bucket_id, name) values ('katalogy', $1)", meno);
       subory.set(meno, obsah);
     }
-    await sprava('_uloz', { zmeny: [{ kluc: 'katalog:akciovy-katalog', hodnota: { subor: { cesta, strany: 5, bajty: data.length } }, predtym: null }] });
+    await sprava('_uloz', { zmeny: [{ kluc: 'katalog:akciovy-katalog', hodnota: { subor: { cesta, strany, bajty: data.length, ...(pozor && { pozor }) } }, predtym: null }] });
     const w = await sprava('');
-    await sprava('_zverejni', { navrh: w.navrh, cislo: w.cislo });
+    await sprava('_zverejni', { navrh: w.navrh, cislo: w.cislo, potvrdene: pozor ?? [] });
     zmaz(NOVY_WEB);
     zmaz(path.join(KOREN, '.zo-spravy'));
     return zostavZDatabazy(NOVY_WEB);
   }
   if (existsSync(POLSKY)) {
-    const zakazany = await nasilu(readFileSync(POLSKY));
-    over(!zakazany.ok && !existsSync(path.join(NOVY_WEB, 'index.html')) && /zlot/i.test(zakazany.vystup), 'poľský katalóg zastaví aj samotné zostavenie', zakazany.vystup.slice(-400));
+    const data = readFileSync(POLSKY);
+    const nepotvrdeny = await nasilu(data);
+    over(!nepotvrdeny.ok && !existsSync(path.join(NOVY_WEB, 'index.html')) && /zlot/i.test(nepotvrdeny.vystup), 'ceny v zlotých, o ktorých majiteľ nevedel, zostavenie zastavia', nepotvrdeny.vystup.slice(-400));
+    const potvrdeny = await nasilu(data, ['zlote'], (await otvorPdf(POLSKY)).numPages);
+    over(potvrdeny.ok && pdfNaWebe().includes('akciovy-katalog-2026-10.pdf'), 'potvrdený katalóg s cenami v zlotých na web prejde', potvrdeny.vystup.slice(-400));
   }
   await nasilu(readFileSync(MALY));
   subory.clear();
@@ -610,6 +752,10 @@ await spustCasti({
   'vymena-safari': ({ safari }) => vymena(safari, TELEFON, 'Safari'),
   zle: ({ chrome }) => zle(chrome, POCITAC, 'Chrome'),
   'zle-safari': ({ safari }) => zle(safari, TELEFON, 'Safari'),
+  potvrdenie: ({ chrome }) => potvrdenie(chrome, POCITAC, 'Chrome'),
+  'potvrdenie-safari': ({ safari }) => potvrdenie(safari, TELEFON, 'Safari'),
+  velky: ({ chrome }) => velky(chrome, POCITAC, 'Chrome'),
+  'velky-safari': ({ safari }) => velky(safari, TELEFON, 'Safari'),
   vypadky: ({ chrome }) => vypadky(chrome, POCITAC, 'Chrome'),
   'vypadky-safari': ({ safari }) => vypadky(safari, TELEFON, 'Safari'),
   upravy: ({ chrome }) => upravy(chrome, POCITAC, 'Chrome'),

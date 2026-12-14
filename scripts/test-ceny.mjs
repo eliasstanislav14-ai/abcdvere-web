@@ -7,7 +7,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { dekoryRiadka, rozbal, slug } from '../src/lib/dvere-rozbal.ts';
-import { upravKatalogy, velkostText, zdrojJeNaWebe } from '../src/lib/katalogy-upravy.ts';
+import { coPotvrdit, upravKatalogy, velkostText, zdrojJeNaWebe } from '../src/lib/katalogy-upravy.ts';
 import { opisZmienKatalogov } from '../src/lib/zmeny-katalogov.ts';
 import { cenyRiadka, dostupnostRiadka, klucModelu, OBJEDNAVKA, riadkyPodlaKluca, uprav } from '../src/lib/upravy.ts';
 import { citajCenu, hodnotyRiadka, opisZmien, podozriveCeny, popisZmien, rozdielyOdLetakov, rovnake, skratMena, spojUpravy, upravaZHodnot } from '../src/lib/zmeny-cien.ts';
@@ -119,7 +119,21 @@ over('zmena roka bez súboru názov PDF nemení', katalog({ 'katalog:akciovy-kat
 over('dva rovnaké názvy PDF sa rozlíšia', new Set(upravKatalogy(ZOZNAM, UDAJE, {
   'katalog:a': { novy: { skupina: 'interierove', dvere: true }, nazov: 'A', rok: 'b', subor: pdf(1) }, 'katalog:a-b': { novy: { skupina: 'interierove', dvere: true }, nazov: 'A b', subor: pdf(2) },
 }).skupiny.flatMap((s) => s.katalogy).map((k) => k.pdf)).size, 12);
-over('Invado sa nedá odomknúť úpravou', (({ skryty, zamknuty, cesta }) => [skryty, zamknuty, cesta])(katalog({ 'katalog:invado': { nazov: 'X', subor: pdf(1) } }, 'invado')), [true, true, null]);
+const invado = (u) => (({ skryty, zamknuty, pozor }) => [skryty, zamknuty, pozor])(katalog({ 'katalog:invado': u }, 'invado'));
+const suhlas = { ...pdf(1), pozor: ['suhlas'] };
+over('Invado bez súboru na webe nie je, s nahratým áno', [invado(null), invado({ nazov: 'X' }), invado({ subor: suhlas }), invado({ subor: suhlas, skryty: true })], [[true, true, []], [true, true, []], [false, false, ['suhlas']], [true, false, ['suhlas']]]);
+const Z = (n, navyse = {}) => ({ subor: { ...pdf(n), pozor: ['zlote'] }, ...navyse });
+const potvrdit = (stare, nove) => coPotvrdit(stare, nove).map(({ kluc, pozor }) => `${kluc} ${pozor}`);
+over('potvrdzuje sa len to, čo zákazník ešte nevidí', [
+  potvrdit({}, { 'katalog:a': Z(1), 'katalog:invado': { subor: suhlas }, 'katalog:b': { subor: pdf(2) }, 'riadok:x': { stitok: true } }),
+  potvrdit({ 'katalog:a': Z(1) }, { 'katalog:a': Z(1, { rok: '2027' }) }), potvrdit({ 'katalog:a': Z(1) }, { 'katalog:a': Z(2) }), potvrdit({}, { 'katalog:a': Z(1, { skryty: true }) }),
+  potvrdit({ 'katalog:a': Z(1, { skryty: true }) }, { 'katalog:a': Z(1) }), potvrdit({ 'katalog:a': Z(1) }, {}),
+], [['katalog:a zlote', 'katalog:invado suhlas'], [], ['katalog:a zlote'], [], ['katalog:a zlote'], []]);
+over('Invado slovom', [slovom({}, { 'katalog:invado': { subor: suhlas } }), slovom({ 'katalog:invado': { subor: suhlas } }, {}), slovom({}, { 'katalog:invado': { nazov: 'X' } })], [[['Invado', 'Pribudne na webe']], [['Invado', 'Zmizne z webu']], [['Katalóg, ktorý už na webe nie je', 'Na webe sa nič nezmení']]]);
+over('veľkosť po zmenšení', (() => {
+  const u = { 'katalog:akciovy-katalog': { subor: pdf(1) } };
+  return [upravKatalogy(ZOZNAM, UDAJE, u), upravKatalogy(ZOZNAM, { ...UDAJE, [pdf(1).cesta]: { strany: 10, bajty: 1_500_000 } }, u)].map((s) => s.skupiny[0].katalogy.find((k) => k.id === 'akciovy-katalog').bajty);
+})(), [3_000_000, 1_500_000]);
 over('nový katalóg bez súboru sa nepoužije', upravKatalogy(ZOZNAM, UDAJE, { 'katalog:x': { novy: { skupina: 'interierove', dvere: true }, nazov: 'X' } }).neplatne, ['katalog:x']);
 over('poradie s neznámym a chýbajúcim katalógom', poradie({ 'poradie:najpredavanejsie': { ids: ['nic', 'katalog-skladoviek'] } }, 'najpredavanejsie'), ['katalog-skladoviek', 'akciovy-katalog']);
 over('skrytý leták už nie je zdroj ceny', [zdrojJeNaWebe('L2', {}), zdrojJeNaWebe('L2', { 'letak:l2': { skryty: true } }), zdrojJeNaWebe('AK', { 'katalog:akciovy-katalog': { subor: pdf(1) } })], [true, false, false]);

@@ -450,7 +450,7 @@ try {
   for (const [f, p] of [['web', undefined], ['web_uloz', { zmeny: [] }], ['web_zverejni', {}], ['web_vrat', {}], ['web_znova', undefined]]) {
     over(`sprava_${f}: neprihlásený ani cudzí nesmie`, (await kodChyby(() => sprava(f, p, { kto: null }))) === '42501' && (await kodChyby(() => sprava(f, p, { kto: CUDZI }))) === '42501');
   }
-  for (const f of ["web_uprava_ok('x', '{}')", 'web_cislo()', 'web_upravy(1)', 'web_navrh_vsetko()', 'web_zostav()', 'web_stav_zostavenia()', "web_cena_ok('x', '{}')", "web_katalog_ok('x', '{}')", "web_subory('{}', true)", "web_chyba_subor('{}')", "web_subor_verejny('x')"]) {
+  for (const f of ["web_uprava_ok('x', '{}')", 'web_cislo()', 'web_upravy(1)', 'web_navrh_vsetko()', 'web_zostav()', 'web_stav_zostavenia()', "web_cena_ok('x', '{}')", "web_katalog_ok('x', '{}')", "web_subory('{}', true)", "web_chyba_subor('{}')", "web_potvrdit('{}', '{}')", "web_subor_verejny('x')"]) {
     over(`vnútorná ${f} sa zvonka nedá zavolať`, (await kodChyby(() => db.ako(SPRAVCA, (k) => k.query(`select interne.${f}`)))) === '42501');
   }
   over('na začiatku sú zverejnené pôvodné ceny', JSON.stringify(await zverejnene()) === JSON.stringify({ kedy: null, cislo: 0, upravy: {}, vysledok: 'ok' }), await zverejnene());
@@ -538,12 +538,14 @@ try {
 
   const dobreK = [
     [K, { nazov: 'Akciový katalóg', rok: '2027/03', popis: '', subor: pdf(1) }], [K, { skryty: true }], ['letak:l2', { subor: { cesta: cestaL(1) } }], ['letak:l2', { nazov: 'Jar', skryty: true }],
+    ...[['zlote'], ['suhlas'], ['zlote', 'suhlas']].map((pozor) => [K, { subor: { ...pdf(1), pozor } }]), ['letak:l2', { subor: { cesta: cestaL(1), pozor: ['zlote'] } }],
     ['poradie:najpredavanejsie', { ids: ['b', 'a'] }], ['katalog:novy', { novy: { skupina: 'interierove', dvere: true }, nazov: 'Nový', subor: pdf(5) }], ['letak:n-1', { novy: true, nazov: 'Nový', subor: { cesta: cestaL(5) } }],
   ];
   for (const [kluc, hodnota] of dobreK) over(`platná úprava sa uloží: ${kluc} ${Object.keys(hodnota)}`, (await uloz([kluc, hodnota])).vysledok === 'ok' && (await uloz([kluc, null, hodnota])).vysledok === 'ok');
   const zleK = [
     [K, {}], [K, { skryty: false }], [K, { nazov: '' }], [K, { nazov: ' x' }], [K, { nazov: 'a\nb' }], [K, { nazov: 'x'.repeat(81) }], [K, { nazov: 5 }], [K, { rok: 'x'.repeat(21) }], [K, { popis: 'x'.repeat(201) }], [K, { navyse: 1 }],
     [K, { subor: {} }], [K, { subor: 'x' }], [K, { subor: { ...pdf(1), cesta: `katalog/x/${uuid(1)}` } }], [K, { subor: { ...pdf(1), strany: 0 } }], [K, { subor: { ...pdf(1), bajty: 52428801 } }], [K, { subor: { ...pdf(1), bajty: 1.5 } }], [K, { subor: { cesta: cestaK(1) } }],
+    ...[[], 'zlote', ['zlote', 'zlote'], ['suhlas', 'zlote'], ['ine'], [1], null, {}].map((pozor) => [K, { subor: { ...pdf(1), pozor } }]), ['letak:l2', { subor: { cesta: cestaL(1), pozor: ['ine'] } }],
     [K, { subor: { ...pdf(1), navyse: 1 } }], [K, { subor: { ...pdf(1), cesta: `${cestaK(1)}/../x` } }], [K, { subor: { ...pdf(1), cesta: cestaL(1) } }], ['katalog:novy', { novy: { skupina: 'interierove', dvere: true }, nazov: 'Bez súboru' }],
     ['katalog:novy', { novy: true, nazov: 'x', subor: pdf(1) }], ['katalog:novy', { novy: { skupina: 'x' }, nazov: 'x', subor: pdf(1) }], ['letak:l2', { rok: '2027' }], ['letak:l2', { subor: pdf(1) }], ['letak:n-1', { novy: true }],
     ['poradie:x', { ids: [] }], ['poradie:x', { ids: ['a', 'a'] }], ['poradie:x', { ids: ['<b>'] }], ['poradie:x', { ids: 'a' }], ['poradie:x', { ids: ['a'], navyse: 1 }], ['poradie:x', { skryty: true }], ['katalog:A', { skryty: true }], ['katalog:', { skryty: true }],
@@ -580,6 +582,33 @@ try {
   over('história povie, pri ktorej verzii už súbor nie je', JSON.stringify(verzie.map((v) => [v.cislo, v.chybaSubor])) === '[[4,false],[3,false],[2,false],[1,true]]', verzie.map((v) => [v.cislo, v.chybaSubor]));
   over('na takú verziu sa vrátiť nedá, na ostatné áno', (await sprava('web_vrat', { kam: 1, cislo: 4 })).vysledok === 'subor' && (await sprava('web_vrat', { kam: 2, cislo: 4 })).cislo === 5 && (await sprava('web_vrat', { kam: 0, cislo: 5 })).cislo === 6);
   over('cudzí ani neprihlásený sa k zoznamu nepotrebných nedostane', (await kodChyby(() => db.ako(null, (k) => k.query('select interne.web_zbytocne()')))) === '42501' && (await db.ako(CUDZI, (k) => k.query('select interne.web_zbytocne()'))).rows.length === 0);
+
+  // Ceny v zlotých a súhlas výrobcu: bez potvrdenia sa nezverejnia, zakázané však nie sú.
+  await db.pool.query("update storage.objects set created_at = '2026-12-12' where 1 = 1");
+  for (const n of [6, 7]) for (const k of ['pdf', 'jpg']) await nahraj(`${cestaK(n)}.${k}`);
+  await nahraj(`${cestaL(6)}.jpg`);
+  const zlote = { subor: { ...pdf(6), pozor: ['zlote'] } };
+  const oboje = { subor: { ...pdf(7), pozor: ['zlote', 'suhlas'] } };
+  const letakZ = { subor: { cesta: cestaL(6), pozor: ['zlote'] } };
+  const INV = 'katalog:invado';
+  const pustit = async (potvrdene) => { const w = await web(); return (await sprava('web_zverejni', { navrh: w.navrh, cislo: w.cislo, popis: '', ...(potvrdene !== undefined && { potvrdene }) })).vysledok; };
+  for (const kluc of Object.keys((await web()).navrh)) await uloz([kluc, null, (await web()).navrh[kluc]]);
+  await uloz([K, zlote, (await zverejnene()).upravy[K] ?? null]);
+  const predtym = (await web()).cislo;
+  over('ceny v zlotých sa bez potvrdenia nezverejnia', [await pustit(), await pustit([]), await pustit(['suhlas']), await pustit('x'), await pustit({}), await pustit(null)].every((v) => v === 'potvrdit') && (await web()).cislo === predtym && K in (await web()).navrh, (await web()).navrh);
+  over('rozpracovaný súbor pri tom nikto nevidí', !(await vidi(null)).some((m) => m.includes(uuid(6))));
+  over('po potvrdení áno', (await pustit(['zlote'])) === 'ok' && (await vidi(null)).some((m) => m === `${cestaK(6)}.pdf`));
+  await uloz([K, { ...zlote, rok: '2027' }, zlote]);
+  over('čo už na webe je, sa znova nepotvrdzuje', (await pustit()) === 'ok');
+  await uloz([INV, oboje]);
+  over('keď treba oboje, jedno potvrdenie nestačí', (await pustit(['zlote'])) === 'potvrdit' && (await pustit(['suhlas'])) === 'potvrdit' && (await pustit(['zlote', 'suhlas'])) === 'ok');
+  await uloz(['letak:l2', letakZ]);
+  over('platí to aj pre leták', (await pustit()) === 'potvrdit' && (await pustit(['zlote'])) === 'ok');
+  await uloz([INV, { ...oboje, skryty: true }, oboje]);
+  over('skryť sa dá bez potvrdenia', (await pustit()) === 'ok');
+  const kam = (await web()).cislo;
+  const vrat = async (c, potvrdene) => (await sprava('web_vrat', { kam: c, cislo: (await web()).cislo, ...(potvrdene && { potvrdene }) })).vysledok;
+  over('pri návrate sa potvrdzuje tiež', (await vrat(kam - 1)) === 'potvrdit' && (await web()).cislo === kam && (await vrat(kam - 1, ['zlote', 'suhlas'])) === 'ok' && (await vrat(0)) === 'ok' && (await web()).cislo === kam + 2, [(await web()).cislo, kam]);
 
   // -------------------------------------------------------------------------
   cast('Mazanie údajov');
