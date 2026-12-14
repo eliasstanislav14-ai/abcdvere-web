@@ -1,11 +1,13 @@
-/** ZÁLOŽKA WEB – úvod, zverejnenie zmien, jeho priebeh a história. Samotné ceny sú v ceny.ts. */
+/** ZÁLOŽKA WEB – úvod, zverejnenie zmien, jeho priebeh a história. Ceny sú v ceny.ts, katalógy a letáky v katalogy.ts. */
 import { cesta } from '../lib/cesta';
+import { jeKatalogova } from '../lib/katalogy-upravy';
 import type { Upravy } from '../lib/upravy';
-import { opisZmien, popisZmien, rozdielyOdLetakov, rovnake, vymenuj, type Zmena } from '../lib/zmeny-cien';
+import { popisZmien, rozdielyOdLetakov, rovnake, vymenuj, type Zmena } from '../lib/zmeny-cien';
 import { urob, type Obrazovka } from './akcie';
 import { kedy, sklonuj, velkePrve } from './data';
 import { h, hlas, ikona, opytajSa, type Dieta } from './dom';
-import { dvere, obrazokModelu, pohladNaDvere, stavZverejnenia, web, type Web } from './web-data';
+import { kartaPreZakaznika, obrazokZmeny } from './katalogy';
+import { dvere, katalogyPodla, obrazokModelu, pohladNaDvere, stavZverejnenia, web, zmenyMedzi, type Web } from './web-data';
 import { cakaZmien, kartaWebu, medzitym, mini, obnovWeb, sUdajmi } from './web-spolocne';
 
 const malePrve = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
@@ -34,14 +36,17 @@ function priebehStrucne(): Dieta {
 }
 
 export const obrazovkaWeb = () =>
-  sUdajmi('Ceny na webe', () => {
-    const { zmeny, poZmene } = pohladNaDvere();
+  sUdajmi('Ceny a katalógy', () => {
+    const { zmeny, poZmene, upravy } = pohladNaDvere();
     const skladom = [...poZmene.values()].filter((model) => model.cenaOdSkladom).length;
+    const { skupiny, letaky } = katalogyPodla(upravy);
+    const katalogov = skupiny.flatMap((s) => s.katalogy).filter((k) => !k.skryty).length;
+    const letakov = letaky.filter((l) => !l.skryty).length;
     const mena = [...new Set(zmeny.map((z) => z.nazov))];
     const riadok = (kam: string, nadpis: string, popis: string) =>
       h('a', { class: 'riadok', href: kam }, h('span', null, h('strong', null, nadpis), h('span', { class: 'male skrat' }, popis)), ikona('dalej'));
     return {
-      titul: 'Ceny na webe',
+      titul: 'Ceny a katalógy',
       podtitul: `Naposledy zverejnené ${web.historia[0] ? kedy(web.historia[0].kedy) : denPovodnych()}`,
       zalozka: 'web',
       obsah: h(
@@ -59,7 +64,12 @@ export const obrazovkaWeb = () =>
               h('p', null, `${mena.length > 4 ? `${mena.slice(0, 3).join(', ')} a ďalšie` : vymenuj(mena)}. Zákazníci zatiaľ vidia pôvodný stav.`),
               h('div', { class: 'karta__akcie' }, h('a', { class: 'tlacidlo tlacidlo--zlte', href: '#zverejnit' }, 'Pozrieť a zverejniť')),
             ),
-          riadok('#ceny', 'Ceny dverí', `${sklonuj(skladom, 'model', 'modely', 'modelov')} skladom, spolu ${poZmene.size}`),
+          h(
+            'div',
+            null,
+            riadok('#ceny', 'Ceny dverí', `${sklonuj(skladom, 'model', 'modely', 'modelov')} skladom, spolu ${poZmene.size}`),
+            riadok('#katalogy', 'Katalógy a letáky', `${sklonuj(katalogov, 'katalóg', 'katalógy', 'katalógov')} a ${sklonuj(letakov, 'leták', 'letáky', 'letákov')}`),
+          ),
         ),
         h(
           'section',
@@ -106,7 +116,8 @@ async function zverejni(zmeny: Zmena[], stav: Web, spustac: HTMLButtonElement) {
     { navrh: stav.navrh, cislo: stav.cislo, popis: popisZmien(zmeny) },
     { kam: '#zverejnenie', tlacidlo: spustac, obnov: obnovWeb },
   );
-  if (odpoved && odpoved.vysledok !== 'ok') await medzitym();
+  if (odpoved?.vysledok === 'subor') hlas('Jeden z nahratých súborov už v úložisku nie je. Vyberte ho pri katalógu alebo letáku znova.', true);
+  else if (odpoved && odpoved.vysledok !== 'ok') await medzitym();
 }
 
 function upozornenieNaLetaky(zmeny: Zmena[], upravy: Upravy): Dieta {
@@ -120,6 +131,7 @@ function upozornenieNaLetaky(zmeny: Zmena[], upravy: Upravy): Dieta {
     { class: 'varovanie' },
     h('p', null, h('strong', null, `${[letak && 'Na letáku', katalog && `${letak ? 'v' : 'V'} katalógu`].filter(Boolean).join(' a ')} ostane stará cena.`), ' Zákazník ju tam uvidí.'),
     h('ul', null, veci.slice(0, 5).map((vec) => h('li', null, vec)), veci.length > 5 && h('li', null, `a ďalšie: ${veci.length - 5}`)),
+    letak && h('a', { class: 'tlacidlo', href: '#letaky' }, 'Vymeniť alebo skryť leták'),
   );
 }
 
@@ -146,11 +158,13 @@ export const obrazovkaZverejnit = () =>
       };
     }
     const obrazok = (zmena: Zmena) => {
+      if (jeKatalogova(zmena.kluc)) return obrazokZmeny(zmena.kluc);
       const model = modely.find((m) => m.id === zmena.modely[0]);
-      return model ? obrazokModelu(model) : '';
+      return mini(model ? obrazokModelu(model) : '');
     };
-    // Na ukážku jeden model z každej zmeny.
-    const ukazky = [...new Set(zmeny.flatMap((z) => z.modely.find((id) => poZmene.has(id)) ?? []))];
+    // Na ukážku jeden model z každej zmeny, potom katalógy a letáky.
+    const ukazaneModely = [...new Set(zmeny.flatMap((z) => z.modely.find((id) => poZmene.has(id)) ?? []))];
+    const ukazky = [...ukazaneModely.map((id) => () => kartaWebu(poZmene.get(id)!)), ...zmeny.flatMap(({ kluc }) => (kartaPreZakaznika(kluc) ? [() => kartaPreZakaznika(kluc)] : []))];
     return {
       ...spolocne,
       podtitul: 'Pozrite si ich ešte raz. Zákazníci ich zatiaľ nevidia.',
@@ -171,7 +185,7 @@ export const obrazovkaZverejnit = () =>
                 h(
                   'li',
                   { class: 'zmena' },
-                  mini(obrazok(zmena)),
+                  obrazok(zmena),
                   h(
                     'div',
                     null,
@@ -198,8 +212,8 @@ export const obrazovkaZverejnit = () =>
           h(
             'div',
             { class: 'nahlad nahlad--karty' },
-            ukazky.length === 0 && h('p', null, 'Tieto dvere na webe nebudú.'),
-            ukazky.slice(0, NAJVIAC_KARIET).map((id) => kartaWebu(poZmene.get(id)!)),
+            ukazky.length === 0 && h('p', null, zmeny.some((z) => !jeKatalogova(z.kluc)) ? 'Tieto dvere na webe nebudú.' : 'Na webe nepribudne nič nové.'),
+            ukazky.slice(0, NAJVIAC_KARIET).map((karta) => karta()),
             ukazky.length > NAJVIAC_KARIET && h('p', { class: 'male' }, `a ďalšie: ${ukazky.length - NAJVIAC_KARIET}`),
           ),
         ),
@@ -248,8 +262,9 @@ export const obrazovkaZverejnenie = () =>
       spat: ['#web', 'Web'],
       obsah: h('div', { class: 'formular' }, obsah),
     });
-    const ulozene = [krok('je', 'Zmeny sú uložené'), krok('je', 'Ceny sú skontrolované')];
+    const ulozene = [krok('je', 'Zmeny sú uložené'), krok('je', 'Zmeny sú skontrolované')];
     const cas = velkePrve(kedy(posledna.kedy));
+    const zverejnene = zmenyMedzi(predosla?.upravy ?? {}, posledna.upravy);
 
     switch (stavZverejnenia()) {
       case 'hotove':
@@ -259,16 +274,16 @@ export const obrazovkaZverejnenie = () =>
           h(
             'div',
             { class: 'hotovo', role: 'status' },
-            h('h2', null, `Zákazníci vidia ${zmienKoho(opisZmien(dvere.subor, predosla?.upravy ?? {}, posledna.upravy).length)}`),
+            h('h2', null, `Zákazníci vidia ${zmienKoho(zverejnene.length)}`),
             h('p', null, posledna.popis),
           ),
           h(
             'div',
             { class: 'akcie-hore' },
-            h('a', { class: 'tlacidlo', href: cesta('skladom/'), target: '_blank', rel: 'noopener' }, 'Otvoriť web'),
-            h('button', { type: 'button', class: 'tlacidlo tlacidlo--tiche', onclick: (e: Event) => void vrat(posledna.cislo - 1, tlacidlo(e)) }, 'Vrátiť späť'),
+            h('a', { class: 'tlacidlo', href: cesta(zverejnene.length > 0 && zverejnene.every((z) => jeKatalogova(z.kluc)) ? 'katalogy/' : 'skladom/'), target: '_blank', rel: 'noopener' }, 'Otvoriť web'),
+            !predosla?.chybaSubor && h('button', { type: 'button', class: 'tlacidlo tlacidlo--tiche', onclick: (e: Event) => void vrat(posledna.cislo - 1, tlacidlo(e)) }, 'Vrátiť späť'),
           ),
-          h('p', { class: 'male' }, 'Kto mal web otvorený tesne predtým, uvidí nové ceny najneskôr o 10 minút.'),
+          h('p', { class: 'male' }, 'Kto mal web otvorený tesne predtým, uvidí zmeny najneskôr o 10 minút.'),
         );
       case 'kluc':
         return obrazovka(
@@ -291,7 +306,7 @@ export const obrazovkaZverejnenie = () =>
             'div',
             { class: 'varovanie varovanie--cervene', role: 'alert' },
             h('h2', null, 'Web ostal taký, ako bol'),
-            h('p', null, 'Zákazníci vidia pôvodné ceny. Vaše zmeny sú uložené, nič sa nestratilo.'),
+            h('p', null, 'Zákazníci vidia to, čo predtým. Vaše zmeny sú uložené, nič sa nestratilo.'),
           ),
           h('ul', { class: 'kroky' }, ulozene, krok('zle', 'Nový web sa nepripravil', 'Služba, ktorá ho pripravuje, neodpovedá.')),
           h('div', { class: 'akcie-hore' }, h('button', { type: 'button', class: 'tlacidlo tlacidlo--zlte tlacidlo--siroke', onclick: (e: Event) => void skusZnova(e) }, 'Skúsiť znova')),
@@ -309,7 +324,7 @@ export const obrazovkaZverejnenie = () =>
 
 // --- História ---------------------------------------------------------------------------------------
 
-/** '2026-12-09' → '9. 12. 2026' – odkedy platia pôvodné ceny. */
+/** '2026-12-09' → '9. 12. 2026' – odkedy platí pôvodný stav. */
 const denPovodnych = () => dvere.subor.aktualizovane.split('-').map(Number).reverse().join('. ');
 const povodneCeny = () => `Pôvodné ceny z letákov a z katalógu ${dvere.subor.vydanieKatalogu.replace('Akciový katalóg ', '')}`;
 
@@ -327,7 +342,7 @@ async function vrat(kam: number, spustac: HTMLButtonElement) {
   const { cislo } = web;
   const ciel = upravyVerzie(kam);
   if (!ciel) return;
-  const zmeny = opisZmien(dvere.subor, web.upravy, ciel);
+  const zmeny = zmenyMedzi(web.upravy, ciel);
   const riadok = (z: Zmena) => `${z.nazov}: ${vymenuj(z.riadky.map((r) => (r.bolo ? `${r.bolo} → ${r.bude}` : malePrve(r.bude))))}`;
   const ano = await opytajSa({
     nadpis: `Vrátiť web na stav z ${casVerzie(kam)}?`,
@@ -340,7 +355,8 @@ async function vrat(kam: number, spustac: HTMLButtonElement) {
     { kam, cislo, popis: `Vrátené na stav z ${casVerzie(kam)}` },
     { kam: '#zverejnenie', tlacidlo: spustac, obnov: obnovWeb },
   );
-  if (odpoved && odpoved.vysledok !== 'ok') await medzitym();
+  if (odpoved?.vysledok === 'subor') hlas('Na tento stav sa vrátiť nedá, jeho PDF už nie je uložené.', true);
+  else if (odpoved && odpoved.vysledok !== 'ok') await medzitym();
 }
 
 export const obrazovkaHistoria = () =>
@@ -351,7 +367,9 @@ export const obrazovkaHistoria = () =>
         { class: 'riadok' },
         h('span', null, h('strong', null, nadpis), h('span', { class: 'male' }, popis)),
         cislo === web.cislo && h('span', { class: 'znacka' }, stavZverejnenia() === 'hotove' ? 'teraz' : 'ešte nie je na webe'),
-        !rovnake(upravyVerzie(cislo), web.upravy) &&
+        verzia(cislo)?.chybaSubor
+          ? h('span', { class: 'male riadok__pod' }, 'Vrátiť sa nedá, vtedajšie PDF už nie je uložené.')
+          : !rovnake(upravyVerzie(cislo), web.upravy) &&
           h(
             'span',
             { class: 'riadok__akcie' },
@@ -360,7 +378,7 @@ export const obrazovkaHistoria = () =>
       );
     return {
       titul: 'Čo sa zverejnilo',
-      podtitul: 'Ceny sa dajú vrátiť na ktorýkoľvek z týchto stavov.',
+      podtitul: 'Web sa dá vrátiť na ktorýkoľvek z týchto stavov.',
       zalozka: 'web',
       spat: ['#web', 'Web'],
       obsah: h(

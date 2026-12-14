@@ -16,6 +16,8 @@ export interface Obrazovka {
   formular?: boolean;
   /** Je vo formulári niečo, čo by sa odchodom stratilo? */
   neulozene?: () => boolean;
+  /** Upratanie pri odchode, napríklad zastaviť nahrávanie. */
+  zrus?: () => void;
   /** Pás, ktorý sa drží dole na obrazovke. */
   pas?: HTMLElement | false;
   obsah: Dieta;
@@ -58,7 +60,11 @@ export async function urob(
     // Zmena je uložená; keby sa nové údaje nenačítali hneď, prídu pri najbližšom obnovení.
     await obnov().catch(() => false);
     if (kam && window.location.hash !== kam) window.location.replace(kam);
-    else spojka.kresli();
+    else {
+      spojka.kresli();
+      // Vypnuté tlačidlo stratilo kurzor; po prekreslení sa vráti na to isté miesto.
+      if (tlacidlo?.id && document.activeElement === document.body) document.getElementById(tlacidlo.id)?.focus({ preventScroll: true });
+    }
     if (hotovo) hlas(hotovo);
     return odpoved;
   } catch (chyba) {

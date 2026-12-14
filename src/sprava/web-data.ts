@@ -1,16 +1,21 @@
 /**
- * CENY NA WEBE – údaje záložky Web: čo je zverejnené, čo je rozpracované a či je to už na internete.
+ * ÚDAJE ZÁLOŽKY WEB – čo je zverejnené, čo je rozpracované a či je to už na internete.
  *
- * Pôvodné ceny a obrázky sú v súbore sprava/dvere.json, úpravy majiteľa v databáze. Dokopy ich
- * spájajú tie isté pravidlá ako pri zostavení webu (src/lib/upravy.ts).
+ * Pôvodné ceny sú v súbore sprava/dvere.json, katalógy v sprava/katalogy.json, úpravy majiteľa
+ * v databáze. Dokopy ich spájajú tie isté pravidlá ako pri zostavení webu (src/lib/upravy.ts
+ * a src/lib/katalogy-upravy.ts).
  */
 import { cesta } from '../lib/cesta';
 import { rozbal, slug, type ModelDveri, type Subor } from '../lib/dvere-rozbal';
 import { prazdneFiltre, stavKarty, variantyModelu, type DekorTabulky } from '../lib/hladac-vyber';
 import { riadkyPodlaKluca, uprav, type MiestoRiadka, type Uprava, type Upravy } from '../lib/upravy';
+import { upravKatalogy, type UdajeSuborov, type ZoznamKatalogov } from '../lib/katalogy-upravy';
 import { opisZmien, spojUpravy, type Zmena } from '../lib/zmeny-cien';
+import { opisZmienKatalogov } from '../lib/zmeny-katalogov';
 import { volaj } from './data';
+import { h } from './dom';
 import { Odhlasene } from './prihlasenie';
+import { obrazokZUloziska, uprac } from './ulozisko';
 
 export type Navrh = Record<string, Uprava | null>;
 
@@ -20,6 +25,8 @@ export interface Verzia {
   kto: string;
   popis: string;
   upravy: Upravy;
+  /** Niektoré PDF tejto verzie už nie je uložené, nedá sa na ňu vrátiť. */
+  chybaSubor: boolean;
 }
 export interface Web {
   teraz: string;
@@ -28,11 +35,20 @@ export interface Web {
   upravy: Upravy;
   navrh: Navrh;
   zostavenie: { kedy: string | null; stav: 'ok' | 'caka' | 'kluc' | 'chyba' };
+  /** Súbory v úložisku, ktoré už netreba. */
+  zbytocne: string[];
   historia: Verzia[];
 }
 interface Dvere {
   subor: Subor;
   obrazky: { modely: Record<string, { src: string; dekor: string; vlastne: Record<string, string> } | undefined>; vzorky: Record<string, string | undefined> };
+}
+
+interface Katalogy {
+  zoznam: ZoznamKatalogov;
+  udaje: UdajeSuborov;
+  /** Pôvodné obálky a letáky podľa kľúča úpravy. */
+  obrazky: Record<string, { mala: string; velka: string } | undefined>;
 }
 
 /** Ako dlho sa čaká na nový web, kým správa povie, že sa to nepodarilo. */
@@ -41,11 +57,12 @@ const PYTAT_SA_MS = 5000;
 
 export let web: Web;
 export let dvere: Dvere;
+export let katalogy: Katalogy;
 /** Zverejnenie, ktoré je práve na internete; null = nepodarilo sa zistiť. */
 let naInternete: number | null = null;
 let nacitaneO = 0;
 
-export const jeNacitane = () => web !== undefined && dvere !== undefined;
+export const jeNacitane = () => web !== undefined && dvere !== undefined && katalogy !== undefined;
 export const starostUdajov = () => Date.now() - nacitaneO;
 export const pocetZmien = () => Object.keys(web?.navrh ?? {}).length;
 
@@ -56,7 +73,9 @@ async function suborWebu<T>(nazov: string, cache: RequestCache): Promise<T> {
   return (await odpoved.json()) as T;
 }
 
-/** Načíta stav cien. Vráti, či sa od minula niečo zmenilo. */
+let upratane = false;
+
+/** Načíta stav webu. Vráti, či sa od minula niečo zmenilo. */
 export async function nacitajWeb(): Promise<boolean> {
   const odtlacok = () => JSON.stringify([web && { ...web, teraz: '' }, naInternete, web && stavZverejnenia()]);
   const pred = odtlacok();
@@ -67,12 +86,20 @@ export async function nacitajWeb(): Promise<boolean> {
   web = nove;
   naInternete = verzia?.cislo ?? naInternete;
   nacitaneO = Date.now();
+  if (!upratane) {
+    upratane = true;
+    void uprac(web.zbytocne);
+  }
   return pred !== odtlacok();
 }
 
-/** Všetko, čo treba na obrazovky cien. */
+/** Všetko, čo treba na obrazovky záložky Web. */
 export async function nacitajVsetko(): Promise<void> {
-  await Promise.all([nacitajWeb(), dvere ?? suborWebu<Dvere>('dvere.json', 'no-cache').then((d) => (dvere = d))]);
+  await Promise.all([
+    nacitajWeb(),
+    dvere ?? suborWebu<Dvere>('dvere.json', 'no-cache').then((d) => (dvere = d)),
+    katalogy ?? suborWebu<Katalogy>('katalogy.json', 'no-cache').then((k) => (katalogy = k)),
+  ]);
 }
 
 /**
@@ -136,10 +163,30 @@ export function pohladNaDvere(): Pohlad {
     naWebe: modelyPodla(uprav(subor, web.upravy).subor),
     poZmene: modelyPodla(upraveny),
     hlavnaStranka: new Set(upraveny.hlavnaStranka.map((polozka) => slug(polozka.model))),
-    zmeny: opisZmien(subor, web.upravy, upravy),
+    zmeny: zmenyMedzi(web.upravy, upravy),
   };
   return pohlad;
 }
+
+/** Čo sa líši medzi dvomi stavmi webu: ceny, potom letáky a katalógy. */
+export const zmenyMedzi = (stare: Upravy, nove: Upravy): Zmena[] => [...opisZmien(dvere.subor, stare, nove), ...opisZmienKatalogov(katalogy.zoznam, katalogy.udaje, stare, nove)];
+
+// --- Pohľady na katalógy a letáky -----------------------------------------------------------------
+
+export const katalogyPodla = (upravy: Upravy) => upravKatalogy(katalogy.zoznam, katalogy.udaje, upravy);
+
+/** Obálka alebo leták. Pôvodný obrázok je hneď, nahratý sa dotiahne zo zamknutého úložiska; null = obálka nie je. */
+export function obrazokSuboru(kluc: string, cestaSuboru: string | null, velky = false): HTMLImageElement | null {
+  if (!cestaSuboru) {
+    const src = katalogy.obrazky[kluc]?.[velky ? 'velka' : 'mala'];
+    return src ? h('img', { alt: '', decoding: 'async', src }) : null;
+  }
+  const obrazok = h('img', { alt: '', decoding: 'async' });
+  obrazokZUloziska(`${cestaSuboru}.jpg`).then((src) => (obrazok.src = src), () => null);
+  return obrazok;
+}
+
+// --- Karta dverí ------------------------------------------------------------------------------------
 
 /** Cena, ktorú ukazuje karta dverí na webe: najnižšia skladom, inak najnižšia vôbec. */
 export const cenaOd = (model: ModelDveri) => model.cenaOdSkladom ?? model.cenaOd;

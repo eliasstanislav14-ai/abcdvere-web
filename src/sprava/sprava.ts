@@ -10,6 +10,7 @@ import { obrazovkaDnes } from './dnes';
 import { h, hlas, ikona, opytajSa, pole, type Dieta } from './dom';
 import { obrazovkaDopyt, obrazovkaDopyty } from './dopyty';
 import { obrazovkaHodiny } from './hodiny';
+import { obrazovkaKatalog, obrazovkaKatalogy, obrazovkaLetak, obrazovkaLetaky, obrazovkaNovyKatalog, obrazovkaNovyLetak } from './katalogy';
 import { jePrihlaseny, nastavHeslo, odhlas, Odhlasene, posliObnovuHesla, prihlas, zOdkazu } from './prihlasenie';
 import {
   obrazovkaBlokovat,
@@ -23,7 +24,7 @@ import {
 import { obrazovkaUpozornenia, priTuknuti, vypniUpozornenia, zistiUpozornenia } from './upozornenia';
 import { obrazovkaHistoria, obrazovkaWeb, obrazovkaZverejnenie, obrazovkaZverejnit } from './web';
 import { pocetZmien } from './web-data';
-import { obnovWeb } from './web-spolocne';
+import { ADRESY_KATALOGOV, obnovWeb } from './web-spolocne';
 
 const OBNOVIT_KAZDYCH_MS = 60_000;
 const NAJKRATSIE_HESLO = 10;
@@ -48,6 +49,12 @@ const OBRAZOVKY = new Map<string, (id: string) => Obrazovka | null>([
   ['web', obrazovkaWeb],
   ['ceny', obrazovkaCeny],
   ['cena', obrazovkaCena],
+  ['katalogy', obrazovkaKatalogy],
+  ['katalog', obrazovkaKatalog],
+  ['novy-katalog', obrazovkaNovyKatalog],
+  ['letaky', obrazovkaLetaky],
+  ['letak', obrazovkaLetak],
+  ['novy-letak', obrazovkaNovyLetak],
   ['zverejnit', obrazovkaZverejnit],
   ['zverejnenie', obrazovkaZverejnenie],
   ['historia', obrazovkaHistoria],
@@ -74,6 +81,7 @@ function stopa(): string | null {
 function kresli({ fokus = false } = {}) {
   const [nazov = '', id = ''] = window.location.hash.slice(1).split('/');
   if (nazov === 'heslo') return ukazNoveHeslo();
+  aktualna?.zrus?.();
   const obrazovka = (OBRAZOVKY.get(nazov) ?? obrazovkaDnes)(id)!;
   aktualna = obrazovka;
   aktualnaAdresa = window.location.hash;
@@ -113,6 +121,7 @@ function kresli({ fokus = false } = {}) {
       zalozka('hodiny', 'Hodiny'),
       zalozka('web', 'Web', pocetZmien(), 'nezverejnené'),
       h('a', { class: 'nav nav--pod', href: '#ceny', 'aria-current': ['ceny', 'cena'].includes(nazov) && 'page' }, 'Ceny dverí'),
+      h('a', { class: 'nav nav--pod', href: '#katalogy', 'aria-current': ADRESY_KATALOGOV.includes(nazov) && 'page' }, 'Katalógy a letáky'),
     ),
   );
   document.title = `${noveR + noveD > 0 ? `(${noveR + noveD}) ` : ''}${obrazovka.titul} – Správa ABC DVERE`;
@@ -146,7 +155,7 @@ function kresliPotichu() {
 async function obnovPotichu() {
   if (!aktualna || document.hidden) return;
   try {
-    // Zmeny cien od iného správcu stačí sledovať, kým je otvorená záložka Web.
+    // Zmeny webu od iného správcu stačí sledovať, kým je otvorená záložka Web.
     const [zmena, zmenaCien] = await Promise.all([nacitaj(), aktualna.zalozka === 'web' && obnovWeb()]);
     spojenie('');
     if (zmena || zmenaCien) kresliPotichu();
@@ -160,6 +169,7 @@ async function obnovPotichu() {
 // --- Prihlásenie -------------------------------------------------------------------------------
 
 function okno(nadpis: string, ...obsah: Dieta[]) {
+  aktualna?.zrus?.();
   aktualna = null;
   spojenie('');
   koren.className = 'prihlasenie';
@@ -275,7 +285,7 @@ async function otvor(): Promise<void> {
     );
   }
   kresli({ fokus: true });
-  // Upozornenia a ceny sa overia až potom – na rezervácie sa kvôli nim nečaká.
+  // Upozornenia a zmeny na webe sa overia až potom – na rezervácie sa kvôli nim nečaká.
   const [zmenaUpozorneni] = await Promise.all([zistiUpozornenia(), aktualna?.zalozka === 'web' || obnovWeb().catch(() => false)]);
   if (zmenaUpozorneni || pocetZmien() > 0 || window.location.hash === '#upozornenia') kresliPotichu();
 }
@@ -318,7 +328,7 @@ spojka.kresli = () => kresli();
 spojka.potichu = kresliPotichu;
 spojka.odhlasene = () => ukazPrihlasenie('Prihláste sa, prosím, znova.');
 
-/** Odchod z formulára s neuloženými cenami. Vráti, či sa naozaj odchádza. */
+/** Odchod z formulára s neuloženými zmenami. Vráti, či sa naozaj odchádza. */
 async function odchod(): Promise<boolean> {
   if (window.location.hash === aktualnaAdresa || !aktualna?.neulozene?.()) return true;
   const nechat = await opytajSa({

@@ -8,7 +8,8 @@ import { Odhlasene } from './prihlasenie';
 import { jeNacitane, kartaZakaznika, nacitajVsetko, nacitajWeb, pocetZmien, sleduj, starostUdajov, stavZverejnenia } from './web-data';
 
 const OBNOVIT_PO_MS = 30_000;
-const ADRESY_ZALOZKY = ['web', 'ceny', 'cena', 'zverejnit', 'zverejnenie', 'historia'];
+export const ADRESY_KATALOGOV = ['katalogy', 'katalog', 'novy-katalog', 'letaky', 'letak', 'novy-letak'];
+const ADRESY_ZALOZKY = ['web', 'ceny', 'cena', 'zverejnit', 'zverejnenie', 'historia', ...ADRESY_KATALOGOV];
 
 // --- Načítanie ---------------------------------------------------------------------------------
 
@@ -25,7 +26,7 @@ function strazZverejnenie() {
   });
 }
 
-/** Načíta stav cien znova. Vráti, či sa niečo zmenilo. */
+/** Načíta stav webu znova. Vráti, či sa niečo zmenilo. */
 export async function obnovWeb(): Promise<boolean> {
   const zmena = await nacitajWeb();
   strazZverejnenie();
@@ -76,7 +77,7 @@ export function sUdajmi(titul: string, obrazovka: () => Obrazovka): Obrazovka {
       ? h(
           'div',
           { class: 'formular' },
-          h('p', { class: 'varovanie' }, 'Ceny sa nepodarilo načítať. Skontrolujte internet a skúste to znova.'),
+          h('p', { class: 'varovanie' }, 'Údaje sa nepodarilo načítať. Skontrolujte internet a skúste to znova.'),
           h('button', { type: 'button', class: 'tlacidlo tlacidlo--zlte', onclick: skusZnova }, 'Skúsiť znova'),
         )
       : h('p', { class: 'male', role: 'status' }, 'Načítavam…'),

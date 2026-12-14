@@ -1053,7 +1053,24 @@ input[type='checkbox'] {
   height: 3.5rem;
 }
 
-.mini[data-skryte] {
+/* Obálka katalógu alebo leták. */
+.mini--obalka {
+  width: 3.25rem;
+  height: 4.5rem;
+}
+
+.mini--obalka img,
+.zmena > .mini--obalka img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  outline: 1px solid rgb(0 0 0 / 0.15);
+  outline-offset: -1px;
+}
+
+.mini[data-skryte],
+figure[data-skryte] img {
   opacity: 0.45;
   filter: grayscale(1);
 }
@@ -1442,6 +1459,126 @@ input[type='checkbox'] {
   background: #eef7f0;
 }
 
+/* --- Katalógy a letáky ------------------------------------------------------------------------------ */
+/* Obálka, ktorá je teraz na webe, a vedľa nej nová. */
+.vymena {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--r-4);
+}
+
+.vymena--jeden {
+  grid-template-columns: minmax(0, 14.5rem);
+}
+
+.vymena figure,
+.letaky figure {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.vymena img,
+.obalka-prazdna {
+  width: 100%;
+  aspect-ratio: 900 / 1273;
+  background: var(--letakova-siva);
+  object-fit: contain;
+  outline: 1px solid rgb(0 0 0 / 0.2);
+  outline-offset: -1px;
+}
+
+.obalka-prazdna {
+  display: grid;
+  place-content: center;
+  padding: 0.75rem;
+  background: repeating-linear-gradient(-58deg, #f3f4f6 0 14px, var(--papier) 14px 28px);
+  color: var(--kovanie);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.vymena figcaption,
+.letaky figcaption {
+  display: grid;
+  justify-items: start;
+  gap: 0.15rem;
+  font-size: var(--text-maly);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.vymena strong,
+.letaky strong {
+  font-weight: 700;
+}
+
+.o-subore {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--r-3);
+}
+
+.o-subore:has(> .varovanie:only-child) {
+  gap: 0;
+}
+
+.nahrava {
+  font-weight: 650;
+}
+
+.priebeh {
+  height: 0.75rem;
+  border: 2px solid var(--cierna);
+  background: var(--papier);
+}
+
+.priebeh i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--cierna);
+}
+
+.letaky {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--r-5) var(--r-3);
+}
+
+.letaky img {
+  width: 100%;
+  aspect-ratio: 1414 / 2000;
+  background: var(--letakova-siva);
+  object-fit: contain;
+  outline: 1px solid rgb(0 0 0 / 0.15);
+  outline-offset: -1px;
+}
+
+.letaky .riadok__akcie {
+  gap: var(--r-4);
+}
+
+/* Katalóg alebo leták v ukážke „Takto to uvidí zákazník“. */
+.wk--katalog > img,
+.wk--letak > img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 900 / 1273;
+  background: var(--letakova-siva);
+  object-fit: contain;
+}
+
+.wk__stiahnut {
+  width: fit-content;
+  margin-top: 0.3rem;
+  border-bottom: 2px solid var(--zlta);
+  font-weight: 700;
+}
+
 /* --- Hlásenia ------------------------------------------------------------------------------------- */
 .hlasenie {
   position: fixed;
@@ -1543,11 +1680,11 @@ input[type='checkbox'] {
   }
 
   /* Keď svieti časť záložky, celá záložka už nie. */
-  .nav[aria-current]:has(+ .nav--pod[aria-current]) {
+  .nav[aria-current]:has(~ .nav--pod[aria-current]) {
     background: none;
   }
 
-  .nav[aria-current]:has(+ .nav--pod[aria-current])::before {
+  .nav[aria-current]:has(~ .nav--pod[aria-current])::before {
     display: none;
   }
 
@@ -1599,6 +1736,10 @@ input[type='checkbox'] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--r-6);
     align-items: start;
+  }
+
+  .letaky {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .dve-stlpce--hodiny .stlpec {
