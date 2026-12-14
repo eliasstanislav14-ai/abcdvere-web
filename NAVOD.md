@@ -20,6 +20,23 @@ dajte vedieť Stanislavovi, ak má byť v niektorý deň zatvorené. Deň sa zap
 
 ---
 
+## Ceny bezpečnostných dverí SOFIA (pre majiteľa)
+
+Všetko je v správe webu: **Web → Ceny dverí → Bezpečnostné dvere SOFIA** (hore, nad ostatnými dverami).
+
+1. Prepíšte ceny, ktoré sa zmenili. Vpravo alebo dole hneď vidíte, čo uvidí zákazník.
+2. Ťuknite na **Uložiť návrh**. Na webe sa tým ešte nič nezmení.
+3. Dole ťuknite na **Pozrieť a zverejniť**, skontrolujte zmeny a zverejnite ich.
+
+**Ceny dverí píšte s DPH, montáž bez DPH.** Na webe je to pri nich takto napísané.
+
+**Cena „od“** je veľká cena na hlavnej stránke. Web ju sám nepočíta: keď zmeníte najlacnejšie dvere,
+prepíšte aj ju. Keby nesedela s cenníkom, správa sa pred uložením opýta.
+
+Po prvej zmene cien zmizne z webu veta „Cenník platí od 1. 3. 2025“, lebo už by neplatila.
+
+---
+
 ## Katalógy a letáky na stiahnutie (pre majiteľa)
 
 Všetko je v správe webu: **Web → Katalógy a letáky**.

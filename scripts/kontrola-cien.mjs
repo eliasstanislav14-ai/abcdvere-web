@@ -14,6 +14,9 @@
  *
  * Skript vie overiť, že cena na danej strane naozaj je. Nevie overiť, že patrí
  * práve k tomu modelu a dekoru – preto je tu aj tabuľka pre človeka.
+ *
+ * Cenník dverí SOFIA (`src/data/sofia.json`) porovná celý, cenu po cene, s jeho prepisom
+ * v `podklady/sofia/sofia-cennik.md`.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -374,6 +377,32 @@ async function zapisPdf() {
 }
 
 if (!BEZ_PDF) await zapisPdf();
+
+// ---------- cenník SOFIA ----------
+
+/** Každá cena ako „gray|100 mm|Šedá (RAL 7031)|479“, z prepisu cenníka aj z dátového súboru. */
+async function porovnajSofiu() {
+  const prepis = (await readFile(path.join(KOREN, 'podklady', 'sofia', 'sofia-cennik.md'), 'utf8')).replaceAll('\r\n', '\n');
+  const sofia = JSON.parse(await readFile(path.join(KOREN, 'src', 'data', 'sofia.json'), 'utf8'));
+  const vCenniku = new Set();
+  for (const [, sirka, tabulka] of prepis.matchAll(/^## Šírka zárubne (\d+) mm\n([\s\S]*?)(?=^#|^Pozn)/gm)) {
+    for (const [, typ, ina, farby, cena, biela] of tabulka.matchAll(/^\| (\w+)\**(?: \((\d+) mm\))? \| (.+?) \| (\d+) € \| (.+?) \|$/gm)) {
+      for (const farba of farby.replaceAll('*', '').replace(' Blaugrau', '').split(', ')) {
+        vCenniku.add([typ.toLowerCase(), `${ina ?? sirka} mm`, farba, farba === 'Biela' ? parseInt(biela, 10) : Number(cena)].join('|'));
+      }
+    }
+  }
+  // Prestige v tabuľke nie je; majiteľ napísal, že stojí ako Style.
+  const cenyStyle = [...vCenniku].filter((z) => z.startsWith('style|') && z.includes('|Dub Artist|')).map((z) => z.split('|'));
+  for (const [, zarubna, , cena] of cenyStyle) for (const farba of ['Light', 'Dark']) vCenniku.add(['prestige', zarubna, farba, cena].join('|'));
+  const naWebe = new Set(sofia.typy.flatMap((typ) => typ.riadky.flatMap((r) => r.farby.flatMap((farba) => r.ceny.map(([zarubna, cena]) => [typ.id, zarubna, farba, cena].join('|'))))));
+  const nesedi = [...[...vCenniku].filter((z) => !naWebe.has(z)).map((z) => `SOFIA: v cenníku je navyše ${z}`), ...[...naWebe].filter((z) => !vCenniku.has(z)).map((z) => `SOFIA: na webe je navyše ${z}`)];
+  if (!prepis.includes(`od ${sofia.cenaOd} € s DPH`)) nesedi.push(`SOFIA: cena „od ${sofia.cenaOd} €“ v cenníku nie je`);
+  if (!prepis.includes(`Montáž: ${sofia.montaz.cenaBezDph} € bez DPH`)) nesedi.push(`SOFIA: montáž ${sofia.montaz.cenaBezDph} € v cenníku nie je`);
+  nezhody.push(...nesedi);
+  console.log(`Cenník SOFIA: ${vCenniku.size} cien podľa farby a zárubne, cena „od“ a montáž – ${nesedi.length === 0 ? 'všetko sedí' : `nesedí ${nesedi.length}`}`);
+}
+await porovnajSofiu();
 
 // ---------- výpis ----------
 

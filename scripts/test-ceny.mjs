@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { dekoryRiadka, rozbal, slug } from '../src/lib/dvere-rozbal.ts';
 import { coPotvrdit, upravKatalogy, velkostText, zdrojJeNaWebe } from '../src/lib/katalogy-upravy.ts';
 import { opisZmienKatalogov } from '../src/lib/zmeny-katalogov.ts';
+import { cenyPolozky, KLUC_MONTAZ, KLUC_OD, opisZmienSofie, podozriveSofia, polozkySofie, upravaSofie, upravSofiu } from '../src/lib/sofia-ceny.ts';
 import { cenyRiadka, dostupnostRiadka, klucModelu, OBJEDNAVKA, riadkyPodlaKluca, uprav } from '../src/lib/upravy.ts';
 import { citajCenu, hodnotyRiadka, opisZmien, podozriveCeny, popisZmien, rozdielyOdLetakov, rovnake, skratMena, spojUpravy, upravaZHodnot } from '../src/lib/zmeny-cien.ts';
 
@@ -104,6 +105,37 @@ over('preklep aj krídlo drahšie než set naraz', otazka(KRIDLO[0], { kridlo: d
 const [prva, druha] = miesta.get(LAURENCIA).riadok.ceny.map((c) => c[1]);
 over('hrubší múr lacnejší', otazka(LAURENCIA, { 'ceny.0': druha + 5 }).map((o) => o.split(' Pre')[0]), ['ceny.1: Skontrolujte hrubší múr.']);
 over('rovnaká cena pre oba múry nevadí', otazka(LAURENCIA, { 'ceny.1': prva }), []);
+
+// --- Cenník SOFIA --------------------------------------------------------------------------------------
+const SOFIA = JSON.parse(readFileSync(new URL('../src/data/sofia.json', import.meta.url), 'utf8'));
+const polozky = polozkySofie(SOFIA);
+const STYLE_BIELA = 'riadok:sofia-style-biela';
+const zo = (kluc) => polozky.find((p) => p.kluc === kluc);
+const cenySofie = (upravy) => new Map(polozky.map((p) => [p.kluc, cenyPolozky(p, upravy)]));
+const otazkySofie = (kluc, upravy, stare = {}) => [...podozriveSofia(polozky, zo(kluc), cenySofie(stare), cenySofie(upravy))].map(([k, o]) => `${k}: ${o.nadpis} ${o.text}`);
+const noveSofia = { [KLUC_OD]: { ceny: { 'ceny.0': [479, 489] } }, [STYLE_BIELA]: { ceny: { 'ceny.1': [628, 640] } }, [KLUC_MONTAZ]: { ceny: { 'ceny.0': [245, 260] } } };
+const sofiaPo = upravSofiu(SOFIA, noveSofia);
+over('SOFIA: každá položka má vlastný kľúč, ktorý databáza prijme', [new Set(polozky.map((p) => p.kluc)).size, polozky.every((p) => /^riadok:[a-z0-9-]{1,160}$/.test(p.kluc) && p.ceny.every((c) => /^ceny\.[0-9]$/.test(c.kluc)))], [11, true]);
+over('SOFIA: kľúče sa neprekrývajú s ostatnými dverami', polozky.some((p) => miesta.has(p.kluc)), false);
+over('SOFIA: majiteľ mení každú cenu z cenníka', polozky.flatMap((p) => p.ceny.map((c) => c.cena)), [SOFIA.cenaOd, ...SOFIA.typy.flatMap((t) => t.riadky.flatMap((r) => r.ceny.map((c) => c[1]))), SOFIA.montaz.cenaBezDph]);
+over('SOFIA: nové ceny sa použijú', [sofiaPo.sofia.cenaOd, sofiaPo.sofia.typy.find((t) => t.id === 'style').riadky[1].ceny, sofiaPo.sofia.montaz.cenaBezDph, sofiaPo.zmenene, sofiaPo.neplatne], [489, [['100 mm', 576], ['170 mm', 640]], 260, true, []]);
+over('SOFIA: cena „od“ sa nepočíta z cien typov', upravSofiu(SOFIA, { 'riadok:sofia-gray-farby': { ceny: { 'ceny.0': [479, 450] } } }).sofia.cenaOd, 479);
+over('SOFIA: pôvodný súbor sa nemení', [SOFIA.cenaOd, upravSofiu(SOFIA, {}).zmenene], [479, false]);
+over('SOFIA: stará úprava po zmene súboru sa nepoužije', (({ neplatne, zmenene }) => [neplatne, zmenene])(upravSofiu(SOFIA, { [KLUC_OD]: { ceny: { 'ceny.0': [400, 420] } }, 'riadok:sofia-nic-farby': { ceny: { 'ceny.0': [1, 100] } } })), [[`${KLUC_OD} ceny.0`, 'riadok:sofia-nic-farby'], false]);
+over('SOFIA: úprava SOFIE sa nehlási pri ostatných dverách', [uprav(subor, noveSofia).neplatne, opisZmien(subor, {}, noveSofia)], [[], []]);
+over('SOFIA: formulár tam a späť', [upravaSofie(zo(STYLE_BIELA), cenyPolozky(zo(STYLE_BIELA), noveSofia)), upravaSofie(zo(STYLE_BIELA), cenyPolozky(zo(STYLE_BIELA), {}))], [noveSofia[STYLE_BIELA], null]);
+over('SOFIA: zmeny slovom', opisZmienSofie(SOFIA, {}, noveSofia).map((z) => [z.nazov, z.popis, ...z.riadky.map((r) => [r.co, r.bolo, r.bude].filter(Boolean).join(' ')), z.kratko]), [
+  ['SOFIA, cena „od“', 'na hlavnej stránke a v úvode stránky SOFIA', '479 € 489 €', 'SOFIA, cena „od“: 489 €'],
+  ['SOFIA Style', 'Biela', 'Zárubňa 170 mm 628 € 640 €', 'SOFIA Style biela: 640 €'],
+  ['SOFIA, montáž', 'cena bez DPH', '245 € 260 €', 'SOFIA, montáž: 260 €'],
+]);
+over('SOFIA: preklep', otazkySofie(STYLE_BIELA, { [STYLE_BIELA]: { ceny: { 'ceny.0': [576, 5760] } } }), [
+  'ceny.0: Nie je to preklep? 5 760 € je asi desaťkrát viac než dnešných 576 €.', 'ceny.1: Skontrolujte širšiu zárubňu. Zárubňa 170 mm (628 €) je lacnejšia než zárubňa 100 mm (5 760 €).',
+]);
+over('SOFIA: cena „od“, ktorá nesedí s cenníkom', [otazkySofie(KLUC_OD, {}), otazkySofie(KLUC_OD, noveSofia), otazkySofie(KLUC_OD, { 'riadok:sofia-gray-farby': { ceny: { 'ceny.0': [479, 459] } } }), otazkySofie(KLUC_OD, noveSofia, noveSofia)], [
+  [], ['ceny.0: Cena „od“ nesedí s cenníkom. Najnižšia cena dverí v cenníku je 479 €, na hlavnej stránke bude „od 489 €“.'],
+  ['ceny.0: Cena „od“ nesedí s cenníkom. Najnižšia cena dverí v cenníku je 459 €, na hlavnej stránke bude „od 479 €“.'], [],
+]);
 
 // --- Katalógy a letáky ------------------------------------------------------------------------------
 const [ZOZNAM, UDAJE] = ['katalogy', 'katalogy-subory'].map((n) => JSON.parse(readFileSync(new URL(`../src/data/${n}.json`, import.meta.url), 'utf8')));

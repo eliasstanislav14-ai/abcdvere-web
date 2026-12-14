@@ -25,6 +25,8 @@ import { DIST, KOREN, zostavZDatabazy } from './zazemie/zostav.mjs';
 const NOVY_WEB = path.join(KOREN, 'test-vystupy', 'dist-nove-ceny');
 const KLEOPATRA = 'riadok:l2-kleopatra-dub-wotan';
 const snimka = (s, nazov) => odfot(s, `ceny-${nazov}`);
+/** Dvere v zozname bez riadka SOFIA, ktorý je nad filtrami vždy. */
+const MODEL = '.riadok--obr:not([data-sofia])';
 const cenaVPoli = (s, i = 0) => s.locator('.cena-pole input').nth(i);
 
 // =====================================================================================
@@ -37,25 +39,27 @@ async function zoznam(prehliadac, obrazovka, meno) {
   over((await nadpis(s)) === 'Ceny a katalógy' && (await textObsahu(s)).includes('23 modelov skladom, spolu 165'), 'úvod záložky s počtom modelov', await textObsahu(s));
   await s.click('a.riadok[href="#ceny"]');
   await s.waitForSelector('.riadok--obr');
-  over((await s.locator('.riadok--obr').count()) === 23, 'ukáže sa 23 modelov skladom');
+  over((await s.locator(MODEL).count()) === 23, 'ukáže sa 23 modelov skladom');
   over((await s.locator('.cakaju').count()) === 0, 'bez zmien nie je čierny pás');
   await s.click('[data-filter="objednavka"]');
   await s.waitForTimeout(200);
-  over((await s.locator('.riadok--obr').count()) === 154, 'na objednávku 154 modelov', await s.locator('.riadok--obr').count());
+  over((await s.locator(MODEL).count()) === 154, 'na objednávku 154 modelov', await s.locator(MODEL).count());
   const bezObrazka = await s.$$eval('.riadok--obr', (r) => r.filter((e) => !e.querySelector('img')).map((e) => e.querySelector('strong').textContent));
   over(bezObrazka.length === 0, 'každý model má obrázok', bezObrazka);
 
   await s.fill('#hladat', 'frézia 1');
-  over((await s.locator('.riadok--obr').count()) >= 1 && (await s.locator('.riadok--obr strong').first().textContent()) === 'Frézia 1', 'hľadanie s diakritikou');
+  over((await s.locator(MODEL).count()) >= 1 && (await s.locator(`${MODEL} strong`).first().textContent()) === 'Frézia 1', 'hľadanie s diakritikou');
   await s.fill('#hladat', 'KLEO');
-  over((await s.locator('.riadok--obr').count()) === 1, 'hľadanie začiatku slova, vo všetkých dverách');
-  over(cisty(await s.locator('.riadok--obr').innerText()) === 'Kleopatra 6 dekorov od 175 €', 'riadok modelu', cisty(await s.locator('.riadok--obr').innerText()));
+  over((await s.locator('.riadok--obr:visible').count()) === 1, 'hľadanie začiatku slova, vo všetkých dverách');
+  over(cisty(await s.locator(MODEL).innerText()) === 'Kleopatra 6 dekorov od 175 €', 'riadok modelu', cisty(await s.locator(MODEL).innerText()));
   await s.fill('#hladat', 'porta');
   over((await s.locator('h2.skupina').allTextContents()).join() === 'Porta', 'hľadanie podľa výrobcu');
   await s.fill('#hladat', 'qqq');
   over(await cakaj(s, 'Také dvere tu nie sú'), 'keď sa nič nenájde, povie to');
+  await s.fill('#hladat', 'sofia');
+  over((await s.locator('.riadok--obr:visible').count()) === 1 && cisty(await s.locator('[data-sofia]').innerText()) === 'Bezpečnostné dvere SOFIA 6 typov a montáž od 479 €' && !(await textObsahu(s)).includes('Také dvere tu nie sú'), 'SOFIA sa dá nájsť', cisty(await s.locator('[data-sofia]').innerText()));
   await s.fill('#hladat', 'kleopatra');
-  await s.click('.riadok--obr');
+  await s.click(MODEL);
   await s.waitForSelector('.ponuka');
   over((await nadpis(s)) === 'Kleopatra', 'ťuknutím sa otvorí úprava');
   await s.click('.app__hore a.spat');
@@ -148,7 +152,7 @@ async function formular(prehliadac, obrazovka, meno) {
   over((await nadpis(s)) === 'Ceny dverí', 'odísť sa dá aj bez uloženia');
   await s.click('[data-filter="zmenene"]');
   await s.waitForTimeout(200);
-  over((await s.locator('.riadok--obr').count()) === 1, 'filter „Zmenené“ ukáže len Kleopatru');
+  over((await s.locator(MODEL).count()) === 1, 'filter „Zmenené“ ukáže len Kleopatru');
 
   // Výpadok pri ukladaní.
   await na(s, '#cena/kleopatra');
@@ -177,6 +181,78 @@ async function formular(prehliadac, obrazovka, meno) {
   over((await textObsahu(s)).includes('Spoločná cena pre 6 modelov: Laurencia 1 až 6.'), 'pri spoločnej cene povie, ktorých modelov sa týka');
   await na(s, '#cena/taky-model-nie-je');
   over((await nadpis(s)) === 'Ceny dverí', 'neznámy model ukáže zoznam');
+  over(bezSietovych(chyby).length === 0, 'bez chýb v konzole', bezSietovych(chyby).slice(0, 2));
+  await kontext.close();
+}
+
+// =====================================================================================
+// Cenník SOFIA: cena „od“, všetky typy, biela a montáž
+// =====================================================================================
+const SOFIA = (polozka) => `riadok:sofia-${polozka}`;
+const poleSofie = (s, polozka, i = 0) => s.locator(`[id="riadok-sofia-${polozka}-ceny-${i}"]`);
+
+async function cennikSofia(prehliadac, obrazovka, meno) {
+  cast(`Cenník SOFIA – ${meno}, ${obrazovka.nazov} px`);
+  await vycisti();
+  const { s, kontext, chyby } = await otvor(prehliadac, obrazovka, '#ceny');
+  await s.click('[data-sofia]');
+  await s.waitForSelector('.ponuka');
+  over((await nadpis(s)) === 'Cenník SOFIA', 'otvorí sa zo zoznamu dverí');
+  const ceny = await s.$$eval('.cena-pole input', (p) => p.map((e) => Number(e.value)));
+  const cennik = JSON.parse(readFileSync(path.join(KOREN, 'src/data/sofia.json'), 'utf8'));
+  const vsetky = [cennik.cenaOd, ...cennik.typy.flatMap((t) => t.riadky.flatMap((r) => r.ceny.map((c) => c[1]))), cennik.montaz.cenaBezDph];
+  over(ceny.join() === vsetky.join() && ceny.length === 20, `je v ňom všetkých ${ceny.length} cien z cenníka`, ceny);
+  const popisky = await s.$$eval('.cena-riadok label', (p) => p.map((e) => e.textContent.replace(/\u00a0/g, ' ')));
+  over(popisky[0] === 'Cena „od“ s DPH' && popisky.includes('Biela, zárubňa 160 mm') && popisky.at(-1) === 'Montáž bez DPH', 'popisky hovoria, ktorá cena je s DPH a ktorá bez', popisky);
+  await snimka(s, `sofia-${obrazovka.nazov}`);
+  await tlacidlo(s, 'Uložiť návrh').click();
+  over(await cakaj(s, 'Nič sa nezmenilo'), 'bez zmeny sa nič neukladá');
+
+  // Nová cena, náhľad, otázka na cenu „od“.
+  await poleSofie(s, 'style-biela', 1).fill('640');
+  over(cisty(await s.locator('.sk').innerText()).includes('170 mm 640 €'), 'náhľad sa mení hneď pri písaní', cisty(await s.locator('.sk').innerText()));
+  await poleSofie(s, 'montaz').fill('260');
+  await poleSofie(s, 'cena-od').fill('489');
+  await poleSofie(s, 'plus-farby', 0).fill('59 8o');
+  await tlacidlo(s, 'Uložiť návrh').click();
+  over((await textObsahu(s)).includes('1 cenu opravte a 1 cenu potvrďte.'), 'chybu nechá opraviť a na cenu „od“ sa opýta', (await textObsahu(s)).slice(0, 160));
+  over((await textObsahu(s)).includes('Najnižšia cena dverí v cenníku je 479 €, na hlavnej stránke bude „od 489 €“.'), 'povie, čo nesedí');
+  await s.waitForTimeout(300);
+  const fokus = await s.evaluate(kontrolaFokusu);
+  over(fokus === '' && (await s.evaluate(() => document.activeElement.id)) === 'riadok-sofia-cena-od-ceny-0', 'kurzor skočí na prvú cenu a nič ju nezakrýva', fokus);
+  over(Object.keys(await navrh()).length === 0, 'v databáze nič nie je');
+  await snimka(s, `sofia-otazka-${obrazovka.nazov}`);
+  await poleSofie(s, 'plus-farby', 0).fill('598');
+  await tlacidlo(s, 'Áno, nechať od 489 €').click();
+  over(await cakaj(s, 'Uložené do návrhu'), 'po potvrdení sa to samo uloží');
+  const ulozene = await navrh();
+  over(JSON.stringify(Object.fromEntries(Object.entries(ulozene).sort())) === JSON.stringify({
+    [SOFIA('cena-od')]: { ceny: { 'ceny.0': [479, 489] } }, [SOFIA('montaz')]: { ceny: { 'ceny.0': [245, 260] } }, [SOFIA('style-biela')]: { ceny: { 'ceny.1': [628, 640] } },
+  }), 'v návrhu sú presne tri zmeny', ulozene);
+
+  // Odchod s neuloženou cenou, zoznam a zverejnenie.
+  await poleSofie(s, 'gray-farby').fill('480');
+  await s.click('.app__hore a.spat');
+  over(await cakaj(s, 'Zmeny ešte nie sú uložené'), 'odchod s neuloženou cenou sa opýta');
+  await tlacidlo(s, 'Odísť bez uloženia').click();
+  await s.waitForSelector('[data-sofia]');
+  over(cisty(await s.locator('[data-sofia]').innerText()).toLowerCase().replace('bolo479', 'bolo 479').includes('zmenené bolo 479 € od 489 €'), 'v zozname vidno, že sa SOFIA mení', cisty(await s.locator('[data-sofia]').innerText()));
+  await na(s, '#zverejnit');
+  const obsah = await textObsahu(s);
+  over((await s.locator('.zmena').count()) === 3 && ['SOFIA Style', 'SOFIA, montáž', '628 €', '640 €', '260 €'].every((t) => obsah.includes(t)), 'pred zverejnením vidno všetky tri zmeny', obsah);
+  over((await s.locator('.sk').count()) === 1 && (await s.locator('.wk').count()) === 0 && (await s.$$eval('.zmena img', (o) => o.every((i) => i.src))), 'a náhľad cenníka');
+  await snimka(s, `sofia-zverejnit-${obrazovka.nazov}`);
+  await s.locator('.zmena', { hasText: 'montáž' }).locator('button').click();
+  await tlacidlo(s, 'Áno, zahodiť').click();
+  over(await cakaj(s, 'Zmena je zahodená'), 'jedna zmena sa dá zahodiť');
+  await tlacidlo(s, 'Zverejniť 2 zmeny').click();
+  over(await cakaj(s, 'Pripravuje sa nový web'), 'zverejnenie sa rozbehne');
+  await github(204);
+  naInternete(1);
+  over(await cakaj(s, 'Je to na webe', 12_000), 'a dobehne');
+  over((await s.locator('a.tlacidlo', { hasText: 'Otvoriť web' }).getAttribute('href')).endsWith('/bezpecnostne-dvere-sofia/'), '„Otvoriť web“ ukáže stránku SOFIA');
+  await na(s, '#sofia');
+  over((await poleSofie(s, 'cena-od').inputValue()) === '489' && cisty(await s.locator('.cena-riadok .male').first().textContent()) === 'bez zmeny', 'cenník ukazuje zverejnenú cenu');
   over(bezSietovych(chyby).length === 0, 'bez chýb v konzole', bezSietovych(chyby).slice(0, 2));
   await kontext.close();
 }
@@ -309,8 +385,16 @@ async function kruh(prehliadac) {
   await s.click('#ukazat');
   await tlacidlo(s, 'Uložiť návrh').click();
   await s.waitForFunction(() => document.querySelector('.cakaju')?.textContent.includes('2 zmeny'));
+  // SOFIA: cena „od“, jeden typ v bielej a montáž.
+  await na(s, '#sofia');
+  await poleSofie(s, 'cena-od').fill('489');
+  await poleSofie(s, 'gray-farby').fill('489');
+  await poleSofie(s, 'retro-farby').fill('489');
+  await poleSofie(s, 'modern-biela', 1).fill('624');
+  await poleSofie(s, 'montaz').fill('260');
+  await ulozNavrh(s);
   await s.click('.cakaju a');
-  await tlacidlo(s, 'Zverejniť 2 zmeny').click();
+  await tlacidlo(s, 'Zverejniť 7 zmien').click();
   await cakaj(s, 'Pripravuje sa nový web');
   await github(204);
 
@@ -321,6 +405,11 @@ async function kruh(prehliadac) {
   over(kleopatra.includes('179,-') && !kleopatra.includes('175,-'), 'na /skladom/ stojí Kleopatra 179,-');
   over(!sklad.includes('data-model="Binito 20"') && sklad.includes('data-model="Negra pokoj"'), 'Binito 20 tam už nie je, ostatné áno');
   over(ZIP(stranka(NOVY_WEB, 'index.html')).includes('179 €'), 'nová cena je aj na hlavnej stránke');
+  const uvodNovy = ZIP(stranka(NOVY_WEB, 'index.html'));
+  over(uvodNovy.includes('od 489 € s DPH') && !uvodNovy.includes('od 479 €'), 'SOFIA: nová cena „od“ na hlavnej stránke');
+  const sofia = ZIP(stranka(NOVY_WEB, 'bezpecnostne-dvere-sofia/index.html'));
+  over(['od 489 €', '624 €', '260 €', 'bez DPH'].every((t) => sofia.includes(t)) && !/479 €|617 €|245 €/.test(sofia), 'SOFIA: nové ceny typov aj montáže na jej stránke', sofia.match(/.{20}(479|617|245) €.{10}/)?.[0]);
+  over(!sofia.includes('Cenník platí od'), 'SOFIA: dátum starého cenníka po zmene cien zmizne');
   const dnes = new Intl.DateTimeFormat('sk', { timeZone: 'Europe/Bratislava' }).format(new Date()).replace(/\s/g, ' ');
   over(ZIP(sklad).includes(`aktualizované ${dnes}`), 'dátum aktualizácie je dnešný', ZIP(sklad).match(/aktualizované [\d. ]+/)?.[0]);
   over(ZIP(stranka(NOVY_WEB, 'katalogy/index.html')) === ZIP(stranka(DIST, 'katalogy/index.html')), 'stránka s letákmi ostala, ako bola');
@@ -411,13 +500,14 @@ async function vzhlad(prehliadac, meno) {
     await sprava('_uloz', {
       zmeny: [
         { kluc: KLEOPATRA, hodnota: { ceny: { 'ceny.0': [175, 1790] }, stitok: true, dostupnost: 'objednavka', skryte: ['dub-wotan', 'biela'] }, predtym: null },
+        { kluc: SOFIA('plus-farby'), hodnota: { ceny: { 'ceny.0': [598, 19999], 'ceny.1': [659, 19999] } }, predtym: null },
         ...['decorato-10', 'nemezia-14', 'binito-20', 'porta-decor-p'].map((m) => ({ kluc: `model:${m}`, hodnota: { skryty: true }, predtym: null })),
       ],
     });
     await s.reload({ waitUntil: 'networkidle' });
     await s.waitForSelector('.karta--nova');
     await skontroluj('úvod so zmenami');
-    for (const hash of ['ceny/skladom', 'ceny/zmenene', 'cena/kleopatra', 'cena/laurencia-1', 'cena/norma-decor-1', 'cena/decorato-10', 'cena/extreme-rc3', 'zverejnit']) {
+    for (const hash of ['ceny/skladom', 'ceny/zmenene', 'cena/kleopatra', 'cena/laurencia-1', 'cena/norma-decor-1', 'cena/decorato-10', 'cena/extreme-rc3', 'sofia', 'zverejnit']) {
       await na(s, `#${hash}`);
       await s.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
       await skontroluj(hash);
@@ -474,6 +564,8 @@ await spustCasti({
   'zoznam-safari': ({ safari }) => zoznam(safari, TELEFON, 'Safari'),
   formular: ({ chrome }) => formular(chrome, POCITAC, 'Chrome'),
   'formular-safari': ({ safari }) => formular(safari, TELEFON, 'Safari'),
+  sofia: ({ chrome }) => cennikSofia(chrome, POCITAC, 'Chrome'),
+  'sofia-safari': ({ safari }) => cennikSofia(safari, TELEFON, 'Safari'),
   dvaja: ({ chrome }) => dvaja(chrome),
   vypadok: ({ chrome }) => vypadok(chrome),
   zverejnenie: ({ chrome }) => zverejnenie(chrome, POCITAC, 'Chrome'),
