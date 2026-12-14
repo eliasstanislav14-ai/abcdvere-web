@@ -1,12 +1,14 @@
 /**
  * SKÚŠKA ÚPRAV CIEN – pravidlá, podľa ktorých správa aj zostavenie webu menia ceny,
- * popis zmien slovom a kontrola preklepov. Beží na skutočných dátach (dvere.json),
- * nič nikam neposiela.
+ * popis zmien slovom a kontrola preklepov; tak isto pravidlá pre katalógy a letáky.
+ * Beží na skutočných dátach (dvere.json, katalogy.json), nič nikam neposiela.
  *
  * Spustenie:  npm run test-ceny
  */
 import { readFileSync } from 'node:fs';
 import { dekoryRiadka, rozbal, slug } from '../src/lib/dvere-rozbal.ts';
+import { upravKatalogy, velkostText, zdrojJeNaWebe } from '../src/lib/katalogy-upravy.ts';
+import { opisZmienKatalogov } from '../src/lib/zmeny-katalogov.ts';
 import { cenyRiadka, dostupnostRiadka, klucModelu, OBJEDNAVKA, riadkyPodlaKluca, uprav } from '../src/lib/upravy.ts';
 import { citajCenu, hodnotyRiadka, opisZmien, podozriveCeny, popisZmien, rozdielyOdLetakov, rovnake, skratMena, spojUpravy, upravaZHodnot } from '../src/lib/zmeny-cien.ts';
 
@@ -102,6 +104,31 @@ over('preklep aj krídlo drahšie než set naraz', otazka(KRIDLO[0], { kridlo: d
 const [prva, druha] = miesta.get(LAURENCIA).riadok.ceny.map((c) => c[1]);
 over('hrubší múr lacnejší', otazka(LAURENCIA, { 'ceny.0': druha + 5 }).map((o) => o.split(' Pre')[0]), ['ceny.1: Skontrolujte hrubší múr.']);
 over('rovnaká cena pre oba múry nevadí', otazka(LAURENCIA, { 'ceny.1': prva }), []);
+
+// --- Katalógy a letáky ------------------------------------------------------------------------------
+const [ZOZNAM, UDAJE] = ['katalogy', 'katalogy-subory'].map((n) => JSON.parse(readFileSync(new URL(`../src/data/${n}.json`, import.meta.url), 'utf8')));
+const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const pdf = (n) => ({ cesta: `katalog/${uuid(n)}`, strany: 10, bajty: 3_000_000 });
+const katalog = (upravy, id) => upravKatalogy(ZOZNAM, UDAJE, upravy).skupiny.flatMap((s) => s.katalogy).find((k) => k.id === id);
+const poradie = (upravy, skupina) => upravKatalogy(ZOZNAM, UDAJE, upravy).skupiny.find((s) => s.id === skupina).katalogy.map((k) => k.id);
+const slovom = (stare, upravy) => opisZmienKatalogov(ZOZNAM, UDAJE, stare, upravy).map((z) => [z.nazov, ...z.riadky.map((r) => r.bude)]);
+const bezZmeny = upravKatalogy(ZOZNAM, UDAJE, {});
+over('bez úprav sú mená PDF pôvodné', bezZmeny.skupiny.flatMap((s) => s.katalogy).map((k) => k.pdf), ZOZNAM.skupiny.flatMap((s) => s.katalogy).map((k) => k.subor));
+over('nové PDF má názov podľa vydania', katalog({ 'katalog:akciovy-katalog': { rok: '2027/03', subor: pdf(1) } }, 'akciovy-katalog').pdf, 'akciovy-katalog-2027-03.pdf');
+over('zmena roka bez súboru názov PDF nemení', katalog({ 'katalog:akciovy-katalog': { rok: '2027' } }, 'akciovy-katalog').pdf, 'akciovy-katalog-2026-10.pdf');
+over('dva rovnaké názvy PDF sa rozlíšia', new Set(upravKatalogy(ZOZNAM, UDAJE, {
+  'katalog:a': { novy: { skupina: 'interierove', dvere: true }, nazov: 'A', rok: 'b', subor: pdf(1) }, 'katalog:a-b': { novy: { skupina: 'interierove', dvere: true }, nazov: 'A b', subor: pdf(2) },
+}).skupiny.flatMap((s) => s.katalogy).map((k) => k.pdf)).size, 12);
+over('Invado sa nedá odomknúť úpravou', (({ skryty, zamknuty, cesta }) => [skryty, zamknuty, cesta])(katalog({ 'katalog:invado': { nazov: 'X', subor: pdf(1) } }, 'invado')), [true, true, null]);
+over('nový katalóg bez súboru sa nepoužije', upravKatalogy(ZOZNAM, UDAJE, { 'katalog:x': { novy: { skupina: 'interierove', dvere: true }, nazov: 'X' } }).neplatne, ['katalog:x']);
+over('poradie s neznámym a chýbajúcim katalógom', poradie({ 'poradie:najpredavanejsie': { ids: ['nic', 'katalog-skladoviek'] } }, 'najpredavanejsie'), ['katalog-skladoviek', 'akciovy-katalog']);
+over('skrytý leták už nie je zdroj ceny', [zdrojJeNaWebe('L2', {}), zdrojJeNaWebe('L2', { 'letak:l2': { skryty: true } }), zdrojJeNaWebe('AK', { 'katalog:akciovy-katalog': { subor: pdf(1) } })], [true, false, false]);
+over('skrytý leták upozornenie na starú cenu nedá', rozdielyOdLetakov(subor, zmeny, { ...nove, 'letak:l2': { skryty: true } }).map((r) => r.zdroj), ['Akciový katalóg 2026/10']);
+over('zmeny slovom', slovom({}, { 'katalog:akciovy-katalog': { rok: '2027/03', subor: pdf(1) }, 'letak:l1': { skryty: true }, 'letak:n-1': { novy: true, nazov: 'Zima', subor: { cesta: `letak/${uuid(3)}` } } }), [
+  ['Leták Nová akcia 1', 'Skryje sa z webu'], ['Leták Zima', 'Pribudne na webe'], ['Akciový katalóg', 'Nové PDF', '2027/03'],
+]);
+over('návrat slovom', slovom({ 'katalog:akciovy-katalog': { rok: '2027/03', subor: pdf(1) } }, {}), [['Akciový katalóg', 'Vráti sa pôvodné PDF', '2026/10']]);
+over('veľkosti', [36584843, 3412070, 52428800].map(velkostText), ['35 MB', '3,3 MB', '50 MB']);
 
 console.log(chyby === 0 ? `VŠETKO V PORIADKU – ${pocet} skúšok.` : `${chyby} chýb z ${pocet}.`);
 process.exitCode = chyby === 0 ? 0 : 1;

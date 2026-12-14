@@ -11,103 +11,20 @@
  *             npm run kontrola-ceny -- formular   (len vybrané časti, názvy sú dole v súbore)
  * Výstup:     snímky `ceny-*.png` v test-vystupy/snimky/
  */
-import { chromium, webkit } from 'playwright';
 import { spawn } from 'node:child_process';
 import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { kontrolaFokusu, kontrolaRozlozenia } from './lib/rozlozenie.mjs';
-import { spustServer } from './lib/server-dist.mjs';
-import { SPRAVCA } from './zazemie/databaza.mjs';
-import { spustZazemie, UCET, VEREJNY_KLUC } from './zazemie/server.mjs';
-import { DIST, KOREN, zostavSoZazemim, zostavZDatabazy } from './zazemie/zostav.mjs';
+import { kontrolaFokusu } from './lib/rozlozenie.mjs';
+import {
+  bezSietovych, cakaj, cast, cisty, db, github, kontrolaVzhladu, na, nadpis, naInternete, navrh, otvor, over, POCITAC, snimka as odfot, sprava, spustCasti,
+  TELEFON, textObsahu, tlacidlo, ulozNavrh, vycisti, WEB, z,
+} from './lib/skuska-webu.mjs';
+import { VEREJNY_KLUC } from './zazemie/server.mjs';
+import { DIST, KOREN, zostavZDatabazy } from './zazemie/zostav.mjs';
 
-const CIEL = path.join(KOREN, 'test-vystupy', 'snimky');
 const NOVY_WEB = path.join(KOREN, 'test-vystupy', 'dist-nove-ceny');
-const POCITAC = { nazov: '1440', viewport: { width: 1440, height: 900 } };
-const TELEFON = { nazov: '390', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const KLEOPATRA = 'riadok:l2-kleopatra-dub-wotan';
-
-await mkdir(CIEL, { recursive: true });
-console.log('Zostavujem skúšobnú verziu webu…');
-zostavSoZazemim();
-
-const problemy = [];
-let vPoriadku = 0;
-let kde = '';
-function over(podmienka, popis, podrobnosti = '') {
-  if (podmienka) {
-    vPoriadku++;
-    console.log(`  ✓ ${popis}`);
-  } else {
-    const detail = typeof podrobnosti === 'string' ? podrobnosti : JSON.stringify(podrobnosti);
-    problemy.push(`${kde}: ${popis}${detail ? ` – ${detail}` : ''}`);
-    console.log(`  ! ${popis}${detail ? ` – ${detail}` : ''}`);
-  }
-}
-function cast(nazov) {
-  kde = nazov;
-  console.log(`\n${nazov}`);
-}
-
-const z = await spustZazemie();
-const { server: webServer, adresa: WEB } = await spustServer(DIST, '/abcdvere-web/');
-const SPRAVA = `${WEB}sprava/`;
-const db = async (sql, ...hodnoty) => (await z.db.pool.query(sql, hodnoty)).rows;
-const sprava = (f, p) => z.db.rpc(`sprava_web${f}`, p, { kto: SPRAVCA });
-const navrh = async () => (await sprava('')).navrh;
-/** Odpoveď GitHubu na posledné volanie. */
-const github = (kod) => db('insert into net._http_response (id, status_code, timed_out) select max(id), $1, false from net.volania', kod);
-/** Čo hovorí súbor verzia.json na „internete“. */
-const naInternete = (cislo) => writeFileSync(path.join(DIST, 'sprava', 'verzia.json'), JSON.stringify({ cislo, kedy: null, upravy: {} }));
-
-async function vycisti({ kluc = true } = {}) {
-  await db('delete from interne.web_navrh');
-  await db('delete from interne.web_verzie');
-  await db('delete from net._http_response');
-  await db('delete from net.volania');
-  await db('delete from vault.decrypted_secrets');
-  await db("update interne.web_zostavenie set kedy = null, poziadavka = null, bez_kluca = false");
-  await db("update public.spravcovia set meno = 'majiteľ'");
-  if (kluc) await db("insert into vault.decrypted_secrets values ('github_zostavenie', 'vymysleny-kluc')");
-  Object.assign(z.stav, { vypadok: false, meskanie: 0, teraz: '', platnostS: 3600 });
-  naInternete(0);
-}
-
-/** Prihlásená správa; zbiera chyby z konzoly. */
-async function otvor(prehliadac, obrazovka, hash = '#web', moznosti = {}) {
-  const { nazov, ...nastavenie } = obrazovka;
-  const kontext = await prehliadac.newContext({ ...nastavenie, locale: 'sk-SK', timezoneId: 'Europe/Bratislava', ...moznosti });
-  const s = await kontext.newPage();
-  const chyby = [];
-  s.on('console', (m) => m.type() === 'error' && chyby.push(m.text()));
-  s.on('pageerror', (e) => chyby.push(e.message));
-  await s.goto(SPRAVA + hash, { waitUntil: 'networkidle' });
-  await s.fill('[name=email]', UCET.email);
-  await s.fill('[name=heslo]', UCET.heslo);
-  await s.click('.formular button');
-  await s.waitForSelector('.app__nav');
-  await s.waitForFunction(() => !document.querySelector('.app__obsah')?.textContent.includes('Načítavam…'));
-  return { s, kontext, chyby };
-}
-async function na(s, hash) {
-  await s.evaluate((h) => (window.location.hash = h), hash);
-  await s.waitForTimeout(250);
-}
-const snimka = (s, nazov) => s.screenshot({ path: path.join(CIEL, `ceny-${nazov}.png`), fullPage: true });
-const nadpis = (s) => s.locator('h1').textContent();
-const tlacidlo = (s, text) => s.locator(`button:visible, a.tlacidlo:visible`, { hasText: text }).first();
-const cakaj = (s, text, cas = 6000) => s.getByText(text).first().waitFor({ timeout: cas }).then(() => true, () => false);
-const cisty = (text) => (text ?? '').replace(/[ \s]+/g, ' ').replaceAll('⁠', '').trim();
-const textObsahu = async (s) => cisty(await s.locator('.app__obsah').innerText());
-const pretecenie = (s) => s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-const bezSietovych = (chyby) => chyby.filter((c) => !/Failed to load resource|access control checks|due to access control|Load failed|net::ERR/.test(c));
-/** Uloží návrh a počká, kým sa formulár prekreslí podľa uloženého. */
-async function ulozNavrh(s) {
-  const stary = await s.$('.app__obsah form');
-  await tlacidlo(s, 'Uložiť návrh').click();
-  await s.waitForFunction((f) => !f.isConnected, stary, { timeout: 6000 });
-}
+const snimka = (s, nazov) => odfot(s, `ceny-${nazov}`);
 const cenaVPoli = (s, i = 0) => s.locator('.cena-pole input').nth(i);
 
 // =====================================================================================
@@ -117,7 +34,7 @@ async function zoznam(prehliadac, obrazovka, meno) {
   cast(`Zoznam dverí – ${meno}, ${obrazovka.nazov} px`);
   await vycisti();
   const { s, kontext, chyby } = await otvor(prehliadac, obrazovka);
-  over((await nadpis(s)) === 'Ceny na webe' && (await textObsahu(s)).includes('23 modelov skladom, spolu 165'), 'úvod záložky s počtom modelov', await textObsahu(s));
+  over((await nadpis(s)) === 'Ceny a katalógy' && (await textObsahu(s)).includes('23 modelov skladom, spolu 165'), 'úvod záložky s počtom modelov', await textObsahu(s));
   await s.click('a.riadok[href="#ceny"]');
   await s.waitForSelector('.riadok--obr');
   over((await s.locator('.riadok--obr').count()) === 23, 'ukáže sa 23 modelov skladom');
@@ -489,20 +406,7 @@ async function vzhlad(prehliadac, meno) {
   for (const sirka of [360, 390, 768, 1440]) {
     await vycisti();
     const { s, kontext, chyby } = await otvor(prehliadac, { nazov: String(sirka), viewport: { width: sirka, height: 900 }, deviceScaleFactor: 2 });
-    const skontroluj = async (nazov) => {
-      const r = await s.evaluate(kontrolaRozlozenia, { koren: '.app__obsah' });
-      over((await pretecenie(s)) <= 0 && r.length === 0, `${sirka}: ${nazov}`, r.slice(0, 3));
-      const nizke = await s.$$eval('.app__obsah :is(a, button, summary, input:not([type=checkbox], [type=radio]), select, label.volba)', (p) =>
-        p.filter((e) => e.offsetParent && !e.closest('p') && e.getBoundingClientRect().height < 43.5).map((e) => e.textContent.trim() || e.type));
-      over(nizke.length === 0, `${sirka}: ${nazov}: všetko je dosť veľké na prst`, nizke.slice(0, 4));
-      await s.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-      const schovane = await s.evaluate(() => {
-        const lista = [...document.querySelectorAll('.app__nav, .cakaju')].filter((e) => getComputedStyle(e).position === 'fixed').map((e) => e.getBoundingClientRect().top);
-        return document.querySelector('.app__obsah').lastElementChild.getBoundingClientRect().bottom > Math.min(...lista, Infinity);
-      });
-      over(!schovane, `${sirka}: ${nazov}: spodok nie je schovaný pod menu ani pásom`);
-      await s.evaluate(() => window.scrollTo(0, 0));
-    };
+    const skontroluj = (nazov) => kontrolaVzhladu(s, `${sirka}: ${nazov}`);
     await skontroluj('úvod bez zmien');
     await sprava('_uloz', {
       zmeny: [
@@ -555,8 +459,8 @@ async function vypadok(prehliadac) {
   z.stav.vypadok = true;
   await s.evaluate(() => caches?.keys?.().catch(() => null));
   await na(s, '#web');
-  const povie = await cakaj(s, 'Ceny sa nepodarilo načítať');
-  over(povie, 'povie, že sa ceny nenačítali', await textObsahu(s));
+  const povie = await cakaj(s, 'Údaje sa nepodarilo načítať');
+  over(povie, 'povie, že sa údaje nenačítali', await textObsahu(s));
   z.stav.vypadok = false;
   await tlacidlo(s, 'Skúsiť znova').click();
   over(await cakaj(s, '23 modelov skladom'), '„Skúsiť znova“ ich načíta');
@@ -565,37 +469,17 @@ async function vypadok(prehliadac) {
 
 // =====================================================================================
 
-const chrome = await chromium.launch({ channel: 'chrome' });
-const safari = await webkit.launch();
-const CASTI = {
-  zoznam: () => zoznam(chrome, POCITAC, 'Chrome'),
-  'zoznam-safari': () => zoznam(safari, TELEFON, 'Safari'),
-  formular: () => formular(chrome, POCITAC, 'Chrome'),
-  'formular-safari': () => formular(safari, TELEFON, 'Safari'),
-  dvaja: () => dvaja(chrome),
-  vypadok: () => vypadok(chrome),
-  zverejnenie: () => zverejnenie(chrome, POCITAC, 'Chrome'),
-  'zverejnenie-safari': () => zverejnenie(safari, TELEFON, 'Safari'),
-  vzhlad: () => vzhlad(chrome, 'Chrome'),
-  'vzhlad-safari': () => vzhlad(safari, 'Safari'),
+await spustCasti({
+  zoznam: ({ chrome }) => zoznam(chrome, POCITAC, 'Chrome'),
+  'zoznam-safari': ({ safari }) => zoznam(safari, TELEFON, 'Safari'),
+  formular: ({ chrome }) => formular(chrome, POCITAC, 'Chrome'),
+  'formular-safari': ({ safari }) => formular(safari, TELEFON, 'Safari'),
+  dvaja: ({ chrome }) => dvaja(chrome),
+  vypadok: ({ chrome }) => vypadok(chrome),
+  zverejnenie: ({ chrome }) => zverejnenie(chrome, POCITAC, 'Chrome'),
+  'zverejnenie-safari': ({ safari }) => zverejnenie(safari, TELEFON, 'Safari'),
+  vzhlad: ({ chrome }) => vzhlad(chrome, 'Chrome'),
+  'vzhlad-safari': ({ safari }) => vzhlad(safari, 'Safari'),
   noc,
-  kruh: () => kruh(chrome),
-};
-const vybrane = process.argv.slice(2);
-try {
-  for (const [nazov, spusti] of Object.entries(CASTI)) {
-    if (vybrane.length > 0 && !vybrane.includes(nazov)) continue;
-    try {
-      await spusti();
-    } catch (chyba) {
-      over(false, 'skúška dobehla do konca', String(chyba.stack).slice(0, 600));
-    }
-  }
-} finally {
-  await chrome.close();
-  await safari.close();
-  webServer.close();
-  await z.zastav();
-}
-console.log(problemy.length === 0 ? `\nVŠETKO V PORIADKU – ${vPoriadku} kontrol.` : `\n${problemy.length} PROBLÉMOV, ${vPoriadku} v poriadku:\n- ${problemy.join('\n- ')}`);
-process.exit(problemy.length === 0 ? 0 : 1);
+  kruh: ({ chrome }) => kruh(chrome),
+});

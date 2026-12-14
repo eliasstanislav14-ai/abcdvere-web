@@ -21,6 +21,7 @@
     "kontrola-zvacsenie": "node scripts/kontrola-zvacsenie.mjs",
     "kontrola-etapa5": "node scripts/kontrola-etapa5.mjs",
     "kontrola-ceny": "node scripts/kontrola-ceny.mjs",
+    "kontrola-katalogy": "node scripts/kontrola-katalogy.mjs",
     "skuska-databazy": "node scripts/zazemie/skuska-databazy.mjs",
     "skuska-upozorneni": "node scripts/zazemie/skuska-upozorneni.mjs"
   },
