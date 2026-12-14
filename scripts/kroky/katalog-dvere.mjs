@@ -325,6 +325,31 @@ async function akoNaStrane(strana, obr) {
 }
 
 /**
+ * Pásy skla, ktoré katalóg položil cez dvere ako samostatné obrázky (Verte Premium E4 má
+ * základ z E3 a štvrtý pás navrchu). Bez nich by dvere na webe mali skla menej než v katalógu.
+ */
+async function pridajPasy(strana, dvere, obr, neskorsie) {
+  const v = obr.viditelne;
+  const [sirka, vyska] = [v.x1 - v.x0, v.y1 - v.y0];
+  const pasy = neskorsie.filter(({ viditelne: p }) => p.x0 >= v.x0 && p.x1 <= v.x1 && p.y0 >= v.y0 && p.y1 <= v.y1 && p.x1 - p.x0 > sirka * 0.4 && p.y1 - p.y0 < vyska * 0.1);
+  if (pasy.length === 0) return dvere;
+  const raw = (o) => ({ raw: { width: o.width, height: o.height, channels: o.kanaly } });
+  const vrstvy = [];
+  for (const pas of pasy) {
+    const o = await akoNaStrane(strana, pas);
+    const p = pas.viditelne;
+    const rozmer = { width: Math.round(((p.x1 - p.x0) / sirka) * dvere.width), height: Math.max(1, Math.round(((p.y1 - p.y0) / vyska) * dvere.height)), fit: 'fill' };
+    vrstvy.push({
+      input: await sharp(o.data, raw(o)).resize(rozmer).png().toBuffer(),
+      left: Math.round(((p.x0 - v.x0) / sirka) * dvere.width),
+      top: Math.round(((p.y0 - v.y0) / vyska) * dvere.height),
+    });
+  }
+  const { data, info } = await sharp(dvere.data, raw(dvere)).composite(vrstvy).raw().toBuffer({ resolveWithObject: true });
+  return { data, width: info.width, height: info.height, kanaly: info.channels };
+}
+
+/**
  * Oreže všetko, čo nie sú dvere:
  *  – priehľadné okraje a priehľadnú medzeru pod krídlom (obrázky s priehľadnosťou),
  *  – biely okraj a bielu medzeru pod krídlom (obrázky bez priehľadnosti): riadok alebo
@@ -566,7 +591,8 @@ async function modelyZKatalogu(subor, modely, potrebne, hlasenia) {
     const k = zoznam[0];
     const zaznam = stranyPdf.get(k.strana);
 
-    const naStraneObr = await akoNaStrane(zaznam.strana, k.obr);
+    const neskorsie = zaznam.obrazky.slice(zaznam.obrazky.indexOf(k.obr) + 1);
+    const naStraneObr = await pridajPasy(zaznam.strana, await akoNaStrane(zaznam.strana, k.obr), k.obr, neskorsie);
     let dvere = orezNaDvere(naStraneObr);
     if (k.zrkadlit) dvere = zrkadlo(dvere);
     const klucka = stranaKlucky(dvere);
