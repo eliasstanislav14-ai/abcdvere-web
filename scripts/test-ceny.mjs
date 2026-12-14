@@ -141,6 +141,10 @@ over('skrytý leták upozornenie na starú cenu nedá', rozdielyOdLetakov(subor,
 over('zmeny slovom', slovom({}, { 'katalog:akciovy-katalog': { rok: '2027/03', subor: pdf(1) }, 'letak:l1': { skryty: true }, 'letak:n-1': { novy: true, nazov: 'Zima', subor: { cesta: `letak/${uuid(3)}` } } }), [
   ['Leták Nová akcia 1', 'Skryje sa z webu'], ['Leták Zima', 'Pribudne na webe'], ['Akciový katalóg', 'Nové PDF', '2027/03'],
 ]);
+const VLASTNY = { novy: { skupina: 'interierove', dvere: true }, nazov: 'Zimný', subor: pdf(3) };
+over('zmazanie vlastného slovom', [
+  slovom({ 'katalog:zimny': VLASTNY }, {}), slovom({ 'katalog:zimny': { ...VLASTNY, skryty: true } }, {}), slovom({ 'letak:n-1': { novy: true, nazov: 'Zima', subor: { cesta: `letak/${uuid(2)}` } } }, {}),
+].map(([[nazov, bude]]) => [nazov, bude]), [['Zimný', 'Zmizne z webu'], ['Zimný', 'Odoberie sa, na webe už skrytý bol'], ['Leták Zima', 'Zmizne z webu']]);
 over('návrat slovom', slovom({ 'katalog:akciovy-katalog': { rok: '2027/03', subor: pdf(1) } }, {}), [['Akciový katalóg', 'Vráti sa pôvodné PDF', '2026/10']]);
 over('veľkosti', [36584843, 3412070, 52428800].map(velkostText), ['35 MB', '3,3 MB', '50 MB']);
 

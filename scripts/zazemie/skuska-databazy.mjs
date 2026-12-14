@@ -610,6 +610,15 @@ try {
   const vrat = async (c, potvrdene) => (await sprava('web_vrat', { kam: c, cislo: (await web()).cislo, ...(potvrdene && { potvrdene }) })).vysledok;
   over('pri návrate sa potvrdzuje tiež', (await vrat(kam - 1)) === 'potvrdit' && (await web()).cislo === kam && (await vrat(kam - 1, ['zlote', 'suhlas'])) === 'ok' && (await vrat(0)) === 'ok' && (await web()).cislo === kam + 2, [(await web()).cislo, kam]);
 
+  const VL = 'katalog:vlastny';
+  const vlastny = { novy: { skupina: 'interierove', dvere: true }, nazov: 'Vlastný', subor: pdf(6) };
+  await uloz([VL, vlastny]);
+  await pustit();
+  await uloz([VL, null, vlastny]);
+  over('zmazanie pridaného katalógu čaká na zverejnenie', VL in (await web()).navrh && (await web()).navrh[VL] === null && (await vidi(null)).some((m) => m.includes(uuid(6))), (await web()).navrh);
+  over('po zverejnení už na webe nie je a návštevník jeho súbor nevidí', (await pustit()) === 'ok' && !(VL in (await zverejnene()).upravy) && !(await vidi(null)).some((m) => m.includes(uuid(6))));
+  over('dá sa vrátiť, kým je súbor uložený', (await vrat((await web()).cislo - 1)) === 'ok' && VL in (await zverejnene()).upravy);
+
   // -------------------------------------------------------------------------
   cast('Mazanie údajov');
   await vycisti();

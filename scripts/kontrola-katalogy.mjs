@@ -506,6 +506,166 @@ async function letaky(prehliadac, obrazovka, meno) {
 }
 
 // =====================================================================================
+// Zmazanie toho, čo majiteľ sám pridal
+// =====================================================================================
+const NOVY_KATALOG = 'katalog:skusobny';
+/** Vlastný katalóg a leták rovno v návrhu, so súbormi v úložisku. */
+async function pridajVlastne() {
+  const cestaK = 'katalog/00000000-0000-4000-8000-0000000000a1';
+  const cestaL = 'letak/00000000-0000-4000-8000-0000000000a2';
+  const obrazok = await sharp(FOTKA).resize({ width: 900 }).jpeg().toBuffer();
+  const data = readFileSync(MALY);
+  for (const [meno, obsah] of [[`${cestaK}.pdf`, data], [`${cestaK}.jpg`, obrazok], [`${cestaL}.jpg`, obrazok]]) {
+    await db("insert into storage.objects (bucket_id, name) values ('katalogy', $1)", meno);
+    subory.set(meno, obsah);
+  }
+  return sprava('_uloz', {
+    zmeny: [
+      { kluc: NOVY_KATALOG, hodnota: { novy: { skupina: 'interierove', dvere: true }, nazov: 'Skúšobný katalóg', rok: '2027', subor: { cesta: cestaK, strany: 12, bajty: data.length } }, predtym: null },
+      { kluc: 'letak:n-skuska', hodnota: { novy: true, nazov: 'Skúšobná akcia', subor: { cesta: cestaL } }, predtym: null },
+    ],
+  });
+}
+async function zverejniNavrh(popis) {
+  const w = await sprava('');
+  return sprava('_zverejni', { navrh: w.navrh, cislo: w.cislo, popis });
+}
+/** Odkazy pod letákmi, ktorých text sa nezmestil do jedného riadku. */
+const zlomeneOdkazy = (s) => s.$$eval('.letaky .riadok__akcie > *', (o) => o.filter((p) => { const r = document.createRange(); r.selectNodeContents(p.firstChild); return r.getClientRects().length > 1; }).map((p) => p.textContent));
+const letakSkuska = (s) => s.locator('.letaky > li', { hasText: 'Skúšobná akcia' });
+
+async function zmazanie(prehliadac, obrazovka, meno) {
+  cast(`Zmazanie vlastného katalógu a letáku – ${meno}, ${obrazovka.nazov} px`);
+  await vycisti();
+  await pridajVlastne();
+  const { s, kontext, chyby } = await otvor(prehliadac, obrazovka, '#katalog/gealan-letak');
+  const zmazat = s.locator('#zmazat');
+  over((await zmazat.count()) === 0 && (await textObsahu(s)).includes('Pôvodný sa zmazať nedá, dá sa len skryť.'), 'pôvodný katalóg sa zmazať nedá a je pri ňom napísané, čo s tým');
+  await na(s, '#novy-katalog');
+  over((await zmazat.count()) === 0 && !(await textObsahu(s)).includes('Pôvodný'), 'pri pridávaní sa o mazaní nehovorí');
+  await na(s, '#letaky');
+  await pockajNaObrazky(s);
+  over((await s.getByRole('button', { name: 'Zmazať' }).count()) === 1 && (await letakSkuska(s).getByRole('button', { name: 'Zmazať' }).count()) === 1, 'medzi letákmi sa dá zmazať len pridaný');
+  await snimka(s, `zmazat-letaky-${obrazovka.nazov}`);
+  over((await zlomeneOdkazy(s)).length === 0, 'odkazy pod letákmi sa nelámu v slove', await zlomeneOdkazy(s));
+
+  // Ešte nezverejnené: zmizne hneď a nie je čo zverejniť.
+  await letakSkuska(s).getByRole('button', { name: 'Zmazať' }).click();
+  over((await otazka(s)).startsWith('Zmazať leták Skúšobná akcia? Na webe ešte nebol, preto sa už nebude dať vrátiť.'), 'najprv sa opýta a povie, že sa to nedá vrátiť', await otazka(s));
+  await tlacidlo(s, 'Nechať tak').click();
+  over('letak:n-skuska' in (await navrh()), 'bez potvrdenia sa nič nezmaže');
+  await letakSkuska(s).getByRole('button', { name: 'Zmazať' }).click();
+  await tlacidlo(s, 'Áno, zmazať').click();
+  over((await cakaj(s, 'Leták je zmazaný')) && (await s.locator('.letaky > li').count()) === 4 && !('letak:n-skuska' in (await navrh())), 'nezverejnený leták zmizne hneď', await navrh());
+  over((await s.evaluate(() => document.activeElement?.tagName)) === 'H1', 'kurzor ostane na nadpise', await s.evaluate(() => document.activeElement?.outerHTML.slice(0, 80)));
+
+  await na(s, '#katalog/skusobny');
+  await s.getByLabel('Vydanie alebo rok').fill('2028');
+  await zmazat.click();
+  over((await otazka(s)).startsWith('Zmazať Skúšobný katalóg? Na webe ešte nebol'), 'pri katalógu sa tiež opýta', await otazka(s));
+  await tlacidlo(s, 'Áno, zmazať').click();
+  await nadpisJe(s, 'Katalógy a letáky');
+  over((await cakaj(s, 'Katalóg je zmazaný')) && (await riadok(s, 'Skúšobný katalóg').count()) === 0 && Object.keys(await navrh()).length === 0, 'nezverejnený katalóg zmizne aj s rozpísanou zmenou', await navrh());
+  over((await s.locator('.cakaju').count()) === 0, 'a nič nečaká na zverejnenie');
+
+  // Zverejnené: zmazanie je zmena ako každá iná.
+  await vycisti();
+  await pridajVlastne();
+  await sprava('_uloz', { zmeny: [{ kluc: 'poradie:interierove', hodnota: { ids: ['skusobny', 'erkado-vnutorne', 'invado'] }, predtym: null }] });
+  const zverejnene = await zverejniNavrh('Skúšobný katalóg: pridané');
+  over(zverejnene.vysledok === 'ok', 'skúšobný katalóg je zverejnený', zverejnene);
+  await s.reload({ waitUntil: 'networkidle' });
+  await na(s, '#katalog/skusobny');
+  await pockajNaObrazky(s);
+  await snimka(s, `zmazat-katalog-${obrazovka.nazov}`);
+  await zmazat.click();
+  over((await otazka(s)).startsWith('Zmazať Skúšobný katalóg? Zmaže sa, až keď zmenu zverejníte.'), 'pri zverejnenom povie, kedy sa zmaže', await otazka(s));
+  await s.screenshot({ path: path.join(KOREN, 'test-vystupy', 'snimky', `katalogy-zmazat-otazka-${obrazovka.nazov}.png`) });
+  z.stav.vypadok = true;
+  await tlacidlo(s, 'Áno, zmazať').click();
+  over((await cakaj(s, 'Nepodarilo sa uložiť.')) && (await zmazat.isEnabled()), 'pri výpadku sa nič nezmaže a dá sa to skúsiť znova');
+  z.stav.vypadok = false;
+  await zmazat.click();
+  await tlacidlo(s, 'Áno, zmazať').click();
+  await nadpisJe(s, 'Katalógy a letáky');
+  over((await cakaj(s, 'Uložené do návrhu, zmaže sa po zverejnení')) && JSON.stringify(await navrh()) === `{"${NOVY_KATALOG}":null}`, 'v návrhu je len zmazanie', await navrh());
+  await na(s, '#letaky');
+  await letakSkuska(s).getByRole('button', { name: 'Zmazať' }).click();
+  await tlacidlo(s, 'Áno, zmazať').click();
+  await s.waitForFunction(() => document.querySelectorAll('.letaky > li').length === 4);
+  await na(s, '#zverejnit');
+  await pockajNaObrazky(s);
+  const zmeny = await textObsahu(s);
+  over((await s.locator('.zmena').count()) === 2 && zmeny.includes('Leták Skúšobná akcia Zmizne z webu') && zmeny.includes('Skúšobný katalóg Interiérové dvere') && zmeny.split('Zmizne z webu').length === 3, 'pred zverejnením vidno, čo z webu zmizne', zmeny);
+  over((await s.locator('.zmena .mini img').count()) === 2 && (await bezObrazka(s)) === 0, 'aj s obrázkami');
+  await snimka(s, `zmazat-zverejnit-${obrazovka.nazov}`);
+
+  // Rozmyslí si to ešte pred zverejnením.
+  await s.locator('.zmena', { hasText: 'Skúšobný katalóg' }).getByRole('button', { name: 'Zahodiť túto zmenu' }).click();
+  await tlacidlo(s, 'Áno, zahodiť').click();
+  await s.waitForFunction(() => document.querySelectorAll('.zmena').length === 1);
+  await na(s, '#katalogy');
+  over((await riadok(s, 'Skúšobný katalóg').count()) === 1, 'po zahodení zmeny je katalóg späť');
+  // Iný katalóg v tej istej skupine: zmazaný v uloženom poradí nesmie vyzerať ako zmena.
+  await sprava('_uloz', { zmeny: [{ kluc: NOVY_KATALOG, hodnota: null, predtym: (await sprava('')).upravy[NOVY_KATALOG] }] });
+  await s.reload({ waitUntil: 'networkidle' });
+  await na(s, '#katalog/erkado-vnutorne');
+  await tlacidlo(s, 'Uložiť návrh').click();
+  over(await cakaj(s, 'Nič sa nezmenilo, netreba ukladať.'), 'po zmazaní nečaká falošná zmena poradia', await navrh());
+  over(bezSietovych(chyby).length === 0, 'bez chýb v konzole', chyby.slice(0, 2));
+  await kontext.close();
+}
+
+/** Zmazaný katalóg zmizne zo skutočne zostaveného webu a z histórie sa dá vrátiť. */
+async function zmazanieNaWebe(prehliadac) {
+  cast('Zmazaný katalóg na skutočne zostavenom webe');
+  await vycisti();
+  zmaz(path.join(KOREN, '.zo-spravy'));
+  await pridajVlastne();
+  await zverejniNavrh('Skúšobný katalóg: pridané');
+  const zostav = async () => {
+    zmaz(NOVY_WEB);
+    const v = await zostavZDatabazy(NOVY_WEB);
+    return v.ok ? pdfNaWebe() : v.vystup.slice(-600);
+  };
+  const dopyt = () => /Skúšobný katalóg/.test(stranka('index.html'));
+  const letakov = async () => (await otvorPdf(path.join(NOVY_WEB, 'katalogy/akciove-letaky-abc-dvere.pdf'))).numPages;
+  const PDF = 'skusobny-2027.pdf';
+  const pred = await zostav();
+  over(pred.includes(PDF) && dopyt() && (await letakov()) === 5, 'pridaný katalóg a leták na webe sú', pred);
+  await github(204);
+
+  const { s, kontext, chyby } = await otvor(prehliadac, POCITAC, '#katalog/skusobny');
+  await s.locator('#zmazat').click();
+  await tlacidlo(s, 'Áno, zmazať').click();
+  await nadpisJe(s, 'Katalógy a letáky');
+  await na(s, '#letaky');
+  await letakSkuska(s).getByRole('button', { name: 'Zmazať' }).click();
+  await tlacidlo(s, 'Áno, zmazať').click();
+  await s.waitForFunction(() => document.querySelectorAll('.letaky > li').length === 4);
+  await na(s, '#zverejnit');
+  await tlacidlo(s, 'Zverejniť 2 zmeny na web').click();
+  over(await cakaj(s, 'Pripravuje sa nový web'), 'zmazanie sa zverejní');
+  const po = await zostav();
+  over(Array.isArray(po) && !po.includes(PDF) && !existsSync(path.join(NOVY_WEB, 'katalogy', PDF)) && !dopyt() && (await letakov()) === 4, 'z webu zmizne stránka, PDF, voľba v dopyte aj leták', po);
+
+  // Po dvoch dňoch sa upratujú staré súbory; zmazaný katalóg sa musí dať vrátiť aj potom.
+  await db("update storage.objects set created_at = now() - interval '3 days' where true");
+  await s.reload({ waitUntil: 'networkidle' });
+  await na(s, '#historia');
+  await s.waitForSelector('.app__obsah li.riadok');
+  over(cisty(await s.locator('.app__obsah li.riadok').first().innerText()).includes('Skúšobný katalóg: odobraté'), 'v histórii je napísané, čo sa zmazalo', cisty(await s.locator('.app__obsah li.riadok').first().innerText()));
+  await s.locator('.app__obsah li.riadok').nth(1).getByRole('button').click();
+  over((await otazka(s)).includes('Skúšobný katalóg'), 'návrat povie, že sa katalóg vráti', await otazka(s));
+  await tlacidlo(s, 'Áno, vrátiť a zverejniť').click();
+  await cakaj(s, 'Pripravuje sa nový web');
+  const spat = await zostav();
+  over(Array.isArray(spat) && spat.includes(PDF) && (await letakov()) === 5, 'po návrate je zmazaný katalóg aj leták znova na webe', spat);
+  over(bezSietovych(chyby).length === 0, 'bez chýb v konzole', chyby.slice(0, 2));
+  await kontext.close();
+}
+
+// =====================================================================================
 // 7. Klávesnica, dvaja správcovia
 // =====================================================================================
 async function klavesnica(prehliadac) {
@@ -605,6 +765,7 @@ async function vzhlad(prehliadac, meno) {
       await na(s, `#${hash}`);
       await pockajNaObrazky(s);
       await kontrolaVzhladu(s, `${sirka}: ${hash} so zmenami`);
+      if (hash === 'letaky') over((await s.getByRole('button', { name: 'Zmazať' }).count()) === 1 && (await zlomeneOdkazy(s)).length === 0, `${sirka}: odkazy pod letákmi sa nelámu v slove`, await zlomeneOdkazy(s));
     }
     await snimka(s, `zverejnit-${sirka}`);
     await tlacidlo(s, 'Zverejniť').click();
@@ -762,6 +923,9 @@ await spustCasti({
   'upravy-safari': ({ safari }) => upravy(safari, TELEFON, 'Safari'),
   letaky: ({ chrome }) => letaky(chrome, POCITAC, 'Chrome'),
   'letaky-safari': ({ safari }) => letaky(safari, TELEFON, 'Safari'),
+  zmazanie: ({ chrome }) => zmazanie(chrome, POCITAC, 'Chrome'),
+  'zmazanie-safari': ({ safari }) => zmazanie(safari, TELEFON, 'Safari'),
+  'zmazanie-web': ({ chrome }) => zmazanieNaWebe(chrome),
   klavesnica: ({ chrome }) => klavesnica(chrome),
   dvaja: ({ chrome }) => dvaja(chrome),
   vzhlad: ({ chrome }) => vzhlad(chrome, 'Chrome'),
