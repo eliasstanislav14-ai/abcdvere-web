@@ -91,7 +91,7 @@ try {
       p.prosecdef as definer, coalesce(array_to_string(p.proconfig, ','), '') as nastavenie, p.prosrc as telo
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'interne')`)).rows;
   const preVsetkych = funkcie.filter((f) => f.anon).map((f) => f.nazov).sort();
-  over('neprihlásený má presne osem funkcií', JSON.stringify(preVsetkych) === JSON.stringify(['public.denna_kontrola', 'public.moj_termin', 'public.posli_dopyt', 'public.rezervuj', 'public.verejne_ceny', 'public.verejne_hodiny', 'public.volne_terminy', 'public.zrus_moj_termin']), preVsetkych);
+  over('neprihlásený má presne osem funkcií a jedno pravidlo úložiska', JSON.stringify(preVsetkych) === JSON.stringify(['interne.web_subor_verejny', 'public.denna_kontrola', 'public.moj_termin', 'public.posli_dopyt', 'public.rezervuj', 'public.verejne_ceny', 'public.verejne_hodiny', 'public.volne_terminy', 'public.zrus_moj_termin']), preVsetkych);
   over('každá funkcia má pevne dané, kde hľadá tabuľky', funkcie.filter((f) => f.nazov !== 'interne.teraz').every((f) => f.nastavenie.includes('search_path')), funkcie.filter((f) => !f.nastavenie.includes('search_path')));
   // Supabase má pri požiadavkách z internetu zapnutú poistku „safeupdate“: zmazanie alebo zmenu celej tabuľky
   // bez podmienky odmietne. Skúšobný Postgres ju nemá, preto sa príkazy bez „where“ hľadajú priamo vo funkciách.
@@ -450,7 +450,7 @@ try {
   for (const [f, p] of [['web', undefined], ['web_uloz', { zmeny: [] }], ['web_zverejni', {}], ['web_vrat', {}], ['web_znova', undefined]]) {
     over(`sprava_${f}: neprihlásený ani cudzí nesmie`, (await kodChyby(() => sprava(f, p, { kto: null }))) === '42501' && (await kodChyby(() => sprava(f, p, { kto: CUDZI }))) === '42501');
   }
-  for (const f of ["web_uprava_ok('x', '{}')", 'web_cislo()', 'web_upravy(1)', 'web_navrh_vsetko()', 'web_zostav()', 'web_stav_zostavenia()']) {
+  for (const f of ["web_uprava_ok('x', '{}')", 'web_cislo()', 'web_upravy(1)', 'web_navrh_vsetko()', 'web_zostav()', 'web_stav_zostavenia()', "web_cena_ok('x', '{}')", "web_katalog_ok('x', '{}')", "web_subory('{}', true)", "web_chyba_subor('{}')", "web_subor_verejny('x')"]) {
     over(`vnútorná ${f} sa zvonka nedá zavolať`, (await kodChyby(() => db.ako(SPRAVCA, (k) => k.query(`select interne.${f}`)))) === '42501');
   }
   over('na začiatku sú zverejnené pôvodné ceny', JSON.stringify(await zverejnene()) === JSON.stringify({ kedy: null, cislo: 0, upravy: {}, vysledok: 'ok' }), await zverejnene());
@@ -513,6 +513,73 @@ try {
   await db.pool.query('alter function net.http_post_nejde rename to http_post; drop table vault.decrypted_secrets');
   await uloz([DETI, cena(181), cena(199)]);
   over('aj bez trezoru', (await zverejni()).vysledok === 'ok' && (await web()).zostavenie.stav === 'kluc');
+
+  // -------------------------------------------------------------------------
+  cast('Katalógy a letáky');
+  await db.pool.query("update interne.web_navrh set hodnota = null where 1 = 1; delete from interne.web_navrh; delete from interne.web_verzie");
+  const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const cestaK = (n, id = 'akciovy-katalog') => `katalog/${id}/${uuid(n)}`;
+  const cestaL = (n, id = 'l2') => `letak/${id}/${uuid(n)}`;
+  const pdf = (n, id) => ({ cesta: cestaK(n, id), strany: 48, bajty: 35000000 });
+  const K = 'katalog:akciovy-katalog';
+  const nahraj = (meno, kto = SPRAVCA, kos = 'katalogy', kedy = TERAZ) => kodChyby(() => db.ako(kto, (k) => k.query('insert into storage.objects (bucket_id, name, created_at) values ($1, $2, $3)', [kos, meno, kedy]), { teraz: TERAZ }));
+  const vidi = async (kto) => (await db.ako(kto, (k) => k.query('select name from storage.objects order by name'), { teraz: TERAZ })).rows.map((r) => r.name);
+  const zmaz = (meno, kto = SPRAVCA) => db.ako(kto, async (k) => (await k.query('delete from storage.objects where name = $1', [meno])).rowCount, { teraz: TERAZ });
+
+  const kos = (await db.pool.query('select * from storage.buckets')).rows;
+  over('úložisko je zamknuté, do 50 MB, len PDF a obrázky', kos.length === 1 && kos[0].public === false && Number(kos[0].file_size_limit) === 50 * 1048576 && kos[0].allowed_mime_types.join() === 'application/pdf,image/jpeg', kos);
+  await db.pool.query("insert into storage.buckets (id, name) values ('ine', 'ine')");
+  for (const [meno, kto] of [['neprihlásený', null], ['cudzí', CUDZI]]) over(`${meno} nič nenahrá`, (await nahraj(`${cestaK(1)}.pdf`, kto)) === '42501');
+  for (const zly of ['x.pdf', `${cestaK(1)}.html`, `${cestaK(1)}.PDF`, `katalog/../${uuid(1)}.pdf`, `katalog/A b/${uuid(1)}.pdf`, `${cestaL(1)}.pdf`, `${cestaK(1)}.pdf/x`]) over(`správca nenahrá súbor s iným názvom: ${zly}`, (await nahraj(zly)) === '42501');
+  over('ani do iného úložiska', (await nahraj(`${cestaK(1)}.pdf`, SPRAVCA, 'ine')) === '42501');
+  over('správca nahrá PDF s obálkou aj leták', [await nahraj(`${cestaK(1)}.pdf`), await nahraj(`${cestaK(1)}.jpg`), await nahraj(`${cestaL(1)}.jpg`)].every((k) => k === null));
+  over('nahratý súbor sa nedá prepísať', (await nahraj(`${cestaK(1)}.pdf`)) === '23505' && (await db.ako(SPRAVCA, async (k) => (await k.query("update storage.objects set name = 'x'")).rowCount)) === 0);
+  over('rozpracované súbory vidí len správca', (await vidi(SPRAVCA)).length === 3 && (await vidi(CUDZI)).length === 0 && (await vidi(null)).length === 0);
+
+  const dobreK = [
+    [K, { nazov: 'Akciový katalóg', rok: '2027/03', popis: '', subor: pdf(1) }], [K, { skryty: true }], ['letak:l2', { subor: { cesta: cestaL(1) } }], ['letak:l2', { nazov: 'Jar', skryty: true }],
+    ['poradie:najpredavanejsie', { ids: ['b', 'a'] }], ['katalog:novy', { novy: { skupina: 'interierove', dvere: true }, nazov: 'Nový', subor: pdf(5, 'novy') }], ['letak:n-1', { novy: true, nazov: 'Nový', subor: { cesta: cestaL(5, 'n-1') } }],
+  ];
+  for (const [kluc, hodnota] of dobreK) over(`platná úprava sa uloží: ${kluc} ${Object.keys(hodnota)}`, (await uloz([kluc, hodnota])).vysledok === 'ok' && (await uloz([kluc, null, hodnota])).vysledok === 'ok');
+  const zleK = [
+    [K, {}], [K, { skryty: false }], [K, { nazov: '' }], [K, { nazov: ' x' }], [K, { nazov: 'a\nb' }], [K, { nazov: 'x'.repeat(81) }], [K, { nazov: 5 }], [K, { rok: 'x'.repeat(21) }], [K, { popis: 'x'.repeat(201) }], [K, { navyse: 1 }],
+    [K, { subor: {} }], [K, { subor: 'x' }], [K, { subor: pdf(1, 'iny') }], [K, { subor: { ...pdf(1), strany: 0 } }], [K, { subor: { ...pdf(1), bajty: 52428801 } }], [K, { subor: { ...pdf(1), bajty: 1.5 } }], [K, { subor: { cesta: cestaK(1) } }],
+    [K, { subor: { ...pdf(1), navyse: 1 } }], [K, { subor: { ...pdf(1), cesta: `${cestaK(1)}/../x` } }], [K, { subor: { ...pdf(1), cesta: cestaL(1, 'akciovy-katalog') } }], ['katalog:novy', { novy: { skupina: 'interierove', dvere: true }, nazov: 'Bez súboru' }],
+    ['katalog:novy', { novy: true, nazov: 'x', subor: pdf(1, 'novy') }], ['katalog:novy', { novy: { skupina: 'x' }, nazov: 'x', subor: pdf(1, 'novy') }], ['letak:l2', { rok: '2027' }], ['letak:l2', { subor: pdf(1) }], ['letak:n-1', { novy: true }],
+    ['poradie:x', { ids: [] }], ['poradie:x', { ids: ['a', 'a'] }], ['poradie:x', { ids: ['<b>'] }], ['poradie:x', { ids: 'a' }], ['poradie:x', { ids: ['a'], navyse: 1 }], ['poradie:x', { skryty: true }], ['katalog:A', { skryty: true }], ['katalog:', { skryty: true }],
+  ];
+  for (const [kluc, hodnota] of zleK) over(`neplatná úprava sa neuloží: ${kluc} ${JSON.stringify(hodnota).slice(0, 90)}`, (await uloz([kluc, hodnota])).vysledok === 'neplatne');
+  over('po pokusoch je návrh prázdny', Object.keys((await web()).navrh).length === 0);
+
+  // Zverejnenie so súbormi.
+  await uloz([K, { rok: '2027/03', subor: pdf(1) }], ['letak:l2', { subor: { cesta: cestaL(9) } }]);
+  over('katalóg bez nahratého súboru sa nezverejní', (await zverejni()).vysledok === 'subor' && (await zverejnene()).cislo === 0 && Object.keys((await web()).navrh).length === 2);
+  await uloz(['letak:l2', { subor: { cesta: cestaL(1) } }, { subor: { cesta: cestaL(9) } }]);
+  over('so všetkými súbormi sa zverejní', (await zverejni()).cislo === 1);
+  over('zostavenie webu vidí práve zverejnené súbory', JSON.stringify(await vidi(null)) === JSON.stringify([`${cestaK(1)}.jpg`, `${cestaK(1)}.pdf`, `${cestaL(1)}.jpg`]) && (await vidi(CUDZI)).length === 0);
+  over('zverejnený súbor nezmaže ani správca, ani nikto z webu', (await zmaz(`${cestaK(1)}.pdf`)) === 0 && (await zmaz(`${cestaK(1)}.pdf`, null)) === 0 && (await zmaz(`${cestaK(1)}.pdf`, CUDZI)) === 0);
+  for (const n of [2, 3]) for (const k of ['pdf', 'jpg']) await nahraj(`${cestaK(n)}.${k}`);
+  await uloz([K, { subor: pdf(2) }, { rok: '2027/03', subor: pdf(1) }]);
+  over('rozpracovaný katalóg zostavenie nevidí', !(await vidi(null)).some((m) => m.includes(uuid(2))));
+  await zverejni();
+  over('po výmene vidí len nový', (await vidi(null)).some((m) => m.includes(uuid(2))) && !(await vidi(null)).some((m) => m.includes(`${cestaK(1)}`)));
+  await uloz([K, { skryty: true, subor: pdf(2) }, { subor: pdf(2) }]);
+  await zverejni();
+  over('súbor skrytého katalógu sa von nedá', !(await vidi(null)).some((m) => m.startsWith('katalog/')));
+
+  // Upratovanie: ostáva súčasné a predchádzajúce vydanie a všetko, čo je v návrhu alebo mladšie než dva dni.
+  over('čerstvé súbory sa nemažú', (await web()).zbytocne.length === 0);
+  await db.pool.query("update storage.objects set created_at = '2026-12-01' where 1 = 1");
+  over('nepoužitý súbor je po dvoch dňoch navyše', JSON.stringify((await web()).zbytocne.sort()) === JSON.stringify([`${cestaK(3)}.jpg`, `${cestaK(3)}.pdf`]), (await web()).zbytocne);
+  await uloz([K, { subor: pdf(3) }, { skryty: true, subor: pdf(2) }]);
+  over('kým je v návrhu, navyše nie je', (await web()).zbytocne.length === 0);
+  await zverejni();
+  over('po treťom vydaní je navyše prvé', JSON.stringify((await web()).zbytocne.sort()) === JSON.stringify([`${cestaK(1)}.jpg`, `${cestaK(1)}.pdf`]), (await web()).zbytocne);
+  over('zmaže ho len správca', (await zmaz(`${cestaK(1)}.pdf`, CUDZI)) === 0 && (await zmaz(`${cestaK(1)}.pdf`, null)) === 0 && (await zmaz(`${cestaK(1)}.pdf`)) === 1 && (await zmaz(`${cestaK(2)}.pdf`)) === 0);
+  const verzie = (await web()).historia;
+  over('história povie, pri ktorej verzii už súbor nie je', JSON.stringify(verzie.map((v) => [v.cislo, v.chybaSubor])) === '[[4,false],[3,false],[2,false],[1,true]]', verzie.map((v) => [v.cislo, v.chybaSubor]));
+  over('na takú verziu sa vrátiť nedá, na ostatné áno', (await sprava('web_vrat', { kam: 1, cislo: 4 })).vysledok === 'subor' && (await sprava('web_vrat', { kam: 2, cislo: 4 })).cislo === 5 && (await sprava('web_vrat', { kam: 0, cislo: 5 })).cislo === 6);
+  over('cudzí ani neprihlásený sa k zoznamu nepotrebných nedostane', (await kodChyby(() => db.ako(null, (k) => k.query('select interne.web_zbytocne()')))) === '42501' && (await db.ako(CUDZI, (k) => k.query('select interne.web_zbytocne()'))).rows.length === 0);
 
   // -------------------------------------------------------------------------
   cast('Mazanie údajov');
