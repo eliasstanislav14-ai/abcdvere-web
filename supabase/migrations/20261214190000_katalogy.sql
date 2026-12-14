@@ -31,11 +31,11 @@ $$;
 
 -- Súbor úpravy: { cesta, strany, bajty }, pri letáku len { cesta }. Cesta je bez koncovky;
 -- ku katalógu patrí <cesta>.pdf a obálka <cesta>.jpg, k letáku len <cesta>.jpg.
-create function interne.web_subor_ok(p_druh text, p_id text, p jsonb) returns boolean
+create function interne.web_subor_ok(p_druh text, p jsonb) returns boolean
 language plpgsql immutable set search_path = '' as $$
 begin
   if jsonb_typeof(p) is distinct from 'object' or jsonb_typeof(p -> 'cesta') is distinct from 'string' then return false; end if;
-  if p ->> 'cesta' !~ ('^' || p_druh || '/' || p_id || '/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$') then return false; end if;
+  if p ->> 'cesta' !~ ('^' || p_druh || '/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$') then return false; end if;
   if p_druh = 'letak' then return p - 'cesta' = '{}'; end if;
   if p - array['cesta', 'strany', 'bajty'] <> '{}' then return false; end if;
   if coalesce((p -> 'strany')::text, '') !~ '^[1-9][0-9]{0,3}$' or coalesce((p -> 'bajty')::text, '') !~ '^[1-9][0-9]{0,7}$' then return false; end if;
@@ -46,7 +46,6 @@ create function interne.web_katalog_ok(p_kluc text, p jsonb) returns boolean
 language plpgsql immutable set search_path = '' as $$
 declare
   v_druh text := split_part(p_kluc, ':', 1);
-  v_id text := split_part(p_kluc, ':', 2);
   k text;
   v jsonb;
 begin
@@ -71,7 +70,7 @@ begin
       when k = 'skryty' then
         if v <> 'true' then return false; end if;
       when k = 'subor' then
-        if not interne.web_subor_ok(v_druh, v_id, v) then return false; end if;
+        if not interne.web_subor_ok(v_druh, v) then return false; end if;
       -- Katalóg, ktorý v kóde webu nie je: v ktorej skupine bude a či sa z neho dajú vybrať dvere do dopytu.
       when k = 'novy' and v_druh = 'katalog' then
         if jsonb_typeof(v) <> 'object' or v - array['skupina', 'dvere'] <> '{}' or jsonb_typeof(v -> 'dvere') is distinct from 'boolean'
@@ -216,7 +215,7 @@ declare
   t text;
 begin
   foreach t in array array[
-    'web_cena_ok(text, jsonb)', 'web_uprava_ok(text, jsonb)', 'web_text_ok(jsonb, int, int)', 'web_subor_ok(text, text, jsonb)',
+    'web_cena_ok(text, jsonb)', 'web_uprava_ok(text, jsonb)', 'web_text_ok(jsonb, int, int)', 'web_subor_ok(text, jsonb)',
     'web_katalog_ok(text, jsonb)', 'web_subory(jsonb, boolean)', 'web_chyba_subor(jsonb)', 'web_subor_verejny(text)', 'web_zbytocne()'] loop
     execute format('revoke all on function interne.%s from public, anon, authenticated, service_role', t);
   end loop;
@@ -229,7 +228,7 @@ grant execute on function interne.web_zbytocne() to authenticated;
 create policy "katalogy: správca nahráva" on storage.objects for insert to authenticated
 with check (
   bucket_id = 'katalogy' and (select interne.je_spravca())
-  and name ~ '^(katalog/[a-z0-9-]{1,60}/[0-9a-f-]{36}\.(pdf|jpg)|letak/[a-z0-9-]{1,60}/[0-9a-f-]{36}\.jpg)$');
+  and name ~ '^(katalog/[0-9a-f-]{36}\.(pdf|jpg)|letak/[0-9a-f-]{36}\.jpg)$');
 
 create policy "katalogy: správca číta" on storage.objects for select to authenticated
 using (bucket_id = 'katalogy' and (select interne.je_spravca()));

@@ -518,9 +518,9 @@ try {
   cast('Katalógy a letáky');
   await db.pool.query("update interne.web_navrh set hodnota = null where 1 = 1; delete from interne.web_navrh; delete from interne.web_verzie");
   const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
-  const cestaK = (n, id = 'akciovy-katalog') => `katalog/${id}/${uuid(n)}`;
-  const cestaL = (n, id = 'l2') => `letak/${id}/${uuid(n)}`;
-  const pdf = (n, id) => ({ cesta: cestaK(n, id), strany: 48, bajty: 35000000 });
+  const cestaK = (n) => `katalog/${uuid(n)}`;
+  const cestaL = (n) => `letak/${uuid(n)}`;
+  const pdf = (n) => ({ cesta: cestaK(n), strany: 48, bajty: 35000000 });
   const K = 'katalog:akciovy-katalog';
   const nahraj = (meno, kto = SPRAVCA, kos = 'katalogy', kedy = TERAZ) => kodChyby(() => db.ako(kto, (k) => k.query('insert into storage.objects (bucket_id, name, created_at) values ($1, $2, $3)', [kos, meno, kedy]), { teraz: TERAZ }));
   const vidi = async (kto) => (await db.ako(kto, (k) => k.query('select name from storage.objects order by name'), { teraz: TERAZ })).rows.map((r) => r.name);
@@ -538,14 +538,14 @@ try {
 
   const dobreK = [
     [K, { nazov: 'Akciový katalóg', rok: '2027/03', popis: '', subor: pdf(1) }], [K, { skryty: true }], ['letak:l2', { subor: { cesta: cestaL(1) } }], ['letak:l2', { nazov: 'Jar', skryty: true }],
-    ['poradie:najpredavanejsie', { ids: ['b', 'a'] }], ['katalog:novy', { novy: { skupina: 'interierove', dvere: true }, nazov: 'Nový', subor: pdf(5, 'novy') }], ['letak:n-1', { novy: true, nazov: 'Nový', subor: { cesta: cestaL(5, 'n-1') } }],
+    ['poradie:najpredavanejsie', { ids: ['b', 'a'] }], ['katalog:novy', { novy: { skupina: 'interierove', dvere: true }, nazov: 'Nový', subor: pdf(5) }], ['letak:n-1', { novy: true, nazov: 'Nový', subor: { cesta: cestaL(5) } }],
   ];
   for (const [kluc, hodnota] of dobreK) over(`platná úprava sa uloží: ${kluc} ${Object.keys(hodnota)}`, (await uloz([kluc, hodnota])).vysledok === 'ok' && (await uloz([kluc, null, hodnota])).vysledok === 'ok');
   const zleK = [
     [K, {}], [K, { skryty: false }], [K, { nazov: '' }], [K, { nazov: ' x' }], [K, { nazov: 'a\nb' }], [K, { nazov: 'x'.repeat(81) }], [K, { nazov: 5 }], [K, { rok: 'x'.repeat(21) }], [K, { popis: 'x'.repeat(201) }], [K, { navyse: 1 }],
-    [K, { subor: {} }], [K, { subor: 'x' }], [K, { subor: pdf(1, 'iny') }], [K, { subor: { ...pdf(1), strany: 0 } }], [K, { subor: { ...pdf(1), bajty: 52428801 } }], [K, { subor: { ...pdf(1), bajty: 1.5 } }], [K, { subor: { cesta: cestaK(1) } }],
-    [K, { subor: { ...pdf(1), navyse: 1 } }], [K, { subor: { ...pdf(1), cesta: `${cestaK(1)}/../x` } }], [K, { subor: { ...pdf(1), cesta: cestaL(1, 'akciovy-katalog') } }], ['katalog:novy', { novy: { skupina: 'interierove', dvere: true }, nazov: 'Bez súboru' }],
-    ['katalog:novy', { novy: true, nazov: 'x', subor: pdf(1, 'novy') }], ['katalog:novy', { novy: { skupina: 'x' }, nazov: 'x', subor: pdf(1, 'novy') }], ['letak:l2', { rok: '2027' }], ['letak:l2', { subor: pdf(1) }], ['letak:n-1', { novy: true }],
+    [K, { subor: {} }], [K, { subor: 'x' }], [K, { subor: { ...pdf(1), cesta: `katalog/x/${uuid(1)}` } }], [K, { subor: { ...pdf(1), strany: 0 } }], [K, { subor: { ...pdf(1), bajty: 52428801 } }], [K, { subor: { ...pdf(1), bajty: 1.5 } }], [K, { subor: { cesta: cestaK(1) } }],
+    [K, { subor: { ...pdf(1), navyse: 1 } }], [K, { subor: { ...pdf(1), cesta: `${cestaK(1)}/../x` } }], [K, { subor: { ...pdf(1), cesta: cestaL(1) } }], ['katalog:novy', { novy: { skupina: 'interierove', dvere: true }, nazov: 'Bez súboru' }],
+    ['katalog:novy', { novy: true, nazov: 'x', subor: pdf(1) }], ['katalog:novy', { novy: { skupina: 'x' }, nazov: 'x', subor: pdf(1) }], ['letak:l2', { rok: '2027' }], ['letak:l2', { subor: pdf(1) }], ['letak:n-1', { novy: true }],
     ['poradie:x', { ids: [] }], ['poradie:x', { ids: ['a', 'a'] }], ['poradie:x', { ids: ['<b>'] }], ['poradie:x', { ids: 'a' }], ['poradie:x', { ids: ['a'], navyse: 1 }], ['poradie:x', { skryty: true }], ['katalog:A', { skryty: true }], ['katalog:', { skryty: true }],
   ];
   for (const [kluc, hodnota] of zleK) over(`neplatná úprava sa neuloží: ${kluc} ${JSON.stringify(hodnota).slice(0, 90)}`, (await uloz([kluc, hodnota])).vysledok === 'neplatne');
