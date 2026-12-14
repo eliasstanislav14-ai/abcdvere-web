@@ -38,9 +38,17 @@ Nový Akciový katalóg pošlite aj Stanislavovi, pripraví z neho ceny a nové 
 **Leták** vymeníte v časti **Akciové letáky**: stačí obrázok (JPG alebo PNG) alebo PDF. Skryť ho ide
 jedným ťuknutím, kedykoľvek ho môžete ukázať znova.
 
-**Čo správa na web nepustí:** súbor nad 50 MB, pokazené alebo zamknuté PDF, poľský katalóg s cenami
-v zlotých a katalóg Invado, kým výrobca nedá písomný súhlas. Katalóg, ktorý je len naskenovaný
-obrázok bez textu, takto rozoznať nevie – pri ňom si to pozrite sami.
+**Veľkosť súboru.** Katalóg sa pri zverejnení sám zmenší, ale len tak, aby na ňom nebolo vidieť rozdiel.
+Ceny a texty sa nemenia vôbec. Keď zostane väčší než 20 MB, pri katalógu bude napísané **veľký súbor**:
+vypýtajte si od dodávateľa menšiu verziu na web a nahrajte ju namiesto neho. Súbor nad 50 MB
+a pokazené alebo zamknuté PDF správa neprijme a povie, čo s tým.
+
+**Na čo sa správa pred zverejnením opýta:**
+
+- katalóg alebo leták má **ceny v zlotých** – zákazníci ich uvidia, zverejní sa, len keď to potvrdíte,
+- výrobca v katalógu **zakazuje zverejnenie bez písomného súhlasu** (Invado) – potvrdíte, že súhlas máte.
+
+Katalóg, ktorý je len naskenovaný obrázok bez textu, takto rozoznať nevie – pri ňom si to pozrite sami.
 
 **Vrátiť späť** sa dá v časti **Čo sa zverejnilo**. Pri každom katalógu a letáku ostáva uložené
 zverejnené a predchádzajúce vydanie. Staršie súbory správa po dvoch dňoch sama zmaže, aby sa úložisko nezaplnilo,
@@ -168,16 +176,16 @@ Zoznam katalógov na stránke `/katalogy/` je v súbore `src/data/katalogy.json`
    npm run priprav-podklady -- katalogy
    ```
 
-   Skript skopíruje PDF na web, vyrobí obálku z prvej strany, spočíta strany a veľkosť
-   a zmaže z webu súbory, ktoré už v zozname nie sú.
+   Skript PDF zmenší (keď to ide bez straty kvality), dá ho na web, vyrobí obálku z prvej strany,
+   spočíta strany a veľkosť a zmaže z webu súbory, ktoré už v zozname nie sú.
 4. `npm run build` a `npm run snimky-podstranky`, potom odoslať na GitHub.
 
 Na čo skript dohliada sám:
 
 - súbor väčší ako 50 MB odmietne,
-- poľský katalóg Defendoor s cenami v zlotých (`pl_def`) nezverejní nikdy,
-- katalóg, ktorý má v zozname `"zverejnit": false`, na web nedá (teraz Invado – čaká sa na
-  odpoveď majiteľa, či má súhlas výrobcu; `OTVORENE-BODY.md`, bod S).
+- poľský katalóg Defendoor s cenami v zlotých (`pl_def`) sám na web nedá; zverejniť ho môže majiteľ v správe,
+- katalóg, ktorý má v zozname `"zverejnit": false`, na web nedá (teraz Invado). Keď majiteľ má písomný
+  súhlas výrobcu, nahrá ho v správe: **Web → Katalógy a letáky → Invado**.
 
 **Akciové letáky** (obrázky Nová akcia 1 – 4): nový leták sa uloží do
 `podklady/_podklady-pre-web/letaky/`, doplní do časti `letaky` v `src/data/katalogy.json`
