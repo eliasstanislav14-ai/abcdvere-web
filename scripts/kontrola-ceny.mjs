@@ -26,7 +26,9 @@ const NOVY_WEB = path.join(KOREN, 'test-vystupy', 'dist-nove-ceny');
 const KLEOPATRA = 'riadok:l2-kleopatra-dub-wotan';
 const snimka = (s, nazov) => odfot(s, `ceny-${nazov}`);
 /** Dvere v zozname bez riadka SOFIA, ktorý je nad filtrami vždy. */
-const MODEL = '.riadok--obr:not([data-sofia])';
+const MODEL = 'a.riadok--obr:not([data-sofia])';
+/** Spoločný riadok rodiny (Laurencia 1 – 6), pod ktorým sú jej typy. */
+const RODINA = '.rodina > summary';
 const cenaVPoli = (s, i = 0) => s.locator('.cena-pole input').nth(i);
 
 // =====================================================================================
@@ -47,6 +49,23 @@ async function zoznam(prehliadac, obrazovka, meno) {
   const bezObrazka = await s.$$eval('.riadok--obr', (r) => r.filter((e) => !e.querySelector('img')).map((e) => e.querySelector('strong').textContent));
   over(bezObrazka.length === 0, 'každý model má obrázok', bezObrazka);
 
+  // Rodiny: typy sú pod jedným riadkom, ostatné modely stoja samostatne.
+  const laurencia = s.locator('.rodina', { hasText: 'Laurencia' });
+  over((await s.locator(RODINA).count()) === 28 && (await s.locator(`${MODEL}:visible`).count()) === 3, '28 rodín a 3 samostatné modely', [await s.locator(RODINA).count(), await s.locator(`${MODEL}:visible`).count()]);
+  over(cisty(await laurencia.locator('summary').innerText()) === 'Laurencia 6 typov od 330 €', 'riadok rodiny', cisty(await laurencia.locator('summary').innerText()));
+  await laurencia.locator('summary').focus();
+  await s.keyboard.press('Enter');
+  over((await laurencia.locator('a:visible strong').allTextContents()).filter((t) => t.startsWith('Laurencia')).join() === [1, 2, 3, 4, 5, 6].map((i) => `Laurencia ${i}`).join(), 'klávesnicou sa rozbalí a typy sú v poradí');
+  await snimka(s, `rodina-${obrazovka.nazov}`);
+  await laurencia.locator('a', { hasText: 'Laurencia 3' }).click();
+  await s.waitForSelector('.ponuka');
+  over((await nadpis(s)) === 'Laurencia 3', 'cena sa mení pri konkrétnom type');
+  await s.click('.app__hore a.spat');
+  await s.waitForSelector('#hladat');
+  over(await s.locator('.rodina', { hasText: 'Laurencia' }).evaluate((e) => e.open), 'po návrate ostane rodina otvorená');
+
+  await s.fill('#hladat', 'laurencia');
+  over((await s.locator(`${MODEL}:visible`).count()) === 6, 'pri hľadaní sú typy hneď vidno');
   await s.fill('#hladat', 'frézia 1');
   over((await s.locator(MODEL).count()) >= 1 && (await s.locator(`${MODEL} strong`).first().textContent()) === 'Frézia 1', 'hľadanie s diakritikou');
   await s.fill('#hladat', 'KLEO');
@@ -403,7 +422,7 @@ async function kruh(prehliadac) {
   const sklad = stranka(NOVY_WEB, 'skladom/index.html');
   const kleopatra = /<article[^>]*data-model="Kleopatra"[\s\S]*?<\/article>/.exec(sklad)?.[0] ?? '';
   over(kleopatra.includes('179,-') && !kleopatra.includes('175,-'), 'na /skladom/ stojí Kleopatra 179,-');
-  over(!sklad.includes('data-model="Binito 20"') && sklad.includes('data-model="Negra pokoj"'), 'Binito 20 tam už nie je, ostatné áno');
+  over(!sklad.includes('Binito 20') && sklad.includes('Laurencia 6') && sklad.includes('data-model="Negra pokoj"'), 'Binito 20 tam už nie je, ostatné áno');
   over(ZIP(stranka(NOVY_WEB, 'index.html')).includes('179 €'), 'nová cena je aj na hlavnej stránke');
   const uvodNovy = ZIP(stranka(NOVY_WEB, 'index.html'));
   over(uvodNovy.includes('od 489 € s DPH') && !uvodNovy.includes('od 479 €'), 'SOFIA: nová cena „od“ na hlavnej stránke');
@@ -422,7 +441,8 @@ async function kruh(prehliadac) {
   const zakaznik = await kontext.newPage();
   await zakaznik.goto(`${WEB}skladom/`, { waitUntil: 'networkidle' });
   over((await zakaznik.locator('[data-model="Kleopatra"] [data-pole="cena"]').textContent()) === '179,-', 'zákazník vidí novú cenu');
-  over(Number(await zakaznik.locator('[data-karta]').count()) === 164, 'a o jeden model menej');
+  const pocty = cisty(await zakaznik.locator('[data-pocet-slovo]').first().evaluate((e) => e.parentElement.textContent));
+  over(pocty.includes('42 dverí v 170 typoch'), 'a o jedny dvere menej', pocty);
   over(chyby.length === 0, 'bez chýb v konzole', chyby.slice(0, 2));
   await kontext.close();
 

@@ -26,7 +26,8 @@ import { spustPrehliadac } from './lib/prehliadac.mjs';
 import { kontrolaFokusu, kontrolaRozlozenia } from './lib/rozlozenie.mjs';
 import { zostavBezZazemia } from './lib/bez-zazemia.mjs';
 import { spustServer } from './lib/server-dist.mjs';
-import { rozbal, slug } from '../src/lib/dvere-rozbal.ts';
+import { slug } from '../src/lib/dvere-rozbal.ts';
+import { CENOVE_PASMA, DVERE as subor, kartyPriFiltri, MODELY as modely, textPoctu, typPodlaId, typPodlaNazvu } from './lib/typy-webu.mjs';
 
 const KOREN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VZDIALENA = process.argv[2];
@@ -193,17 +194,19 @@ const stavHladaca = (stranka) =>
     const karty = [...document.querySelectorAll('[data-karta]')].filter((karta) => !karta.closest('li').hidden);
     return {
       pocet: Number(document.querySelector('#vysledky [data-pocet]')?.textContent ?? NaN),
+      text: document.querySelector('.vysledky__pocet')?.innerText.replace(/\s+/g, ' ').trim(),
       adresa: window.location.search,
       nic: !document.querySelector('[data-nic]')?.hidden,
       zvolene: [...document.querySelectorAll('[data-zvolene] li')].map((li) => li.textContent.trim()),
       zrusitVidno: [...document.querySelectorAll('#vysledky [data-zrusit]')].some(viditelna),
       zrusitVypnute: document.querySelector('#vysledky [data-zrusit]')?.disabled ?? null,
       karty: karty.map((karta) => ({
-        model: karta.dataset.model,
-        znacka: karta.dataset.znacka,
-        typ: karta.dataset.typ,
+        rodina: karta.dataset.karta,
+        model: karta.querySelector('h2').textContent.replace(/\s+/g, ' ').trim(),
+        /** Typy, ktoré filtrom vyhovujú (ostatné sú stlmené). */
+        typy: [...karta.querySelectorAll('[data-prepni-typ]:not([data-mimo])')].map((t) => t.dataset.prepniTyp),
         skladom: karta.querySelector('[data-pole="stav"]').dataset.skladom === '1',
-        stav: [...karta.querySelectorAll('[data-pole="stav"] span')].filter(viditelna).map((s) => s.textContent.replace(/ /g, ' ').trim()).join('|'),
+        stav: [...karta.querySelectorAll('[data-pole="stav"] span')].filter(viditelna).map((s) => s.textContent.replace(/[\s\u2060]+/g, ' ').trim()).join('|'),
         cena: Number(karta.querySelector('[data-pole="cena-citacky"]').textContent.replace(/\D/g, '')),
         cenovka: karta.querySelector('[data-pole="cena"]').textContent.trim(),
         dekor: karta.querySelector('[data-pole="dekor"]').textContent.trim(),
@@ -216,12 +219,32 @@ const stavHladaca = (stranka) =>
 // Dáta na nezávislé porovnanie (priamo z dvere.json, nie zo stránky)
 // ---------------------------------------------------------------------------
 
-const subor = JSON.parse(await readFile(path.join(KOREN, 'src', 'data', 'dvere.json'), 'utf8'));
-const modely = rozbal(subor);
 const podlaNazvu = new Map(modely.map((model) => [model.nazov, model]));
-const maSkupinu = (model, skupina) => model.ponuky.some((p) => p.dekory.some((d) => d.skupiny.includes(skupina)));
-const typModelu = (model) => (model.druh === 'vstupné' ? 'vchodove' : model.typ === 'plné' ? 'plne' : model.typ === 'presklené' ? 'presklene' : '');
-const PASMA = { 'do-200': [0, 200], '200-300': [200, 300], '300-400': [300, 400], 'nad-400': [400.01, Infinity] };
+
+/**
+ * Porovná, čo je vidno, s cenníkmi: rovnaké karty, pri každej vyhovujúce typy, predvolený typ
+ * (najlacnejší skladom, inak najlacnejší), jeho cena, dostupnosť a počet nad výsledkami.
+ */
+function rozdiely(stav, filtre) {
+  const cakane = kartyPriFiltri(filtre);
+  const zle = [];
+  if (stav.text !== textPoctu(cakane)) zle.push(`počet „${stav.text}“ namiesto „${textPoctu(cakane)}“`);
+  for (const id of cakane.keys()) if (!stav.karty.some((k) => k.rodina === id)) zle.push(`chýba ${id}`);
+  for (const k of stav.karty) {
+    const c = cakane.get(k.rodina);
+    if (!c) zle.push(`navyše ${k.rodina}`);
+    else if (!c.zvolene.includes(k.model)) zle.push(`${k.rodina}: ukazuje ${k.model} namiesto ${c.zvolene}`);
+    else if (k.cena !== c.cena || k.cenovka !== `${c.cena},-` || k.skladom !== c.skladom) zle.push(`${k.model}: na karte ${k.cenovka} ${k.skladom}, v cenníku ${c.cena} ${c.skladom}`);
+    else if (k.typy.length > 0 && k.typy.join() !== c.typy.map((t) => t.id).join() && [...k.typy].sort().join() !== c.typy.map((t) => t.id).sort().join()) zle.push(`${k.rodina}: typy ${k.typy} namiesto ${c.typy.map((t) => t.id)}`);
+  }
+  return zle;
+}
+/** Filtre presne sedia s cenníkmi. */
+const sedi = (stav, filtre, popis) => {
+  const zle = rozdiely(stav, filtre);
+  over(zle.length === 0, `${popis}: ${textPoctu(kartyPriFiltri(filtre))}`, zle.slice(0, 5).join('; '));
+};
+const typKarty = (k) => typPodlaNazvu.get(k.model)?.typ;
 
 // ---------------------------------------------------------------------------
 // 1. Vyhľadávač dverí
@@ -232,66 +255,52 @@ async function kontrolaHladaca() {
   const stranka = await novaStranka(POCITAC, { cesta: 'skladom/' });
   let stav = await stavHladaca(stranka);
 
-  over(stav.pocet === modely.length && stav.karty.length === modely.length, `bez filtra je vidno všetkých ${modely.length} modelov`, `počet ${stav.pocet}, kariet ${stav.karty.length}`);
+  sedi(stav, {}, 'bez filtra je vidno všetko a ceny sedia s cenníkmi');
+  over(stav.text === '43 dverí v 171 typoch', 'nad výsledkami je počet dverí aj typov', stav.text);
   over(stav.zrusitVidno && stav.zrusitVypnute === true, 'tlačidlo „Zrušiť filtre“ je vidno aj bez filtra (nedá sa stlačiť)');
 
   // Poradie: najprv skladom, potom na objednávku, vchodové dvere až na konci.
-  const pocetSkladom = modely.filter((m) => m.cenaOdSkladom !== undefined && m.druh !== 'vstupné').length;
-  const prveNaObjednavku = stav.karty.findIndex((k) => !k.skladom && k.typ !== 'vchodove');
-  const interierove = stav.karty.filter((k) => k.typ !== 'vchodove');
+  const pocetSkladom = [...kartyPriFiltri({ dostupnost: 'skladom' }).values()].filter((k) => k.typy.some((t) => typPodlaId.get(t.id).typ !== 'vchodove')).length;
+  const prveNaObjednavku = stav.karty.findIndex((k) => !k.skladom && typKarty(k) !== 'vchodove');
+  const interierove = stav.karty.filter((k) => typKarty(k) !== 'vchodove');
   over(
     interierove.slice(0, pocetSkladom).every((k) => k.skladom) && interierove.slice(pocetSkladom).every((k) => !k.skladom),
     `bez filtra sú najprv dvere skladom (${pocetSkladom}), potom na objednávku`,
     `prvá karta na objednávku je na mieste ${prveNaObjednavku + 1}`,
   );
-  const vchodove = stav.karty.map((k, i) => (k.typ === 'vchodove' ? i : -1)).filter((i) => i >= 0);
+  const vchodove = stav.karty.map((k, i) => (typKarty(k) === 'vchodove' ? i : -1)).filter((i) => i >= 0);
   over(
     vchodove.length > 0 && vchodove.every((i) => i >= stav.karty.length - vchodove.length),
     `vchodové dvere (${vchodove.length}) sú až na konci`,
     `miesta ${vchodove.map((i) => i + 1).join(', ')} z ${stav.karty.length}`,
   );
   over(
-    stav.karty.filter((k) => k.typ === 'vchodove').every((k) => k.popisok.includes('vchodové dvere do bytu')),
+    stav.karty.filter((k) => typKarty(k) === 'vchodove').every((k) => k.popisok.includes('vchodové dvere do bytu')),
     'vchodové dvere sú označené „vchodové dvere do bytu“',
   );
+  over(stav.karty[vchodove[0]]?.rodina === 'sofia', 'prvé z vchodových dverí sú SOFIA', stav.karty[vchodove[0]]?.model);
   const poradieHlavnej = subor.hlavnaStranka.map((z) => podlaNazvu.get(z.model)?.nazov ?? z.model);
   const prve = stav.karty.slice(0, poradieHlavnej.length).map((k) => k.model);
   over(JSON.stringify(prve) === JSON.stringify(poradieHlavnej) || prve.every((m, i) => slug(m) === slug(poradieHlavnej[i])), 'prvé karty sú najpredávanejšie modely v poradí z hlavnej stránky', `${prve.join(', ')} ≠ ${poradieHlavnej.join(', ')}`);
 
   // Texty pásov.
-  // Lehota podľa rámčeka: akciové sety z letákov „do 7 pracovných dní“, skladové dvere z katalógu „7 až 10“.
-  const ocakavanyPas = (karta) => {
-    if (!karta.skladom) return [`Na objednávku, ${subor.lehoty.objednavka}`];
-    const ponuka = podlaNazvu.get(karta.model)?.ponuky.find((p) => p.dostupnost === 'skladom');
-    const lehota = subor.lehoty.skladom[ponuka?.dodanie ?? ''];
-    return lehota ? [lehota.dlhy, lehota.kratky] : [];
-  };
+  // Lehota podľa cenníka: akciové sety z letákov „do 7 pracovných dní“, skladové dvere z katalógu „7 až 10“,
+  // SOFIA v základnej farbe „Na objednávku“ bez lehoty (cenník ju neuvádza).
+  const ocakavanyPas = (karta) => typPodlaNazvu.get(karta.model).varianty.filter((v) => v.skladom === karta.skladom && v.dekor === karta.dekor).flatMap((v) => v.pas);
   const zlePasy = stav.karty.filter((k) => !ocakavanyPas(k).includes(k.stav));
   const pasy = new Set(stav.karty.map((k) => k.stav));
   over(
-    zlePasy.length === 0 && pasy.size === 3,
+    zlePasy.length === 0 && pasy.size === 4,
     `pás karty podľa lehoty: ${[...pasy].join(' · ')}`,
     zlePasy.slice(0, 4).map((k) => `${k.model}: „${k.stav}“`).join('; ') || [...pasy].join(' · '),
   );
-  const setySkladom = stav.karty.filter((k) => k.skladom && ['defendoor', 'dre'].includes(k.znacka));
+  const zLetaka = (k) => ['defendoor', 'dre'].includes(typPodlaNazvu.get(k.model).znacka);
+  const setySkladom = stav.karty.filter((k) => k.skladom && zLetaka(k));
   over(
-    setySkladom.length > 0 && setySkladom.every((k) => k.stav.includes('do 7')) && stav.karty.filter((k) => k.skladom && !['defendoor', 'dre'].includes(k.znacka)).every((k) => k.stav.includes('7 až 10')),
+    setySkladom.length > 0 && setySkladom.every((k) => k.stav.includes('do 7')) && stav.karty.filter((k) => k.skladom && !zLetaka(k)).every((k) => k.stav.includes('7 až 10')),
     `„do 7 pracovných dní“ majú len akciové sety z letákov (${setySkladom.length}), ostatné dvere skladom „7 až 10 pracovných dní“`,
     stav.karty.filter((k) => k.skladom).map((k) => `${k.model}: ${k.stav}`).slice(0, 6).join('; '),
   );
-
-  // Ceny: každá karta ukazuje cenu, ktorá v dátach pri modeli naozaj je, a je to najnižšia cena kompletu.
-  const zleCeny = [];
-  for (const karta of stav.karty) {
-    const model = podlaNazvu.get(karta.model);
-    if (!model) {
-      zleCeny.push(`${karta.model}: model nie je v dátach`);
-      continue;
-    }
-    const ocakavana = karta.skladom ? model.cenaOdSkladom : model.cenaOd;
-    if (karta.cena !== ocakavana || karta.cenovka !== `${ocakavana},-`) zleCeny.push(`${karta.model}: na karte ${karta.cenovka}, v dátach ${ocakavana}`);
-  }
-  over(zleCeny.length === 0, `ceny na všetkých ${stav.karty.length} kartách sedia s dátami (najnižšia cena kompletu)`, zleCeny.slice(0, 6).join('; '));
 
   // Jednotlivé filtre – počty porovnané s dátami.
   const klik = async (filter, hodnota) => {
@@ -305,15 +314,14 @@ async function kontrolaHladaca() {
   };
 
   stav = await klik('dostupnost', 'skladom');
-  const skladomVsetky = modely.filter((m) => m.cenaOdSkladom !== undefined).length;
-  over(stav.pocet === skladomVsetky && stav.karty.every((k) => k.skladom), `filter Skladom: ${skladomVsetky} modelov, všetky s pásom skladom`, `vidno ${stav.pocet}`);
+  sedi(stav, { dostupnost: 'skladom' }, 'filter Skladom');
   over(stav.adresa === '?dostupnost=skladom', 'filter sa zapísal do adresy stránky', stav.adresa);
   over(stav.zrusitVypnute === false && stav.zvolene.length === 1, 'zvolený filter je vypísaný a dá sa zrušiť', stav.zvolene.join(', '));
   await snimka(stranka, 'skladom-1440-filter-skladom');
 
   stav = await klik('farba', 'biela');
-  const bieleSkladom = modely.filter((m) => m.ponuky.some((p) => p.dostupnost === 'skladom' && p.dekory.some((d) => d.skupiny.includes('biela')))).length;
-  over(stav.pocet === bieleSkladom, `Skladom + Biela: ${bieleSkladom} modelov`, `vidno ${stav.pocet}`);
+  const bieleSkladom = kartyPriFiltri({ dostupnost: 'skladom', farba: 'biela' }).size;
+  sedi(stav, { dostupnost: 'skladom', farba: 'biela' }, 'Skladom + Biela');
   over(stav.adresa === '?dostupnost=skladom&farba=biela', 'oba filtre sú v adrese', stav.adresa);
   const nebiele = stav.karty.filter((k) => {
     const model = podlaNazvu.get(k.model);
@@ -325,38 +333,32 @@ async function kontrolaHladaca() {
   await stranka.goBack();
   await cakaj(200);
   stav = await stavHladaca(stranka);
-  over(stav.pocet === skladomVsetky && stav.adresa === '?dostupnost=skladom', 'tlačidlo späť vráti predošlý filter', `${stav.pocet} ${stav.adresa}`);
+  over(rozdiely(stav, { dostupnost: 'skladom' }).length === 0 && stav.adresa === '?dostupnost=skladom', 'tlačidlo späť vráti predošlý filter', `${stav.text} ${stav.adresa}`);
   await stranka.goBack();
   await cakaj(200);
   stav = await stavHladaca(stranka);
-  over(stav.pocet === modely.length && stav.adresa === '', 'druhé späť vráti stav bez filtra', `${stav.pocet} ${stav.adresa}`);
+  over(rozdiely(stav, {}).length === 0 && stav.adresa === '', 'druhé späť vráti stav bez filtra', `${stav.pocet} ${stav.adresa}`);
 
   // Farba (každá skupina zvlášť), typ, výrobca.
   for (const skupina of subor.farebneSkupiny) {
     stav = await klik('farba', skupina.id);
-    const ocakavane = modely.filter((m) => maSkupinu(m, skupina.id)).length;
-    over(stav.pocet === ocakavane, `filter Farba „${skupina.nazov}“: ${ocakavane} modelov`, `vidno ${stav.pocet}`);
+    sedi(stav, { farba: skupina.id }, `filter Farba „${skupina.nazov}“`);
     await zrus();
   }
   for (const [typ, nazov] of [['plne', 'Plné'], ['presklene', 'Presklené'], ['vchodove', 'Vchodové do bytu']]) {
     stav = await klik('typ', typ);
-    const ocakavane = modely.filter((m) => typModelu(m) === typ).length;
-    over(stav.pocet === ocakavane && stav.karty.every((k) => k.typ === typ), `filter Typ „${nazov}“: ${ocakavane} modelov`, `vidno ${stav.pocet}`);
+    sedi(stav, { typ }, `filter Typ „${nazov}“`);
     await zrus();
   }
-  for (const znacka of [...new Set(modely.map((m) => m.znacka))]) {
+  for (const znacka of [...new Set(modely.map((m) => m.znacka)), 'SOFIA']) {
     stav = await klik('vyrobca', slug(znacka));
-    const ocakavane = modely.filter((m) => m.znacka === znacka).length;
-    over(stav.pocet === ocakavane && stav.karty.every((k) => k.znacka === slug(znacka)), `filter Výrobca „${znacka}“: ${ocakavane} modelov`, `vidno ${stav.pocet}`);
+    sedi(stav, { vyrobca: slug(znacka) }, `filter Výrobca „${znacka}“`);
     await zrus();
   }
-  // Cena: cena na karte musí byť v zvolenom pásme a nikto, kto do pásma patrí najnižšou cenou, nesmie chýbať.
-  for (const [pasmo, [od, po]] of Object.entries(PASMA)) {
+  // Cena: na karte je typ, ktorý sa do pásma zmestí, a nikto, kto tam patrí, nechýba.
+  for (const pasmo of CENOVE_PASMA) {
     stav = await klik('cena', pasmo);
-    const mimo = stav.karty.filter((k) => k.cena < od || k.cena > po);
-    const maju = new Set(stav.karty.map((k) => k.model));
-    const chybaju = modely.filter((m) => m.cenaOd >= od && m.cenaOd <= po && !maju.has(m.nazov));
-    over(mimo.length === 0 && chybaju.length === 0 && stav.pocet === stav.karty.length, `filter Cena „${pasmo}“: ${stav.pocet} modelov, ceny na kartách sú v pásme`, `mimo pásma: ${mimo.map((k) => `${k.model} ${k.cena}`).join(', ')}; chýbajú: ${chybaju.map((m) => m.nazov).join(', ')}`);
+    sedi(stav, { cena: pasmo }, `filter Cena „${pasmo}“`);
     await zrus();
   }
 
@@ -365,8 +367,10 @@ async function kontrolaHladaca() {
   await cakaj(150);
   stav = await stavHladaca(stranka);
   // Vchodové dvere ostávajú na konci aj pri zoradení podľa ceny (rozhodnutie L).
-  const ceny = stav.karty.filter((k) => k.typ !== 'vchodove').map((k) => k.cena);
-  const poslednaVchodova = stav.karty.slice(-vchodove.length).every((k) => k.typ === 'vchodove');
+  // Kartu radí jej najlacnejší typ, aj keď ukazuje drahší, ktorý je skladom (Laurencia: 340 € skladom, 330 € na objednávku).
+  const cakaneKarty = kartyPriFiltri();
+  const ceny = stav.karty.filter((k) => typKarty(k) !== 'vchodove').map((k) => cakaneKarty.get(k.rodina).najnizsia);
+  const poslednaVchodova = stav.karty.slice(-vchodove.length).every((k) => typKarty(k) === 'vchodove');
   over(ceny.every((cena, i) => i === 0 || ceny[i - 1] <= cena) && poslednaVchodova, 'zoradenie „od najlacnejších“ radí karty podľa ceny (vchodové dvere ostávajú na konci)', ceny.slice(0, 12).join(', '));
   over(stav.adresa === '?zoradit=cena', 'zoradenie je v adrese stránky', stav.adresa);
   await stranka.select('[data-zoradit]', 'najpredavanejsie');
@@ -381,7 +385,7 @@ async function kontrolaHladaca() {
   await stranka.evaluate(() => document.querySelector('[data-nic] [data-zrusit]').click());
   await cakaj(150);
   stav = await stavHladaca(stranka);
-  over(stav.pocet === modely.length && !stav.nic, '„Zrušiť filtre“ v hlásení vráti všetky modely');
+  over(rozdiely(stav, {}).length === 0 && !stav.nic, '„Zrušiť filtre“ v hlásení vráti všetky modely');
 
   // Odkaz s filtrom sa dá poslať: otvorenie adresy s filtrami dá rovnaký výsledok.
   const druha = await novaStranka(POCITAC, { cesta: 'skladom/?dostupnost=skladom&farba=biela' });

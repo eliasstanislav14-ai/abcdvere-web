@@ -10,6 +10,7 @@ import { dekoryRiadka, rozbal, slug } from '../src/lib/dvere-rozbal.ts';
 import { coPotvrdit, upravKatalogy, velkostText, zdrojJeNaWebe } from '../src/lib/katalogy-upravy.ts';
 import { opisZmienKatalogov } from '../src/lib/zmeny-katalogov.ts';
 import { cenyPolozky, KLUC_MONTAZ, KLUC_OD, opisZmienSofie, podozriveSofia, polozkySofie, upravaSofie, upravSofiu } from '../src/lib/sofia-ceny.ts';
+import { doRodin } from '../src/lib/rodiny.ts';
 import { cenyRiadka, dostupnostRiadka, klucModelu, OBJEDNAVKA, riadkyPodlaKluca, uprav } from '../src/lib/upravy.ts';
 import { citajCenu, hodnotyRiadka, opisZmien, podozriveCeny, popisZmien, rozdielyOdLetakov, rovnake, skratMena, spojUpravy, upravaZHodnot } from '../src/lib/zmeny-cien.ts';
 
@@ -56,6 +57,15 @@ const OBJEDNAVKOVY = [...miesta].find(([, m]) => m.blok.dostupnost === 'objednav
 over('presun na sklad', dostupnostRiadka({ blok: OBJEDNAVKOVY[1].blok, riadok: uprav(subor, { [OBJEDNAVKOVY[0]]: { dostupnost: 'do 7 pracovných dní' } }).subor.bloky.flatMap((b) => b.riadky).find((r) => r.dostupnost) }), 'do 7 pracovných dní');
 over('skryť sa dá aj všetko', rozbal(uprav(subor, Object.fromEntries(subor.bloky.flatMap((b) => b.modely).map((m) => [klucModelu(slug(m.nazov)), { skryty: true }]))).subor), []);
 over('pôvodné dáta sa pri tom nezmenili', JSON.stringify(subor) === zaklad);
+
+// --- Rodiny modelov ------------------------------------------------------------------------------
+const rodiny = (upravy) => doRodin(subor.rodiny, rozbal(uprav(subor, upravy).subor));
+over('165 modelov je v 42 kartách, 28 z nich sú rodiny', [rodiny({}).flatMap((r) => r.typy).length, rodiny({}).length, rodiny({}).filter((r) => r.typy.length > 1).length], [165, 42, 28]);
+over('každé pravidlo má v cenníku aspoň dva modely', subor.rodiny.kolekcie.filter((p) => rozbal(subor).filter((m) => m.znacka === p.znacka && m.kolekcia === p.kolekcia).length < 2), []);
+over('karty majú rôzne id', new Set(rodiny({}).map((r) => r.id)).size, rodiny({}).length);
+over('typy sú podľa čísla', rodiny({}).find((r) => r.id === 'erkado-nemezia').typy.map((t) => t.nazov.replace('Nemézia ', '')).join(), '4,6,7,8,9,10,11,12,14,15,16');
+over('sporné dvojice ostávajú oddelené', ['Negra pokoj', 'Negra PP', 'Altamura 1', 'Altamura Lux', 'Decorato', 'Belgatto', 'Verte Home G', 'Verte Home H', 'Verte Premium E', 'Verte Premium A'].filter((n) => !rodiny({}).some((r) => r.nazov === n)), []);
+over('skrytý typ z rodiny zmizne, rodina ostane', rodiny({ 'model:laurencia-2': { skryty: true } }).find((r) => r.id === 'erkado-laurencia').typy.length, 5);
 
 // --- Formulár tam a späť ------------------------------------------------------------------------
 over('nezmenený formulár = žiadna úprava (všetky ponuky)', [...miesta].filter(([k, m]) => upravaZHodnot(m, hodnotyRiadka(subor, k, m, {})) !== null).map(([k]) => k), []);

@@ -9,7 +9,7 @@
  *  2. Poradie v okne rešpektuje filtre (napr. len biele dvere).
  *  3. Hlavná stránka: okno pre najpredávanejšie modely (1 / 8), dekor aj na karte.
  *  4. Veľká vzorka: má názov dekoru, nezakrýva cenovku, štítok ani lupu, nevytŕča
- *     z karty – všetky karty a všetky dekory na štyroch šírkach (po dávkach).
+ *     z karty – všetky karty, typy a dekory na štyroch šírkach (po dávkach).
  *  5. Obmedziť pohyb (prefers-reduced-motion): okno sa otvorí bez animácie.
  *  6. Jadro Safari (WebKit): okno sa otvorí a zavrie, nič sa v ňom neprekrýva.
  *  Všade: žiadna chyba v konzole.
@@ -237,11 +237,12 @@ async function velkaVzorka(prehliadac) {
     await kontext.close();
   }
 
-  const DAVKA = 20;
+  const DAVKA = 5;
   for (const obrazovka of OBRAZOVKY) {
     const kontext = await prehliadac.newContext({ viewport: obrazovka.viewport, reducedMotion: 'reduce' });
     let ukazanych = 0;
     let pocetKariet = Infinity;
+    let typov = 0;
     const zoznam = [];
     for (let od = 0; od < pocetKariet; od += DAVKA) {
       const s = await kontext.newPage();
@@ -254,8 +255,15 @@ async function velkaVzorka(prehliadac) {
           const chyby = [];
           let ukazanych = 0;
           const karty = [...document.querySelectorAll('[data-karta]')];
-          for (const karta of karty.slice(od, po)) {
+          // Každý typ na karte má iný obrázok aj ponuku dekorov.
+          const typy = karty.slice(od, po).flatMap((karta) => {
+            const rad = [...karta.querySelectorAll('[data-prepni-typ]')];
+            return rad.length > 0 ? rad.map((typ) => [karta, typ]) : [[karta, null]];
+          });
+          for (const [karta, typ] of typy) {
             karta.scrollIntoView({ block: 'center', behavior: 'instant' });
+            typ?.click();
+            await snimka();
             const lupa = karta.querySelector('[data-zvacsit]');
             const cenovka = () => karta.querySelector('.karta__cenovka').getBoundingClientRect();
             if (lupa) {
@@ -265,7 +273,7 @@ async function velkaVzorka(prehliadac) {
               const st = karta.querySelector('[data-pole="stitok"]');
               if (st && !st.hidden && prekryv(l, st.getBoundingClientRect())) chyby.push(`${karta.dataset.model}: lupa zakrýva štítok`);
             }
-            karta.querySelector('[data-dalsie]')?.click();
+            [...karta.querySelectorAll('[data-dalsie]')].find((t) => t.offsetParent !== null)?.click();
             await snimka();
             for (const tlacidlo of karta.querySelectorAll('[data-vzorka]')) {
               if (tlacidlo.offsetParent === null) continue;
@@ -287,18 +295,19 @@ async function velkaVzorka(prehliadac) {
               if (chyba.length) chyby.push(`${karta.dataset.model} / ${nazov}: ${chyba.join(', ')}`);
             }
           }
-          return { pocet: karty.length, ukazanych, chyby };
+          return { pocet: karty.length, typov: typy.length, ukazanych, chyby };
         },
         { od, po: od + DAVKA },
       );
       pocetKariet = vysledok.pocet;
       ukazanych += vysledok.ukazanych;
+      typov += vysledok.typov;
       zoznam.push(...vysledok.chyby);
       await s.close();
     }
     over(
       zoznam.length === 0 && ukazanych > 0,
-      `${obrazovka.nazov} px: veľká vzorka (${ukazanych}× na ${pocetKariet} kartách) ani lupa nič nezakrývajú`,
+      `${obrazovka.nazov} px: veľká vzorka (${ukazanych}× pri ${typov} typoch na ${pocetKariet} kartách) ani lupa nič nezakrývajú`,
       [...new Set(zoznam)].slice(0, 6).join(' | '),
     );
     await kontext.close();

@@ -199,8 +199,13 @@ export function kontrolaRozlozenia({ koren = null, najviac = 12 } = {}) {
   }
 
   // --- vytekanie z karty ---
+  /** Rad, ktorý sa v karte posúva do strán (typy dverí) – časť za jeho krajom nevidno, z karty teda nevyteká. */
+  const vPosuvnomRade = (prvok, karta) => {
+    for (let e = prvok.parentElement; e && e !== karta; e = e.parentElement) if (['auto', 'scroll'].includes(getComputedStyle(e).overflowX)) return true;
+    return false;
+  };
   for (const p of polozky) {
-    if (!p.karta || !viditelny(p.karta)) continue;
+    if (!p.karta || !viditelny(p.karta) || vPosuvnomRade(p.prvok, p.karta)) continue;
     const k = p.karta.getBoundingClientRect();
     const r = p.cely;
     const presah = Math.max(k.left - r.left, r.right - k.right, k.top - r.top, r.bottom - k.bottom);

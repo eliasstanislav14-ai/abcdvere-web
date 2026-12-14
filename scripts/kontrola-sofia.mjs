@@ -67,8 +67,9 @@ async function vzhlad(prehliadac, meno) {
       const r = await s.evaluate(kontrolaRozlozenia, { koren });
       const sirsia = await s.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       over(r.length === 0 && sirsia <= 0, `${sirka} ${nazov}: nič sa neprekrýva ani nepretŕča`, r.slice(0, 4));
+      // Čiarky pri striedaní sú užšie (ako pri recenziách), presnejšie sa trafia šípky vedľa nich.
       const male = await s.$$eval(`${koren} :is(a, button)`, (p) =>
-        p.filter((e) => e.offsetParent && !e.closest('p') && Math.min(e.getBoundingClientRect().height, e.getBoundingClientRect().width) < 43.5).map((e) => `${e.textContent.trim().slice(0, 30)} ${Math.round(e.getBoundingClientRect().width)}×${Math.round(e.getBoundingClientRect().height)}`));
+        p.filter((e) => e.offsetParent && !e.closest('p') && (e.getBoundingClientRect().height < 43.5 || e.getBoundingClientRect().width < (e.hasAttribute('data-ciarka') ? 24 : 43.5))).map((e) => `${e.textContent.trim().slice(0, 30)} ${Math.round(e.getBoundingClientRect().width)}×${Math.round(e.getBoundingClientRect().height)}`));
       over(male.length === 0, `${sirka} ${nazov}: tlačidlá a vzorky sú dosť veľké na prst`, male.slice(0, 4));
       const bezObrazka = await s.$$eval(`${koren} img`, (o) => o.filter((i) => i.offsetParent && !(i.complete && i.naturalWidth > 0)).map((i) => i.src));
       over(bezObrazka.length === 0, `${sirka} ${nazov}: obrázky sú načítané`, bezObrazka.slice(0, 3));
@@ -142,7 +143,7 @@ async function ovladanie(prehliadac, meno) {
     const bezi = await pokoj.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect.getComputedTiming().duration > 50).length);
     over(bezi === 0, `${cesta || 'hlavná stránka'}: pri vypnutých animáciách sa nič nehýbe`, String(bezi));
     if (!cesta) {
-      const vidno = await pokoj.$$eval('#sofia *', (p) => p.filter((e) => e.children.length === 0 && e.textContent.trim() && Number(getComputedStyle(e).opacity) < 0.9).map((e) => e.textContent.trim()));
+      const vidno = await pokoj.$$eval('#sofia *', (p) => p.filter((e) => e.children.length === 0 && e.textContent.trim() && !e.closest('[data-snimok]:not([data-aktivny]), .len-pre-citacky') && Number(getComputedStyle(e).opacity) < 0.9).map((e) => e.textContent.trim()));
       over(vidno.length === 0, 'a všetko je hneď vidno', vidno);
     }
     await k.close();
