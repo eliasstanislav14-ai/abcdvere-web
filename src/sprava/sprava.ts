@@ -22,6 +22,7 @@ import {
   obrazovkaRezervacie,
 } from './rezervacie';
 import { obrazovkaUpozornenia, priTuknuti, vypniUpozornenia, zistiUpozornenia } from './upozornenia';
+import { obrazovkaSofia } from './sofia';
 import { obrazovkaHistoria, obrazovkaWeb, obrazovkaZverejnenie, obrazovkaZverejnit } from './web';
 import { pocetZmien } from './web-data';
 import { ADRESY_KATALOGOV, obnovWeb } from './web-spolocne';
@@ -49,6 +50,7 @@ const OBRAZOVKY = new Map<string, (id: string) => Obrazovka | null>([
   ['web', obrazovkaWeb],
   ['ceny', obrazovkaCeny],
   ['cena', obrazovkaCena],
+  ['sofia', obrazovkaSofia],
   ['katalogy', obrazovkaKatalogy],
   ['katalog', obrazovkaKatalog],
   ['novy-katalog', obrazovkaNovyKatalog],
@@ -120,7 +122,7 @@ function kresli({ fokus = false } = {}) {
       zalozka('dopyty', 'Dopyty', noveD),
       zalozka('hodiny', 'Hodiny'),
       zalozka('web', 'Web', pocetZmien(), 'nezverejnené'),
-      h('a', { class: 'nav nav--pod', href: '#ceny', 'aria-current': ['ceny', 'cena'].includes(nazov) && 'page' }, 'Ceny dverí'),
+      h('a', { class: 'nav nav--pod', href: '#ceny', 'aria-current': ['ceny', 'cena', 'sofia'].includes(nazov) && 'page' }, 'Ceny dverí'),
       h('a', { class: 'nav nav--pod', href: '#katalogy', 'aria-current': ADRESY_KATALOGOV.includes(nazov) && 'page' }, 'Katalógy a letáky'),
     ),
   );

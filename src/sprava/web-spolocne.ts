@@ -9,7 +9,7 @@ import { jeNacitane, kartaZakaznika, nacitajVsetko, nacitajWeb, pocetZmien, sled
 
 const OBNOVIT_PO_MS = 30_000;
 export const ADRESY_KATALOGOV = ['katalogy', 'katalog', 'novy-katalog', 'letaky', 'letak', 'novy-letak'];
-const ADRESY_ZALOZKY = ['web', 'ceny', 'cena', 'zverejnit', 'zverejnenie', 'historia', ...ADRESY_KATALOGOV];
+const ADRESY_ZALOZKY = ['web', 'ceny', 'cena', 'sofia', 'zverejnit', 'zverejnenie', 'historia', ...ADRESY_KATALOGOV];
 
 // --- Načítanie ---------------------------------------------------------------------------------
 

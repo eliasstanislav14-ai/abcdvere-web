@@ -10,6 +10,7 @@ import { rozbal, slug, type ModelDveri, type Subor } from '../lib/dvere-rozbal';
 import { prazdneFiltre, stavKarty, variantyModelu, type DekorTabulky } from '../lib/hladac-vyber';
 import { riadkyPodlaKluca, uprav, type MiestoRiadka, type Uprava, type Upravy } from '../lib/upravy';
 import { upravKatalogy, type UdajeSuborov, type ZoznamKatalogov } from '../lib/katalogy-upravy';
+import { opisZmienSofie, type SuborSofia } from '../lib/sofia-ceny';
 import { opisZmien, spojUpravy, type Zmena } from '../lib/zmeny-cien';
 import { opisZmienKatalogov } from '../lib/zmeny-katalogov';
 import { volaj } from './data';
@@ -42,6 +43,8 @@ export interface Web {
 interface Dvere {
   subor: Subor;
   obrazky: { modely: Record<string, { src: string; dekor: string; vlastne: Record<string, string> } | undefined>; vzorky: Record<string, string | undefined> };
+  /** Pôvodný cenník dverí SOFIA a obrázok každého typu. */
+  sofia: { subor: SuborSofia; obrazky: Record<string, string | undefined> };
 }
 
 interface Katalogy {
@@ -171,8 +174,8 @@ export function pohladNaDvere(): Pohlad {
   return pohlad;
 }
 
-/** Čo sa líši medzi dvomi stavmi webu: ceny, potom letáky a katalógy. */
-export const zmenyMedzi = (stare: Upravy, nove: Upravy): Zmena[] => [...opisZmien(dvere.subor, stare, nove), ...opisZmienKatalogov(katalogy.zoznam, katalogy.udaje, stare, nove)];
+/** Čo sa líši medzi dvomi stavmi webu: ceny, SOFIA, potom letáky a katalógy. */
+export const zmenyMedzi = (stare: Upravy, nove: Upravy): Zmena[] => [...opisZmien(dvere.subor, stare, nove), ...opisZmienSofie(dvere.sofia.subor, stare, nove), ...opisZmienKatalogov(katalogy.zoznam, katalogy.udaje, stare, nove)];
 
 // --- Pohľady na katalógy a letáky -----------------------------------------------------------------
 

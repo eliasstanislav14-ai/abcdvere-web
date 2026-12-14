@@ -2,13 +2,14 @@
 import { cesta } from '../lib/cesta';
 import { coPotvrdit, jeKatalogova, klucKatalogu, klucLetaku } from '../lib/katalogy-upravy';
 import type { Pozor } from '../lib/kontrola-pdf';
-import type { Upravy } from '../lib/upravy';
+import { jeSofia, type Upravy } from '../lib/upravy';
 import { popisZmien, rozdielyOdLetakov, rovnake, spojUpravy, vymenuj, type Zmena } from '../lib/zmeny-cien';
 import { sVydanim } from '../lib/zmeny-katalogov';
 import { urob, type Obrazovka } from './akcie';
 import { kedy, sklonuj, velkePrve } from './data';
 import { h, hlas, ikona, opytajSa, type Dieta } from './dom';
 import { kartaPreZakaznika, obrazokZmeny } from './katalogy';
+import { kartaSofie, obrazokSofie } from './sofia';
 import { dvere, katalogyPodla, obrazokModelu, pohladNaDvere, stavZverejnenia, web, zmenyMedzi, type Web } from './web-data';
 import { cakaZmien, kartaWebu, medzitym, mini, obnovWeb, sUdajmi } from './web-spolocne';
 
@@ -190,13 +191,14 @@ export const obrazovkaZverejnit = () =>
     }
     const obrazok = (zmena: Zmena) => {
       if (jeKatalogova(zmena.kluc)) return obrazokZmeny(zmena.kluc);
+      if (jeSofia(zmena.kluc)) return mini(obrazokSofie(zmena.kluc));
       const model = modely.find((m) => m.id === zmena.modely[0]);
       return mini(model ? obrazokModelu(model) : '');
     };
-    // Na ukážku jeden model z každej zmeny, potom katalógy a letáky.
+    // Na ukážku jeden model z každej zmeny, potom cenník SOFIA, katalógy a letáky.
     const ukazaneModely = [...new Set(zmeny.flatMap((z) => z.modely.find((id) => poZmene.has(id)) ?? []))];
     const naPotvrdenie = new Map(coPotvrdit(web.upravy, upravy).map(({ kluc, pozor }) => [kluc, pozor]));
-    const ukazky = [...ukazaneModely.map((id) => () => kartaWebu(poZmene.get(id)!)), ...zmeny.flatMap(({ kluc }) => (kartaPreZakaznika(kluc) ? [() => kartaPreZakaznika(kluc)] : []))];
+    const ukazky = [...ukazaneModely.map((id) => () => kartaWebu(poZmene.get(id)!)), ...(zmeny.some((z) => jeSofia(z.kluc)) ? [() => kartaSofie(upravy)] : []), ...zmeny.flatMap(({ kluc }) => (kartaPreZakaznika(kluc) ? [() => kartaPreZakaznika(kluc)] : []))];
     return {
       ...spolocne,
       podtitul: 'Pozrite si ich ešte raz. Zákazníci ich zatiaľ nevidia.',
@@ -268,6 +270,12 @@ export const obrazovkaZverejnit = () =>
     };
   });
 
+/** Stránka, na ktorej je zverejnená zmena vidieť. */
+function kamSaPozriet(zmeny: Zmena[]): string {
+  const vsetky = (patri: (kluc: string) => boolean) => zmeny.length > 0 && zmeny.every((z) => patri(z.kluc));
+  return vsetky(jeKatalogova) ? 'katalogy/' : vsetky(jeSofia) ? 'bezpecnostne-dvere-sofia/' : 'skladom/';
+}
+
 // --- Priebeh zverejnenia --------------------------------------------------------------------------
 
 const ZNAKY = { je: ['✓', 'hotové'], ide: ['', 'prebieha'], zle: ['!', 'nepodarilo sa'], este: ['', 'ešte nie'] } as const;
@@ -313,7 +321,7 @@ export const obrazovkaZverejnenie = () =>
           h(
             'div',
             { class: 'akcie-hore' },
-            h('a', { class: 'tlacidlo', href: cesta(zverejnene.length > 0 && zverejnene.every((z) => jeKatalogova(z.kluc)) ? 'katalogy/' : 'skladom/'), target: '_blank', rel: 'noopener' }, 'Otvoriť web'),
+            h('a', { class: 'tlacidlo', href: cesta(kamSaPozriet(zverejnene)), target: '_blank', rel: 'noopener' }, 'Otvoriť web'),
             !predosla?.chybaSubor && h('button', { type: 'button', class: 'tlacidlo tlacidlo--tiche', onclick: (e: Event) => void vrat(posledna.cislo - 1, tlacidlo(e)) }, 'Vrátiť späť'),
           ),
           h('p', { class: 'male' }, 'Kto mal web otvorený tesne predtým, uvidí zmeny najneskôr o 10 minút.'),

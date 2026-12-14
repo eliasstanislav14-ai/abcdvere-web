@@ -5,6 +5,7 @@
 import udaje from '../../data/dvere.json';
 import type { Subor } from '../../lib/dvere-rozbal';
 import { obrazkyPreSpravu } from '../../lib/hladac';
+import { sofiaPreSpravu } from '../../lib/sofia';
 
 export async function GET() {
   const { palety, bloky, lehoty, hlavnaStranka, farebneSkupiny, aktualizovane, vydanieKatalogu, vetaPodCenami, zdroje } = udaje as unknown as Subor;
@@ -12,5 +13,5 @@ export async function GET() {
     palety, bloky, lehoty, hlavnaStranka, farebneSkupiny, aktualizovane, vydanieKatalogu, vetaPodCenami,
     zdroje: Object.fromEntries(Object.entries(zdroje).map(([kod, { nazov }]) => [kod, { nazov, subor: '' }])),
   } satisfies Subor;
-  return Response.json({ subor, obrazky: await obrazkyPreSpravu() });
+  return Response.json({ subor, obrazky: await obrazkyPreSpravu(), sofia: await sofiaPreSpravu() });
 }
