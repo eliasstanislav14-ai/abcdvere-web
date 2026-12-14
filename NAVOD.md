@@ -20,9 +20,37 @@ dajte vedieť Stanislavovi, ak má byť v niektorý deň zatvorené. Deň sa zap
 
 ---
 
+## Katalógy a letáky na stiahnutie (pre majiteľa)
+
+Všetko je v správe webu: **Web → Katalógy a letáky**.
+
+**Nové vydanie katalógu**
+
+1. Ťuknite na katalóg a potom na **Vybrať nové PDF**.
+2. Správa súbor skontroluje, ukáže jeho obálku a nahrá ho. Nechajte pritom stránku otvorenú.
+   Keď vypadne internet, pokračuje sa tam, kde sa skončilo.
+3. Prepíšte **Vydanie alebo rok** a ťuknite na **Uložiť návrh**. Na webe sa tým ešte nič nezmení.
+4. Dole ťuknite na **Pozrieť a zverejniť**, skontrolujte zmeny a zverejnite ich.
+
+**Ceny dverí sa novým katalógom ani letákom nezmenia.** Upravujú sa v časti **Ceny dverí**.
+Nový Akciový katalóg pošlite aj Stanislavovi, pripraví z neho ceny a nové modely.
+
+**Leták** vymeníte v časti **Akciové letáky**: stačí obrázok (JPG alebo PNG) alebo PDF. Skryť ho ide
+jedným ťuknutím, kedykoľvek ho môžete ukázať znova.
+
+**Čo správa na web nepustí:** súbor nad 50 MB, pokazené alebo zamknuté PDF, poľský katalóg s cenami
+v zlotých a katalóg Invado, kým výrobca nedá písomný súhlas. Katalóg, ktorý je len naskenovaný
+obrázok bez textu, takto rozoznať nevie – pri ňom si to pozrite sami.
+
+**Vrátiť späť** sa dá v časti **Čo sa zverejnilo**. Pri každom katalógu a letáku ostáva uložené
+zverejnené a predchádzajúce vydanie. Staršie súbory správa po dvoch dňoch sama zmaže, aby sa úložisko nezaplnilo,
+a pri takom stave napíše, že sa naň už vrátiť nedá.
+
+---
+
 ## Kľúč na zverejňovanie cien (raz za rok, robí Stanislav)
 
-Keď majiteľ v správe zverejní nové ceny, databáza dá GitHubu pokyn, aby pripravil nový web.
+Keď majiteľ v správe zverejní nové ceny, katalógy alebo letáky, databáza dá GitHubu pokyn, aby pripravil nový web.
 Preukazuje sa pri tom kľúčom. Kľúč vie len spúšťať a riadiť prípravu tohto jedného webu,
 kód webu zmeniť nevie.
 
@@ -121,7 +149,11 @@ web sa potom do pár minút nasadí sám.
 
 ---
 
-## Výmena alebo pridanie katalógu na stiahnutie
+## Výmena alebo pridanie katalógu na stiahnutie (v kóde webu)
+
+Bežne toto netreba: majiteľ si katalógy a letáky mení sám v správe. Čo v správe zmenil, má prednosť
+pred týmto zoznamom. Keď teda vymeníte súbor tu, a majiteľ má v správe vlastné vydanie toho istého
+katalógu, na webe ostane jeho.
 
 Zoznam katalógov na stránke `/katalogy/` je v súbore `src/data/katalogy.json`
 (názov, rok, krátky popis, z ktorého PDF v podkladoch sa berie a ako sa má volať na webe).

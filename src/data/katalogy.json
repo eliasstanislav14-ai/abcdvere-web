@@ -1,5 +1,5 @@
 {
-  "_poznamka": "Katalógy na stiahnutie (ZADANIE.md, kapitola 6.3). „zdroj“ je súbor v podklady/katalogy + logo/, „subor“ je názov, pod ktorým sa PDF zverejní. Po zmene spustite „npm run priprav-podklady -- katalogy“ – skript skopíruje PDF, vyrobí obálky a zapíše počet strán a veľkosť do katalogy-subory.json. Katalóg so „zverejnit“: false sa na web nedostane.",
+  "_poznamka": "Katalógy na stiahnutie (ZADANIE.md, kapitola 6.3). „zdroj“ je súbor v podklady/katalogy + logo/, „subor“ je názov, pod ktorým sa PDF zverejní. Po zmene spustite „npm run priprav-podklady -- katalogy“ – skript skopíruje PDF, vyrobí obálky a zapíše počet strán a veľkosť do katalogy-subory.json. Katalóg so „zverejnit“: false sa na web nedostane. Majiteľ mení katalógy a letáky v správe webu; čo tam zmenil, má prednosť pred týmto súborom (src/lib/katalogy-upravy.ts).",
   "letaky": {
     "id": "akciove-letaky",
     "nazov": "Akciové letáky ABC DVERE",
