@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import { writeFile } from 'node:fs/promises';
 import { nasadenie } from './nasadenie.config.mjs';
+import { zoSpravy } from './scripts/zo-spravy.mjs';
 
 /** Pri ostrej doméne pridá do zostaveného webu súbor CNAME s názvom domény. */
 const suborCname = {
@@ -19,6 +20,6 @@ export default defineConfig({
   site: nasadenie.site,
   base: nasadenie.base,
   trailingSlash: 'always',
-  integrations: [suborCname],
+  integrations: [zoSpravy(), suborCname],
   devToolbar: { enabled: false },
 });

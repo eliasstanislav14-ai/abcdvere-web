@@ -11,7 +11,9 @@ import { letaky, skupinyKatalogov } from '../../lib/katalogy';
 import { cesta } from '../../lib/cesta';
 import { viazat } from '../../lib/typografia';
 
-const [najpredavanejsie, ...ostatne] = skupinyKatalogov;
+const [najpredavanejsie, ...dalsie] = skupinyKatalogov;
+// Skupina, v ktorej majiteľ všetko skryl, sa na stránke neukáže.
+const ostatne = dalsie.filter((skupina) => skupina.katalogy.length > 0);
 ---
 
 <Zaklad
@@ -28,41 +30,43 @@ const [najpredavanejsie, ...ostatne] = skupinyKatalogov;
   </div>
 
   {
-    najpredavanejsie && (
+    najpredavanejsie && (letaky || najpredavanejsie.katalogy.length > 0) && (
       <section class="sekcia skupina skupina--prva" aria-labelledby={`skupina-${najpredavanejsie.id}`}>
         <div class="sekcia__vnutro">
           <h2 class="sekcia__nadpis skupina__nadpis" id={`skupina-${najpredavanejsie.id}`}>
             {najpredavanejsie.nazov}
           </h2>
 
-          <article class="letaky" aria-labelledby="letaky-nadpis">
-            <div class="letaky__hlava">
-              <p class="popisok letaky__udaje">{letaky.strany}</p>
-              <h3 id="letaky-nadpis">{letaky.nazov}</h3>
-              <p>{viazat(letaky.popis)}</p>
-            </div>
-            <ul class="letaky__zoznam">
-              {letaky.obrazky.map((letak) => (
-                <li>
-                  <a href={letak.obrazok.src} aria-label={`Zväčšiť leták ${letak.nazov}`}>
-                    <Image
-                      src={letak.obrazok}
-                      alt={letak.popis}
-                      widths={[240, 360, 480, 720]}
-                      sizes="(min-width: 64rem) 19rem, (min-width: 40rem) 23vw, 46vw"
-                      quality={82}
-                    />
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <p class="letaky__tlacidla">
-              <a class="tlacidlo tlacidlo--zlte" href={letaky.odkaz} download>
-                Stiahnuť letáky <span>(PDF, {letaky.velkost})</span>
-              </a>
-              <a class="tlacidlo" href={cesta('skladom/?dostupnost=skladom')}>Pozrieť dvere skladom</a>
-            </p>
-          </article>
+          {letaky && (
+            <article class="letaky" aria-labelledby="letaky-nadpis">
+              <div class="letaky__hlava">
+                <p class="popisok letaky__udaje">{letaky.strany}</p>
+                <h3 id="letaky-nadpis">{letaky.nazov}</h3>
+                <p>{viazat(letaky.popis)}</p>
+              </div>
+              <ul class="letaky__zoznam">
+                {letaky.obrazky.map((letak) => (
+                  <li>
+                    <a href={letak.obrazok.src} aria-label={`Zväčšiť leták ${letak.nazov}`}>
+                      <Image
+                        src={letak.obrazok}
+                        alt={letak.popis}
+                        widths={[240, 360, 480, 720]}
+                        sizes="(min-width: 64rem) 19rem, (min-width: 40rem) 23vw, 46vw"
+                        quality={82}
+                      />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <p class="letaky__tlacidla">
+                <a class="tlacidlo tlacidlo--zlte" href={letaky.odkaz} download>
+                  Stiahnuť letáky <span>(PDF, {letaky.velkost})</span>
+                </a>
+                <a class="tlacidlo" href={cesta('skladom/?dostupnost=skladom')}>Pozrieť dvere skladom</a>
+              </p>
+            </article>
+          )}
 
           <ul class="skupina__velke">
             {najpredavanejsie.katalogy.map((katalog) => (

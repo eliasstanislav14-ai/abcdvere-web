@@ -1,6 +1,6 @@
 /**
  * SKÚŠOBNÉ ZÁZEMIE V POČÍTAČI – odpovedá na tých istých adresách ako Supabase
- * (/rest/v1/rpc/… a /auth/v1/…), ale beží nad skúšobnou databázou (databaza.mjs).
+ * (/rest/v1/rpc/…, /auth/v1/… a /storage/v1/…), ale beží nad skúšobnou databázou (databaza.mjs).
  * Slúži na kontrolu rezervácie a správy webu bez toho, aby sa niečo niekam poslalo.
  *
  * Len na náhľad:  node scripts/zazemie/server.mjs   (potom beží, kým ho nezastavíte)
@@ -9,6 +9,7 @@ import http from 'node:http';
 import { createHmac, randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { spustDatabazu, SPRAVCA, CUDZI } from './databaza.mjs';
+import { ulozisko } from './ulozisko.mjs';
 
 export const PORT = 54400;
 export const VEREJNY_KLUC = 'sb_publishable_skuska';
@@ -24,13 +25,14 @@ const zakoduj = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 
 export async function spustZazemie({ port = PORT, databaza = undefined } = {}) {
   const db = databaza ?? (await spustDatabazu());
+  const sklad = ulozisko(db);
   const ucty = new Map([
     [UCET.email, { id: SPRAVCA, heslo: UCET.heslo }],
     [UCET_CUDZI.email, { id: CUDZI, heslo: UCET_CUDZI.heslo }],
   ]);
   const obnovovacie = new Map();
   /** Prepínače pre skúšky: výpadok, pomalosť, čas, dĺžka prihlásenia. */
-  const stav = { vypadok: false, meskanie: 0, teraz: '', platnostS: 3600, volania: [], listy: [] };
+  const stav = { vypadok: false, meskanie: 0, teraz: '', platnostS: 3600, volania: [], listy: [], ulozisko: sklad.stav };
 
   const zeton = (id) => {
     const telo = `${zakoduj({ alg: 'HS256', typ: 'JWT' })}.${zakoduj({ sub: id, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + stav.platnostS, n: randomUUID() })}`;
@@ -54,23 +56,27 @@ export async function spustZazemie({ port = PORT, databaza = undefined } = {}) {
   const server = http.createServer(async (poziadavka, odpoved) => {
     const url = new URL(poziadavka.url, 'http://x');
     odpoved.setHeader('Access-Control-Allow-Origin', '*');
-    odpoved.setHeader('Access-Control-Allow-Headers', 'apikey, authorization, content-type');
-    odpoved.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS');
+    odpoved.setHeader('Access-Control-Allow-Headers', 'apikey, authorization, content-type, tus-resumable, upload-length, upload-metadata, upload-offset');
+    odpoved.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS');
+    odpoved.setHeader('Access-Control-Expose-Headers', 'Location, Upload-Offset, Upload-Length');
     const posli = (kod, obsah) => {
       odpoved.writeHead(kod, { 'content-type': 'application/json' });
       odpoved.end(obsah === undefined ? '' : JSON.stringify(obsah));
     };
     if (poziadavka.method === 'OPTIONS') return posli(204);
-    let telo = '';
-    for await (const kus of poziadavka) telo += kus;
+    const kusy = [];
+    for await (const kus of poziadavka) kusy.push(kus);
+    const telo = Buffer.concat(kusy);
     stav.volania.push(url.pathname);
     if (stav.meskanie) await new Promise((r) => setTimeout(r, stav.meskanie));
     if (stav.vypadok) return posli(503, { message: 'výpadok' });
     const server = poziadavka.headers.apikey === TAJNY_KLUC;
     if (!server && poziadavka.headers.apikey !== VEREJNY_KLUC) return posli(401, { message: 'Invalid API key' });
+    const { method: metoda, headers: hlavicky } = poziadavka;
+    if (await sklad.vybav({ metoda, adresa: url.pathname, hlavicky, telo, kto: ktoJe(hlavicky.authorization), posli, odpoved, poziadavka })) return;
     let p = {};
     try {
-      p = telo ? JSON.parse(telo) : {};
+      p = telo.length > 0 ? JSON.parse(telo.toString()) : {};
     } catch {
       return posli(400, { message: 'zlý JSON' });
     }

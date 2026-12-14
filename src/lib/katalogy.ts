@@ -1,40 +1,29 @@
 /**
  * KATALÓGY NA STIAHNUTIE – spojí ručne písaný zoznam (src/data/katalogy.json)
  * s údajmi, ktoré dopĺňa skript (počet strán a veľkosť v katalogy-subory.json),
- * a s obálkami v src/assets/katalogy/.
+ * s obálkami v src/assets/katalogy/ a s tým, čo majiteľ zmenil v správe webu.
  */
 import type { ImageMetadata } from 'astro';
+import { letakyPdf, obrazky as zoSpravy } from 'virtual:zo-spravy';
+import udaje from '../data/katalogy-subory.json';
 import zoznam from '../data/katalogy.json';
-import udajeSuborov from '../data/katalogy-subory.json';
 import dvere from '../data/dvere.json';
 import { cesta } from './cesta';
+import type { Subor } from './dvere-rozbal';
+import { obsahLetaku, stranyText, upravKatalogy, velkostText, type StavKatalogu, type StavLetaku, type UdajeSuborov, type ZoznamKatalogov } from './katalogy-upravy';
+import { zverejneneCeny } from './zverejnene-ceny';
 
-const obrazky = import.meta.glob<{ default: ImageMetadata }>('../assets/katalogy/*.{webp,jpg}', { eager: true });
-const udaje = udajeSuborov as Record<string, { strany: number; bajty: number } | undefined>;
+const povodne = import.meta.glob<{ default: ImageMetadata }>('../assets/katalogy/*.{webp,jpg}', { eager: true });
 
-function obrazok(subor: string): ImageMetadata {
-  const najdeny = obrazky[`../assets/katalogy/${subor}`]?.default;
-  if (!najdeny) throw new Error(`Chýba obrázok ${subor} – spustite „npm run priprav-podklady -- katalogy“.`);
+/** Obrázok zo správy, alebo pôvodný z kódu webu. */
+function obrazok(vUlozisku: string | null, subor: string): ImageMetadata {
+  const najdeny = vUlozisku ? zoSpravy[vUlozisku] : povodne[`../assets/katalogy/${subor}`]?.default;
+  if (!najdeny) throw new Error(`Chýba obrázok ${vUlozisku ?? subor} – spustite „npm run priprav-podklady -- katalogy“.`);
   return najdeny;
 }
-
-function udajeSuboru(id: string) {
-  const najdene = udaje[id];
-  if (!najdene) throw new Error(`Katalóg „${id}“ nemá údaje o súbore – spustite „npm run priprav-podklady -- katalogy“.`);
-  return najdene;
-}
-
-/** 36 584 843 bajtov → „35 MB“; pod 10 MB na jedno desatinné miesto: „3,3 MB“. */
-export function velkostText(bajty: number): string {
-  const mb = bajty / 1048576;
-  return `${mb >= 10 ? Math.round(mb) : mb.toFixed(1).replace('.', ',')} MB`;
-}
-
-/** 1 strana · 2 strany · 5 strán */
-export function stranyText(pocet: number): string {
-  if (pocet === 1) return '1 strana';
-  return `${pocet} ${pocet >= 2 && pocet <= 4 ? 'strany' : 'strán'}`;
-}
+const obalka = (katalog: StavKatalogu) => obrazok(katalog.cesta, `obalka-${katalog.id}.webp`);
+const poradieLetaku = new Map(zoznam.letaky.obrazky.map(({ kod }, i) => [kod, `letak-${i + 1}.jpg`]));
+const obrazokLetaku = (letak: StavLetaku) => obrazok(letak.cesta, poradieLetaku.get(letak.kod ?? '') ?? '');
 
 export interface Katalog {
   id: string;
@@ -56,62 +45,58 @@ export interface SkupinaKatalogov {
   katalogy: Katalog[];
 }
 
-interface ZaznamKatalogu {
-  id: string;
-  nazov: string;
-  rok: string;
-  popis: string;
-  subor: string;
-  zverejnit?: boolean;
-  /** Katalóg okien alebo farieb – v dopyte sa medzi dverami neponúka. */
-  bezDveri?: boolean;
-}
+const stav = upravKatalogy(zoznam as ZoznamKatalogov, udaje as UdajeSuborov, zverejneneCeny.upravy);
 
-export const skupinyKatalogov: SkupinaKatalogov[] = zoznam.skupiny.map((skupina) => ({
+/** Skupiny v poradí na webe, len s katalógmi, ktoré sa ukazujú. Skupina môže byť aj prázdna. */
+export const skupinyKatalogov: SkupinaKatalogov[] = stav.skupiny.map((skupina) => ({
   id: skupina.id,
   nazov: skupina.nazov,
-  katalogy: (skupina.katalogy as ZaznamKatalogu[])
-    .filter((katalog) => katalog.zverejnit !== false)
+  katalogy: skupina.katalogy
+    .filter((katalog) => !katalog.skryty)
     .map((katalog) => {
-      const subor = udajeSuboru(katalog.id);
+      if (!katalog.strany) throw new Error(`Katalóg „${katalog.id}“ nemá údaje o súbore – spustite „npm run priprav-podklady -- katalogy“.`);
       return {
         id: katalog.id,
         nazov: katalog.nazov,
         rok: katalog.rok,
         popis: katalog.popis,
-        saDvermi: katalog.bezDveri !== true,
-        odkaz: cesta(`katalogy/${katalog.subor}`),
-        obalka: obrazok(`obalka-${katalog.id}.webp`),
-        strany: stranyText(subor.strany),
-        velkost: velkostText(subor.bajty),
+        saDvermi: katalog.saDvermi,
+        odkaz: cesta(`katalogy/${katalog.pdf}`),
+        obalka: obalka(katalog),
+        strany: stranyText(katalog.strany),
+        velkost: velkostText(katalog.bajty),
       };
     }),
 }));
 
-/** Čo je na letáku – z dát vyhľadávača, aby popis obrázka sedel s cenami na webe. */
-function obsahLetaku(kod: string): string {
-  const bloky = (dvere.bloky as { zdroj: string; modely: { nazov: string }[]; riadky: { ceny?: [string, number][] }[] }[]).filter(
-    (blok) => blok.zdroj === kod,
-  );
-  return bloky
-    .map((blok) => {
-      const ceny = blok.riadky.flatMap((riadok) => (riadok.ceny ?? []).map(([, cena]) => cena));
-      return `${blok.modely.map((model) => model.nazov).join(', ')} od ${Math.min(...ceny)} €`;
-    })
-    .join(', ');
-}
+const suborLetakov = letakyPdf ?? udaje['akciove-letaky'];
+const viditelne = stav.letaky.filter((letak) => !letak.skryty);
 
-const suborLetakov = udajeSuboru(zoznam.letaky.id);
-
-export const letaky = {
+/** null = majiteľ všetky letáky skryl. */
+export const letaky = viditelne.length > 0 ? {
   nazov: zoznam.letaky.nazov,
   popis: zoznam.letaky.popis,
   odkaz: cesta(`katalogy/${zoznam.letaky.subor}`),
   strany: stranyText(suborLetakov.strany),
   velkost: velkostText(suborLetakov.bajty),
-  obrazky: zoznam.letaky.obrazky.map((letak, i) => ({
+  obrazky: viditelne.map((letak) => ({
     nazov: letak.nazov,
-    obrazok: obrazok(`letak-${i + 1}.jpg`),
-    popis: `Leták ${letak.nazov}: ${obsahLetaku(letak.kod)}`,
+    obrazok: obrazokLetaku(letak),
+    // Čo je na pôvodných letákoch, vieme z dát vyhľadávača. Pri nových len ich názov.
+    popis: [`Leták ${letak.nazov}`, letak.kod && obsahLetaku(dvere as unknown as Subor, letak.kod).map(({ nazov, cena }) => `${nazov} od ${cena} €`).join(', ')].filter(Boolean).join(': '),
   })),
-};
+} : null;
+
+/** Obrázky pre správu webu: do zoznamu a na porovnanie so súborom, ktorý majiteľ vybral. */
+export async function obrazkyPreSpravu(): Promise<Record<string, { mala: string; velka: string }>> {
+  const { getImage } = await import('astro:assets');
+  const dvojica = async (id: string, src: ImageMetadata, quality: number) => {
+    const [mala, velka] = await Promise.all([240, 480].map((width) => getImage({ src, width, format: 'webp', quality })));
+    return [id, { mala: mala!.src, velka: velka!.src }] as const;
+  };
+  const zaklad = upravKatalogy(zoznam as ZoznamKatalogov, udaje as UdajeSuborov, {});
+  return Object.fromEntries(await Promise.all([
+    ...zaklad.letaky.map((letak) => dvojica(`letak:${letak.id}`, obrazokLetaku(letak), 82)),
+    ...zaklad.skupiny.flatMap((s) => s.katalogy).filter((k) => !k.zamknuty).map((katalog) => dvojica(`katalog:${katalog.id}`, obalka(katalog), 80)),
+  ]));
+}

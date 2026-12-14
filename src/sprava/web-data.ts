@@ -7,12 +7,12 @@
 import { cesta } from '../lib/cesta';
 import { rozbal, slug, type ModelDveri, type Subor } from '../lib/dvere-rozbal';
 import { prazdneFiltre, stavKarty, variantyModelu, type DekorTabulky } from '../lib/hladac-vyber';
-import { riadkyPodlaKluca, uprav, type MiestoRiadka, type UpravaModelu, type UpravaRiadka, type Upravy } from '../lib/upravy';
+import { riadkyPodlaKluca, uprav, type MiestoRiadka, type Uprava, type Upravy } from '../lib/upravy';
 import { opisZmien, spojUpravy, type Zmena } from '../lib/zmeny-cien';
 import { volaj } from './data';
 import { Odhlasene } from './prihlasenie';
 
-export type Navrh = Record<string, UpravaRiadka | UpravaModelu | null>;
+export type Navrh = Record<string, Uprava | null>;
 
 export interface Verzia {
   cislo: number;

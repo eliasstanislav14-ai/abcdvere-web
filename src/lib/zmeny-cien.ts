@@ -7,8 +7,9 @@
 import { dekoryRiadka, slug, type Subor, type SuborBlok, type SuborRiadok } from './dvere-rozbal.ts';
 import {
   cenyRiadka, dostupnostRiadka, klucModelu, NAJNIZSIA_CENA, NAJVYSSIA_CENA, OBJEDNAVKA, riadkyPodlaKluca, upravRiadok,
-  type MiestoRiadka, type UpravaModelu, type UpravaRiadka, type Upravy,
+  type MiestoRiadka, type Uprava, type UpravaRiadka, type Upravy,
 } from './upravy.ts';
+import { jeKatalogova, klucZdroja, zdrojJeNaWebe } from './katalogy-upravy.ts';
 
 /** 1790 → '1 790 €' */
 export const euro = (cena: number) => `${String(cena).replace(/\B(?=(\d{3})+$)/g, '\u00a0')}\u00a0€`;
@@ -81,10 +82,10 @@ export interface Zmena {
   kratko: string;
 }
 
-/** Rozdiely medzi dvomi sadami úprav, v poradí dátového súboru. */
+/** Rozdiely v cenách medzi dvomi sadami úprav, v poradí dátového súboru. Katalógy opisuje zmeny-katalogov.ts. */
 export function opisZmien(subor: Subor, stare: Upravy, nove: Upravy): Zmena[] {
   const miesta = riadkyPodlaKluca(subor);
-  const ine = new Set([...Object.keys(stare), ...Object.keys(nove)].filter((kluc) => !rovnake(stare[kluc] ?? null, nove[kluc] ?? null)));
+  const ine = new Set([...Object.keys(stare), ...Object.keys(nove)].filter((kluc) => !jeKatalogova(kluc) && !rovnake(stare[kluc] ?? null, nove[kluc] ?? null)));
   const naHlavnej = new Set(subor.hlavnaStranka.map((p) => slug(p.model)));
   const zmeny: Zmena[] = [];
 
@@ -170,19 +171,23 @@ export interface RozdielOdLetaku {
   veci: { nazov: string; naLetaku: string; naWebe: string }[];
 }
 
-/** Zmenené ceny, ktoré sa líšia od letáku alebo katalógu, kde ich zákazník na webe uvidí tiež. */
+/**
+ * Ceny, ktoré sa líšia od letáku alebo katalógu, kde ich zákazník na webe uvidí tiež. Pozerajú sa
+ * zmenené ceny a celé letáky, ktoré sa na web práve vracajú. Skrytý alebo vymenený leták nevadí.
+ */
 export function rozdielyOdLetakov(subor: Subor, zmeny: Zmena[], nove: Upravy): RozdielOdLetaku[] {
   const zdroje = new Map<string, RozdielOdLetaku>();
   for (const [kluc, { blok, riadok }] of riadkyPodlaKluca(subor)) {
-    const zmena = zmeny.find((z) => z.kluc === kluc);
-    if (!zmena) continue;
+    if (!zdrojJeNaWebe(blok.zdroj, nove)) continue;
+    if (!zmeny.some((z) => z.kluc === kluc || z.kluc === klucZdroja(blok.zdroj))) continue;
+    const nazov = skratMena(blok.modely.map((m) => m.nazov));
     const po = new Map(cenyRiadka(upravenyRiadok(subor, kluc, { blok, riadok }, nove)).map((c) => [c.kluc, c.cena]));
     const ine = cenyRiadka(riadok).filter((c) => po.get(c.kluc) !== c.cena);
     if (ine.length === 0) continue;
     const zdroj = zdroje.get(blok.zdroj) ?? { zdroj: subor.zdroje[blok.zdroj]!.nazov, jeLetak: blok.zdroj.startsWith('L'), veci: [] };
     zdroje.set(blok.zdroj, zdroj);
     for (const { kluc: ktora, druh, cena } of ine) {
-      zdroj.veci.push({ nazov: druh === 'kridlo' ? `${zmena.nazov}, samotné krídlo` : zmena.nazov, naLetaku: euro(cena), naWebe: euro(po.get(ktora)!) });
+      zdroj.veci.push({ nazov: druh === 'kridlo' ? `${nazov}, samotné krídlo` : nazov, naLetaku: euro(cena), naWebe: euro(po.get(ktora)!) });
     }
   }
   return [...zdroje.values()];
@@ -279,6 +284,6 @@ export function upravaZHodnot(miesto: MiestoRiadka, hodnoty: HodnotyRiadka): Upr
 }
 
 /** Zverejnené úpravy + rozpracované zmeny (prázdna hodnota úpravu ruší). */
-export function spojUpravy(zverejnene: Upravy, navrh: Record<string, UpravaRiadka | UpravaModelu | null>): Upravy {
-  return Object.fromEntries(Object.entries({ ...zverejnene, ...navrh }).filter((zaznam): zaznam is [string, UpravaRiadka | UpravaModelu] => zaznam[1] !== null));
+export function spojUpravy(zverejnene: Upravy, navrh: Record<string, Uprava | null>): Upravy {
+  return Object.fromEntries(Object.entries({ ...zverejnene, ...navrh }).filter((zaznam): zaznam is [string, Uprava] => zaznam[1] !== null));
 }

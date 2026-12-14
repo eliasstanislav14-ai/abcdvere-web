@@ -19,6 +19,7 @@ KONTROLA-CIEN.md
 node_modules/
 dist/
 .astro/
+.zo-spravy/
 
 # Systémové a dočasné súbory
 .DS_Store

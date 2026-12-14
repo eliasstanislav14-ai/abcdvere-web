@@ -1,0 +1,8 @@
+/** Modul, ktorý pri zostavení webu vyrobí scripts/zo-spravy.mjs: čo majiteľ zverejnil v správe. */
+declare module 'virtual:zo-spravy' {
+  export const zverejnene: import('./lib/zverejnene-ceny').ZverejneneCeny;
+  /** Obálky a letáky zo správy; kľúč je cesta v úložisku. */
+  export const obrazky: Record<string, import('astro').ImageMetadata | undefined>;
+  /** Nové spoločné PDF letákov; null = platí pôvodné. */
+  export const letakyPdf: { strany: number; bajty: number } | null;
+}

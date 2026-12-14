@@ -3,14 +3,14 @@
  *
  * Kontrolné skripty si môžu pri skúšobnom zostavení podstrčiť iné hodnoty
  * (premenná prostredia ABC_SKUSKA = text JSON s náhradnými hodnotami), aby sa dal overiť
- * rezervácia, formulár či hodnotenie bez skutočných údajov majiteľa. Na ostrom
+ * rezervácia, formulár či hodnotenie bez skutočných údajov majiteľa (zverejnené ceny
+ * a katalógy si z nej berie scripts/zo-spravy.mjs). Na ostrom
  * webe sa táto premenná nikdy nenastavuje – platí len firma.ts a recenzie.json.
  *
  * Používa sa len pri zostavení (nie v prehliadači).
  */
 import { firma } from '../data/firma';
 import recenzieSubor from '../data/recenzie.json';
-import type { ZverejneneCeny } from './zverejnene-ceny';
 
 export interface Recenzia {
   meno: string;
@@ -32,8 +32,6 @@ export interface Hodnotenie {
 interface Skuska {
   zazemie?: { adresa: string; verejnyKluc: string };
   hodnotenie?: Hodnotenie;
-  /** Úpravy cien namiesto tých z databázy. */
-  ceny?: ZverejneneCeny;
 }
 
 const prostredie = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
@@ -42,9 +40,6 @@ const skuska: Skuska = prostredie.ABC_SKUSKA ? (JSON.parse(prostredie.ABC_SKUSKA
 /** Adresa a verejný kľúč zázemia (prázdne = zázemie ešte neexistuje). */
 export const zazemie: { adresa: string; verejnyKluc: string } = skuska.zazemie ?? firma.zazemie;
 export const jeZazemie = zazemie.adresa !== '' && zazemie.verejnyKluc !== '';
-
-/** Len pri skúšobnom zostavení: ceny, ako keby ich zverejnil majiteľ. */
-export const skusobneCeny = skuska.ceny;
 
 /** Hodnotenie z Google a texty recenzií. */
 export const hodnotenie: Hodnotenie = skuska.hodnotenie ?? {

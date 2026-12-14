@@ -1,6 +1,6 @@
 /** CENY DVERÍ – zoznam modelov a úprava jedného modelu (záložka Web). */
 import { dekoryRiadka, nazovZdroja, rozbal, slug, type ModelDveri } from '../lib/dvere-rozbal';
-import { cenyRiadka, klucModelu, OBJEDNAVKA, stitokRiadka, uprav, type MiestoRiadka, type UpravaModelu, type UpravaRiadka, type Upravy } from '../lib/upravy';
+import { cenyRiadka, klucModelu, OBJEDNAVKA, stitokRiadka, uprav, type MiestoRiadka, type Uprava, type Upravy } from '../lib/upravy';
 import {
   citajCenu, euro, hodnotyRiadka, nazovCeny, nazovDostupnosti, nazovPonuky, podozriveCeny, rovnake, skratMena, spojUpravy, upravaZHodnot,
   type HodnotyRiadka, type Otazka,
@@ -151,9 +151,9 @@ interface Ponuka {
  * Zmeny vo formulári oproti úpravám, s ktorými sa otvoril. Keby medzitým to isté zmenil iný
  * správca, databáza to podľa `predtym` zistí a jeho zmenu neprepíše.
  */
-function rozdiely(ponuky: Ponuka[], id: string, ukazat: boolean, upravy: Upravy): { kluc: string; hodnota: UpravaRiadka | UpravaModelu | null; predtym: UpravaRiadka | UpravaModelu | null }[] {
+function rozdiely(ponuky: Ponuka[], id: string, ukazat: boolean, upravy: Upravy): { kluc: string; hodnota: Uprava | null; predtym: Uprava | null }[] {
   return [
-    ...ponuky.map(({ kluc, miesto, hodnoty }) => ({ kluc, hodnota: upravaZHodnot(miesto, hodnoty) as UpravaRiadka | UpravaModelu | null })),
+    ...ponuky.map(({ kluc, miesto, hodnoty }) => ({ kluc, hodnota: upravaZHodnot(miesto, hodnoty) as Uprava | null })),
     { kluc: klucModelu(id), hodnota: ukazat ? null : ({ skryty: true } as const) },
   ]
     .map((zmena) => ({ ...zmena, predtym: upravy[zmena.kluc] ?? null }))

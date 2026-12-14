@@ -11,6 +11,7 @@
  * Čistý TypeScript bez Astra – načítajú ho aj skúšobné skripty.
  */
 import { dekoryRiadka, slug, type CenaVSubore, type Subor, type SuborBlok, type SuborRiadok } from './dvere-rozbal.ts';
+import { jeKatalogova, type UpravaKatalogu, type UpravaLetaku, type UpravaPoradia } from './katalogy-upravy.ts';
 
 export const NAJNIZSIA_CENA = 20;
 export const NAJVYSSIA_CENA = 20000;
@@ -35,8 +36,9 @@ export interface UpravaModelu {
   skryty: true;
 }
 
-/** Kľúč je 'riadok:<klucRiadka>' alebo 'model:<id modelu>'. */
-export type Upravy = Record<string, UpravaRiadka | UpravaModelu>;
+export type Uprava = UpravaRiadka | UpravaModelu | UpravaKatalogu | UpravaLetaku | UpravaPoradia;
+/** Kľúč je 'riadok:<klucRiadka>' alebo 'model:<id modelu>'; katalógy a letáky majú svoje v katalogy-upravy.ts. */
+export type Upravy = Record<string, Uprava>;
 
 export const klucModelu = (id: string) => `model:${id}`;
 
@@ -116,7 +118,7 @@ export function uprav(subor: Subor, upravy: Upravy): { subor: Subor; neplatne: s
   const neplatne: string[] = [];
   const podlaKluca = riadkyPodlaKluca(subor);
   const modely = new Set(subor.bloky.flatMap((blok) => blok.modely.map((model) => slug(model.nazov))));
-  for (const kluc of Object.keys(upravy)) {
+  for (const kluc of Object.keys(upravy).filter((k) => !jeKatalogova(k))) {
     if (kluc.startsWith('model:') ? !modely.has(kluc.slice(6)) : !podlaKluca.has(kluc)) neplatne.push(kluc);
   }
 
