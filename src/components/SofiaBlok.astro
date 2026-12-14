@@ -1,0 +1,167 @@
+---
+/**
+ * BLOK „BEZPEČNOSTNÉ DVERE SOFIA“ na hlavnej stránke (ZADANIE.md, kapitola 5.3).
+ *
+ * Tmavá oceľová stena, aby sa na prvý pohľad líšil od svetlých kariet interiérových dverí.
+ * Ceny a texty sú v src/data/sofia.json, všetky typy na /bezpecnostne-dvere-sofia/.
+ */
+import SofiaDvere from './SofiaDvere.astro';
+import { cielRezervacie } from '../data/navigacia';
+import { cesta } from '../lib/cesta';
+import { sofia, STRANKA_SOFIA } from '../lib/sofia';
+import { viazat } from '../lib/typografia';
+---
+
+<section class="sekcia sofia" id="sofia" aria-labelledby="sofia-nadpis">
+  <div class="sekcia__vnutro sofia__vnutro" data-model={sofia.nazov}>
+    <div class="sofia__text">
+      <h2 id="sofia-nadpis">Bezpečnostné dvere SOFIA do bytu</h2>
+      <p class="sofia__uvod">
+        {viazat('Naše najpredávanejšie vchodové dvere do bytu. Staré dvere demontujeme, nové namontujeme a okolie vyspravíme.')}
+      </p>
+    </div>
+
+    <div class="sofia__dvere"><SofiaDvere /></div>
+
+    <div class="sofia__cena">
+      <p class="sofia__suma"><span>od</span> <strong>{`${sofia.cenaOd} €`}</strong> <span>s DPH</span></p>
+      <p class="sofia__vcene">{viazat('V cene je krídlo, zárubňa, prah, vložka s 5 kľúčmi, zámok a priezorník. Montáž sa počíta zvlášť.')}</p>
+      <div class="sofia__tlacidla">
+        <a class="tlacidlo tlacidlo--zlte" href={cesta(STRANKA_SOFIA)}>Typy a ceny</a>
+        <button type="button" class="tlacidlo sofia__druhe do-dopytu" data-pridat data-dekor="">
+          <span data-pridat-text>Pridať do dopytu</span><span class="len-pre-citacky"> – {sofia.nazov}</span>
+        </button>
+        <a class="sofia__odkaz" href={cielRezervacie}>Rezervovať návštevu</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .sofia {
+    position: relative;
+    overflow: hidden;
+    /* Oceľová platňa: odtieň „kovanie“ stmavený do čiernej, s jemným odleskom. */
+    background:
+      radial-gradient(60rem 40rem at 78% 30%, rgb(255 255 255 / 0.13), transparent 70%),
+      linear-gradient(105deg, #17191b, #2b2f33 62%, #1d2022);
+    color: var(--papier);
+  }
+
+  .sofia__vnutro {
+    position: relative;
+    display: grid;
+    gap: var(--r-6);
+  }
+
+  .sofia__text {
+    display: grid;
+    gap: var(--r-4);
+  }
+
+  .sofia h2 {
+    font-size: clamp(2.375rem, 5.4vw, 4.5rem);
+  }
+
+  .sofia__uvod {
+    max-width: 32rem;
+    font-size: var(--text-velky);
+    color: #e6e8eb;
+  }
+
+  .sofia__cena {
+    display: grid;
+    gap: var(--r-3);
+  }
+
+  .sofia__suma {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.5rem;
+    color: var(--zlta);
+  }
+
+  .sofia__suma strong {
+    font-size: clamp(3.25rem, 6vw, 4.75rem);
+    font-stretch: var(--sirka-uzka);
+    font-weight: var(--vaha-nadpis);
+    line-height: 0.9;
+    white-space: nowrap;
+  }
+
+  .sofia__suma span {
+    font-size: 1.25rem;
+    font-stretch: var(--sirka-siroka);
+    font-weight: 700;
+  }
+
+  .sofia__vcene {
+    max-width: 30rem;
+    font-size: var(--text-maly);
+    color: #d8dbdf;
+  }
+
+  .sofia__tlacidla {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--r-3) var(--r-4);
+    margin-top: var(--r-3);
+  }
+
+  .sofia .tlacidlo--zlte:hover {
+    background: var(--papier);
+    border-color: var(--papier);
+    color: var(--cierna);
+  }
+
+  .sofia__druhe {
+    border-color: var(--papier);
+    background: transparent;
+    color: var(--papier);
+  }
+
+  @media (hover: hover) {
+    .sofia__druhe:hover {
+      background: var(--papier);
+      color: var(--cierna);
+    }
+  }
+
+  .sofia__odkaz {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 700;
+    text-underline-offset: 0.25em;
+    text-decoration-thickness: 2px;
+    text-decoration-color: var(--zlta);
+  }
+
+  .sofia :global(:focus-visible) {
+    outline-color: var(--papier);
+  }
+
+  @media (min-width: 64rem) {
+    .sofia__vnutro {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+      grid-template-rows: 1fr auto auto 1.15fr;
+      gap: var(--r-5) clamp(2rem, 4vw, 4rem);
+    }
+
+    /* Text je v strede výšky dverí. */
+    .sofia__text {
+      grid-row: 2;
+    }
+
+    .sofia__cena {
+      grid-row: 3;
+    }
+
+    .sofia__dvere {
+      grid-column: 2;
+      grid-row: 1 / -1;
+    }
+  }
+</style>

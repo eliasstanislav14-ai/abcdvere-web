@@ -1,0 +1,188 @@
+---
+/**
+ * DVERE SOFIA, KTORÉ SA ZAMKNÚ – spoločné pre blok na hlavnej stránke a úvod stránky SOFIA.
+ *
+ * Dvere stoja pri stene a z ich hrany vychádzajú tri oceľové čapy zámku. Na každom stojí jedna
+ * overená prednosť. Keď sa k nim človek doskroluje, čapy sa raz vysunú – dvere sa zamknú.
+ * Bez skriptu a pri obmedzenom pohybe sú vysunuté hneď.
+ */
+import { Image } from 'astro:assets';
+import { naHlavnej, sofia } from '../lib/sofia';
+import { cenaText } from '../lib/dvere';
+import { viazat } from '../lib/typografia';
+
+const { typ, farba, obrazok, cena } = naHlavnej;
+---
+
+<div class="zamok" data-zamok>
+  <ul class="zamok__capy">
+    {
+      sofia.prednosti.map(({ hodnota, popis }) => (
+        <li>
+          <strong>{viazat(hodnota)}</strong>
+          <span>{viazat(popis)}</span>
+          <i class="zamok__cap" aria-hidden="true" />
+        </li>
+      ))
+    }
+  </ul>
+  <figure class="zamok__dvere">
+    <div class="zamok__kridlo" data-kridlo>
+      <Image
+        src={obrazok}
+        alt={`Bezpečnostné dvere SOFIA ${typ.nazov} vo farbe ${farba.nazov}`}
+        widths={[240, 360, 480, 632]}
+        sizes="(min-width: 64rem) 19rem, (min-width: 40rem) 16rem, 44vw"
+        quality={86}
+      />
+    </div>
+    <figcaption>{`Na obrázku ${typ.nazov}, ${farba.nazov}, ${cenaText(cena)}`}</figcaption>
+  </figure>
+</div>
+
+<style>
+  .zamok {
+    --podlaha: 2.75rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+
+  .zamok__dvere {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    margin: 0;
+  }
+
+  .zamok__kridlo {
+    width: var(--sirka-dveri, 44vw);
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.5),
+      0 1.5rem 3rem -0.5rem rgb(0 0 0 / 0.8);
+  }
+
+  .zamok__kridlo :global(img) {
+    width: 100%;
+    height: auto;
+  }
+
+  figcaption {
+    display: grid;
+    align-items: center;
+    width: var(--sirka-dveri, 44vw);
+    min-height: var(--podlaha);
+    padding-top: var(--r-2);
+    font-size: 0.8125rem;
+    line-height: 1.25;
+    color: #c9cdd2;
+  }
+
+  /* Prednosti stoja v troch výškach dverí, každá na jednom čape. */
+  .zamok__capy {
+    display: grid;
+    grid-template-rows: repeat(3, 1fr);
+    align-self: stretch;
+    padding-bottom: calc(var(--podlaha) + var(--pod-capom, 1.5rem));
+  }
+
+  .zamok__capy li {
+    position: relative;
+    display: grid;
+    align-content: end;
+    gap: 0.2rem;
+    padding: 0 var(--r-3) 1.7rem 0;
+  }
+
+  .zamok__capy strong {
+    font-size: clamp(1.875rem, 8.6vw, 3.5rem);
+    font-stretch: var(--sirka-uzka);
+    font-weight: var(--vaha-nadpis);
+    line-height: 0.9;
+    white-space: nowrap;
+  }
+
+  .zamok__capy span {
+    font-size: var(--text-maly);
+    line-height: 1.25;
+    color: #d8dbdf;
+  }
+
+  /* Oceľový čap: svetlý odlesk hore, tieň dole, skosené čelo. */
+  .zamok__cap {
+    position: absolute;
+    inset: auto 0 0.35rem 0;
+    height: 0.75rem;
+    border-radius: 0.2rem 0 0 0.2rem;
+    background:
+      linear-gradient(90deg, rgb(255 255 255 / 0.55) 0 2px, transparent 2px),
+      linear-gradient(#8b9096, #f3f5f6 28%, #c3c7cb 48%, #7a7f85 78%, #4c5156);
+    box-shadow: 0 0.4rem 0.6rem -0.1rem rgb(0 0 0 / 0.65);
+  }
+
+  /* Zasunuté čapy – len kým sa k nim človek nedoskroluje (dopĺňa skript). */
+  .zamok[data-odomknute] .zamok__cap {
+    clip-path: inset(-1rem 0 -1rem 100%);
+  }
+
+  .zamok[data-zamyka] .zamok__cap {
+    clip-path: inset(-1rem 0 -1rem 0);
+    transition: clip-path 420ms cubic-bezier(0.3, 1, 0.4, 1);
+  }
+
+  .zamok[data-zamyka] li:nth-child(2) .zamok__cap {
+    transition-delay: 110ms;
+  }
+
+  .zamok[data-zamyka] li:nth-child(3) .zamok__cap {
+    transition-delay: 220ms;
+  }
+
+  @media (min-width: 40rem) {
+    .zamok {
+      --sirka-dveri: 16rem;
+      --pod-capom: 3.5rem;
+    }
+
+    .zamok__capy li {
+      padding-right: var(--r-5);
+    }
+
+    .zamok__cap {
+      height: 0.95rem;
+    }
+
+    .zamok__capy li {
+      padding-bottom: 2rem;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .zamok {
+      --sirka-dveri: 19rem;
+    }
+  }
+</style>
+
+<script>
+  /** Čapy sa vysunú raz, keď je vidno aspoň polovicu dverí. */
+  const zamky = document.querySelectorAll<HTMLElement>('[data-zamok]');
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+    for (const zamok of zamky) {
+      const { top, bottom } = zamok.getBoundingClientRect();
+      // Čo je pri načítaní už vidno, sa nehýbe.
+      if (top < window.innerHeight && bottom > 0) continue;
+      zamok.dataset.odomknute = '';
+      const pozoruj = new IntersectionObserver(
+        ([zaznam]) => {
+          if (!zaznam?.isIntersecting) return;
+          pozoruj.disconnect();
+          zamok.dataset.zamyka = '';
+          delete zamok.dataset.odomknute;
+        },
+        { threshold: 0.45 },
+      );
+      pozoruj.observe(zamok);
+    }
+  }
+</script>

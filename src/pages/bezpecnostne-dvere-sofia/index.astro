@@ -1,0 +1,386 @@
+---
+/**
+ * BEZPEČNOSTNÉ DVERE SOFIA – typy, farby a celý cenník (ZADANIE.md, kapitola 5.3).
+ *
+ * Údaje sú v src/data/sofia.json. Ceny dverí sú s DPH, montáž je bez DPH – pri oboch je to napísané.
+ * Na web výrobcu sa zo stránky neodkazuje (rozhodnutie majiteľa).
+ */
+import { Image } from 'astro:assets';
+import Zaklad from '../../layouts/Zaklad.astro';
+import SofiaTyp from '../../components/SofiaTyp.astro';
+import { cielRezervacie } from '../../data/navigacia';
+import { firma } from '../../data/firma';
+import { cesta } from '../../lib/cesta';
+import { cenaText } from '../../lib/dvere';
+import { sofia, typySofia } from '../../lib/sofia';
+import { viazat } from '../../lib/typografia';
+
+/** Ktorá farba zastupuje typ v úvodnom rade – aby vedľa seba nestáli samé tmavé. */
+const UKAZKA: Record<string, string> = { modern: 'Dub tmavý', style: 'Dub Artist', prestige: 'Light', plus: 'Dub Bardolino' };
+const rad = typySofia.map((typ) => {
+  const farba = typ.farby.find((f) => f.nazov === UKAZKA[typ.id]) ?? typ.farby[0]!;
+  return { typ, obrazok: farba.obrazok ?? typ.detail!.obrazok };
+});
+const { montaz } = sofia;
+---
+
+<Zaklad
+  titulok="Bezpečnostné dvere SOFIA do bytu – typy a ceny | ABC DVERE Prešov"
+  popis={`Bezpečnostné dvere SOFIA do bytu od ${sofia.cenaOd} € s DPH. Trieda RC2, zvuková izolácia 34 dB, 10-bodové uzamykanie. Predaj a montáž v Prešove.`}
+>
+  <section class="uvod" aria-labelledby="sofia-h1" data-model={sofia.nazov}>
+    <div class="uvod__vnutro">
+      <div class="uvod__text">
+        <h1 id="sofia-h1">Bezpečnostné dvere SOFIA</h1>
+        <p class="uvod__veta">{viazat(`Oceľové vchodové dvere do bytu v šiestich typoch, od ${cenaText(sofia.cenaOd)} s DPH.`)}</p>
+        <ul class="uvod__prednosti">
+          {
+            sofia.prednosti.map(({ hodnota, popis }) => (
+              <li>
+                <strong>{viazat(hodnota)}</strong>
+                <span>{viazat(popis)}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <ul class="uvod__rad" aria-label="Typy dverí SOFIA">
+        {
+          rad.map(({ typ, obrazok }) => (
+            <li>
+              <a href={`#${typ.id}`}>
+                <Image src={obrazok} alt="" widths={[120, 240, 360]} sizes="(min-width: 64rem) 8.5rem, 15vw" quality={84} loading="eager" />
+                <strong>{typ.nazov}</strong>
+                <span>{`od ${cenaText(typ.cenaOd)}`}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="sekcia" id="cennik" aria-labelledby="cennik-nadpis">
+    <div class="sekcia__vnutro">
+      <div class="sekcia__hlava">
+        <h2 class="sekcia__nadpis" id="cennik-nadpis">Typy a ceny</h2>
+        <p class="sekcia__uvod">
+          {viazat(`Ceny sú za dvere so zárubňou, s ${sofia.dph} % DPH.${sofia.platnostCennika && ` Cenník platí od ${sofia.platnostCennika}.`}`)}
+        </p>
+        <p>{viazat('Šírku zárubne podľa hrúbky múru určíme pri zameraní. Keď kliknete na farbu, uvidíte v nej dvere.')}</p>
+      </div>
+      {typySofia.map((typ) => <SofiaTyp typ={typ} />)}
+    </div>
+  </section>
+
+  <section class="sekcia sekcia--siva" aria-label="Čo je v cene a parametre dverí">
+    <div class="sekcia__vnutro udaje">
+      <div>
+        <h2>Čo je v cene</h2>
+        <ul class="udaje__vcene">
+          {sofia.vCene.map((vec) => <li>{viazat(vec)}</li>)}
+        </ul>
+      </div>
+      <div>
+        <h2>Parametre</h2>
+        <dl>
+          {
+            sofia.parametre.map(({ nazov, hodnota }) => (
+              <div>
+                <dt>{nazov}</dt>
+                <dd>{viazat(hodnota)}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="sekcia" id="montaz" aria-labelledby="montaz-nadpis">
+    <div class="sekcia__vnutro montaz">
+      <div class="montaz__cena">
+        <h2 id="montaz-nadpis">Montáž</h2>
+        <p class="montaz__suma"><strong>{cenaText(montaz.cenaBezDph)}</strong> <span>bez DPH</span></p>
+        <p>{viazat('Ceny dverí v cenníku sú s DPH, cena montáže je bez DPH.')}</p>
+      </div>
+      <div class="montaz__obsah">
+        <p class="popisok">V cene montáže je</p>
+        <ul>
+          {montaz.zahrna.map((vec) => <li>{viazat(vec)}</li>)}
+        </ul>
+        <p>{viazat(montaz.mimoPresova)}</p>
+      </div>
+      <div class="montaz__obsah">
+        <p class="popisok">Kedy dvere dostanete</p>
+        <p>{viazat('Biele dvere a všetky dvere typu Plus dodávame do 14 pracovných dní od objednania. Pri ostatných farbách vám termín povieme pri objednávke.')}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sekcia zaver" aria-labelledby="zaver-nadpis" data-model={sofia.nazov}>
+    <div class="sekcia__vnutro zaver__vnutro">
+      <div>
+        <h2 class="sekcia__nadpis" id="zaver-nadpis">Poradíme vám s typom aj farbou</h2>
+        <p class="sekcia__uvod">{viazat('Pošlite nám dopyt, zavolajte alebo príďte do showroomu v Prešove.')}</p>
+      </div>
+      <div class="zaver__tlacidla">
+        <button type="button" class="tlacidlo tlacidlo--zlte do-dopytu" data-pridat data-dekor="">
+          <span data-pridat-text>Pridať do dopytu</span><span class="len-pre-citacky"> – {sofia.nazov}</span>
+        </button>
+        <a class="tlacidlo" href={cesta(cielRezervacie)}>Rezervovať návštevu</a>
+        <a class="tlacidlo" href={firma.telefon.odkaz}>{`Zavolať ${firma.telefon.text}`}</a>
+      </div>
+    </div>
+  </section>
+</Zaklad>
+
+<style>
+  /* --- Úvod: šesť typov vedľa seba pri oceľovej stene -------------------------- */
+  .uvod {
+    background:
+      radial-gradient(60rem 30rem at 70% 20%, rgb(255 255 255 / 0.13), transparent 70%),
+      linear-gradient(105deg, #17191b, #2b2f33 62%, #1d2022);
+    color: var(--papier);
+  }
+
+  .uvod__vnutro {
+    display: grid;
+    gap: var(--r-6);
+    max-width: var(--sirka-obsahu);
+    margin-inline: auto;
+    padding: clamp(2rem, 5vw, 4rem) var(--okraj) var(--r-6);
+  }
+
+  .uvod__text {
+    display: grid;
+    align-content: center;
+    gap: var(--r-4);
+  }
+
+  h1 {
+    font-size: clamp(2.5rem, 5.4vw, 4.5rem);
+  }
+
+  .uvod__veta {
+    max-width: 32rem;
+    font-size: var(--text-velky);
+    color: #e6e8eb;
+  }
+
+  .uvod__prednosti {
+    display: grid;
+    gap: var(--r-1);
+  }
+
+  .uvod__prednosti li {
+    display: grid;
+    grid-template-columns: 5.25rem minmax(0, 1fr);
+    align-items: baseline;
+  }
+
+  .uvod__prednosti strong {
+    white-space: nowrap;
+    font-size: 1.375rem;
+    font-stretch: var(--sirka-uzka);
+    font-weight: var(--vaha-nadpis);
+  }
+
+  .uvod__prednosti span {
+    color: #d8dbdf;
+  }
+
+  .uvod__rad {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: clamp(0.5rem, 1.4vw, 1.25rem);
+    align-items: end;
+  }
+
+  .uvod__rad a {
+    display: grid;
+    gap: 0.15rem;
+    text-decoration: none;
+  }
+
+  .uvod__rad :global(img) {
+    width: 100%;
+    aspect-ratio: 632 / 1368;
+    object-fit: cover;
+    object-position: 12% 50%;
+    margin-bottom: var(--r-2);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.5), 0 1rem 1.5rem -0.5rem rgb(0 0 0 / 0.8);
+    transition: transform 240ms var(--plynulo);
+  }
+
+  .uvod__rad strong {
+    font-size: clamp(0.875rem, 1.6vw, 1.375rem);
+    font-stretch: 80%;
+    font-weight: 750;
+    line-height: 1.15;
+  }
+
+  .uvod__rad a > span {
+    font-size: clamp(0.8125rem, 1.2vw, 1.0625rem);
+    color: var(--zlta);
+    white-space: nowrap;
+  }
+
+  @media (hover: hover) {
+    .uvod__rad a:hover :global(img) {
+      transform: translateY(-0.4rem);
+    }
+
+    .uvod__rad a:hover strong {
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+  }
+
+  .uvod :global(:focus-visible) {
+    outline-color: var(--papier);
+  }
+
+  /* --- Čo je v cene a parametre -------------------------------------------------- */
+  .udaje {
+    display: grid;
+    gap: var(--r-7);
+  }
+
+  .udaje h2,
+  .montaz h2 {
+    margin-bottom: var(--r-4);
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+  }
+
+  .udaje__vcene,
+  .montaz__obsah ul {
+    display: grid;
+    gap: var(--r-2);
+  }
+
+  /* Žltý štvorček pred každou položkou – ako pri službách na hlavnej stránke. */
+  .udaje__vcene li,
+  .montaz__obsah li {
+    position: relative;
+    padding-left: 1.5rem;
+    font-weight: 600;
+  }
+
+  .udaje__vcene li::before,
+  .montaz__obsah li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.42em;
+    width: 0.7rem;
+    height: 0.7rem;
+    background: var(--zlta);
+  }
+
+  dl {
+    margin: 0;
+  }
+
+  dl div {
+    display: grid;
+    gap: 0 var(--r-4);
+    padding-block: var(--r-2);
+    border-top: 1px solid #c9cdd2;
+  }
+
+  dt {
+    color: #45494e;
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 650;
+  }
+
+  /* --- Montáž ---------------------------------------------------------------------- */
+  .montaz {
+    display: grid;
+    gap: var(--r-6);
+  }
+
+  .montaz__suma {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--r-2);
+    margin-bottom: var(--r-3);
+  }
+
+  .montaz__suma strong {
+    font-size: clamp(3.25rem, 6vw, 4.75rem);
+    font-stretch: var(--sirka-uzka);
+    font-weight: var(--vaha-nadpis);
+    line-height: 0.9;
+  }
+
+  .montaz__suma span {
+    font-size: 1.25rem;
+    font-stretch: var(--sirka-siroka);
+    font-weight: 700;
+  }
+
+  .montaz__obsah {
+    display: grid;
+    align-content: start;
+    gap: var(--r-3);
+  }
+
+  .montaz__obsah .popisok {
+    color: var(--kovanie);
+  }
+
+  /* --- Záver -------------------------------------------------------------------------- */
+  .zaver {
+    padding-top: 0;
+  }
+
+  .zaver__vnutro {
+    display: grid;
+    gap: var(--r-5);
+  }
+
+  .zaver__vnutro > div:first-child {
+    display: grid;
+    gap: var(--r-3);
+  }
+
+  .zaver__tlacidla {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--r-3);
+  }
+
+  @media (min-width: 40rem) {
+    dl div {
+      grid-template-columns: 13rem minmax(0, 1fr);
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .uvod__vnutro {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr);
+      gap: clamp(2.5rem, 5vw, 5rem);
+    }
+
+    .udaje {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+      gap: clamp(3rem, 6vw, 6rem);
+    }
+
+    .montaz {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(2.5rem, 5vw, 5rem);
+    }
+
+    .montaz__obsah {
+      padding-top: 0.6rem;
+    }
+  }
+</style>

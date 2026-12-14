@@ -6,7 +6,7 @@
  */
 import { dekoryRiadka, slug, type Subor, type SuborBlok, type SuborRiadok } from './dvere-rozbal.ts';
 import {
-  cenyRiadka, dostupnostRiadka, klucModelu, NAJNIZSIA_CENA, NAJVYSSIA_CENA, OBJEDNAVKA, riadkyPodlaKluca, upravRiadok,
+  cenyRiadka, dostupnostRiadka, jeSofia, klucModelu, NAJNIZSIA_CENA, NAJVYSSIA_CENA, OBJEDNAVKA, riadkyPodlaKluca, upravRiadok,
   type MiestoRiadka, type Uprava, type UpravaRiadka, type Upravy,
 } from './upravy.ts';
 import { jeKatalogova, klucZdroja, zdrojJeNaWebe } from './katalogy-upravy.ts';
@@ -82,10 +82,10 @@ export interface Zmena {
   kratko: string;
 }
 
-/** Rozdiely v cenách medzi dvomi sadami úprav, v poradí dátového súboru. Katalógy opisuje zmeny-katalogov.ts. */
+/** Rozdiely v cenách medzi dvomi sadami úprav, v poradí dátového súboru. Katalógy opisuje zmeny-katalogov.ts, SOFIU sofia-ceny.ts. */
 export function opisZmien(subor: Subor, stare: Upravy, nove: Upravy): Zmena[] {
   const miesta = riadkyPodlaKluca(subor);
-  const ine = new Set([...Object.keys(stare), ...Object.keys(nove)].filter((kluc) => !jeKatalogova(kluc) && !rovnake(stare[kluc] ?? null, nove[kluc] ?? null)));
+  const ine = new Set([...Object.keys(stare), ...Object.keys(nove)].filter((kluc) => !jeKatalogova(kluc) && !jeSofia(kluc) && !rovnake(stare[kluc] ?? null, nove[kluc] ?? null)));
   const naHlavnej = new Set(subor.hlavnaStranka.map((p) => slug(p.model)));
   const zmeny: Zmena[] = [];
 
@@ -218,6 +218,15 @@ export interface Otazka {
 
 const PREKLEP_OD = 0.3;
 
+/** Otázka, keď sa cena zmenila podozrivo veľa („5050 € je asi desaťkrát viac…“). */
+export function otazkaNaPreklep(cena: number, predtym: number): Otazka | null {
+  if (cena === predtym || Math.abs(cena - predtym) / predtym <= PREKLEP_OD) return null;
+  const nasobok = cena / predtym >= 1.75 ? Math.round(cena / predtym) : 1;
+  const slovom = ['', '', 'dvakrát', 'trikrát', 'štyrikrát', 'päťkrát', 'šesťkrát', 'sedemkrát', 'osemkrát', 'deväťkrát', 'desaťkrát'][nasobok];
+  const rozdiel = nasobok >= 2 ? `asi ${slovom ?? `${nasobok}-krát`} viac` : `o ${Math.round((Math.abs(cena - predtym) / predtym) * 100)} % ${cena > predtym ? 'viac' : 'menej'}`;
+  return { nadpis: 'Nie je to preklep?', text: `${euro(cena)} je ${rozdiel} než dnešných ${euro(predtym)}.`, ano: `Áno, ${euro(cena)} je správne` };
+}
+
 /** Na čo sa opýtať pred uložením. Kľúč = políčko s cenou. */
 export function podozriveCeny(miesto: MiestoRiadka, dnes: Record<string, number>, nove: Record<string, number>): Map<string, Otazka> {
   const otazky = new Map<string, Otazka>();
@@ -230,12 +239,8 @@ export function podozriveCeny(miesto: MiestoRiadka, dnes: Record<string, number>
   };
   for (const c of ceny) {
     const zmenena = c.cena !== c.predtym;
-    if (zmenena && Math.abs(c.cena - c.predtym) / c.predtym > PREKLEP_OD) {
-      const nasobok = c.cena / c.predtym >= 1.75 ? Math.round(c.cena / c.predtym) : 1;
-      const slovom = ['', '', 'dvakrát', 'trikrát', 'štyrikrát', 'päťkrát', 'šesťkrát', 'sedemkrát', 'osemkrát', 'deväťkrát', 'desaťkrát'][nasobok];
-      const rozdiel = nasobok >= 2 ? `asi ${slovom ?? `${nasobok}-krát`} viac` : `o ${Math.round((Math.abs(c.cena - c.predtym) / c.predtym) * 100)} % ${c.cena > c.predtym ? 'viac' : 'menej'}`;
-      opytajSa(c.kluc, { nadpis: 'Nie je to preklep?', text: `${euro(c.cena)} je ${rozdiel} než dnešných ${euro(c.predtym)}.`, ano: `Áno, ${euro(c.cena)} je správne` });
-    }
+    const preklep = otazkaNaPreklep(c.cena, c.predtym);
+    if (preklep) opytajSa(c.kluc, preklep);
     if (c.druh === 'kridlo') {
       const set = ceny.filter((x) => x.druh !== 'kridlo').reduce((a, b) => (b.cena < a.cena ? b : a));
       if (c.cena > set.cena && (zmenena || set.cena !== set.predtym)) {

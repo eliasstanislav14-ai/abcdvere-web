@@ -1,0 +1,97 @@
+{
+  "_poznamka": "BEZPEČNOSTNÉ DVERE SOFIA – cenník od majiteľa (podklady/sofia/, platný od 1. 3. 2025, ceny s 23 % DPH) a parametre z oficiálneho webu výrobcu (stiahnuté 14. 12. 2026, zdroje v podklady/ZDROJE-OBRAZKOV.md). Každý typ má riadky s cenami zapísané rovnako ako v dvere.json: farby a dvojice [šírka zárubne, cena]; „skupina“ je popis riadka v tabuľke. „dodanie“ je vyplnené len tam, kde ho cenník uvádza. „cenaOd“ je cena na hlavnej stránke tak, ako ju určil majiteľ, nepočíta sa. Ceny mení majiteľ v správe webu, jeho zmeny sú v databáze a pridajú sa k tomuto súboru (src/lib/sofia-ceny.ts). „detail“: namiesto celých dverí je len obrázok detailu (Retro – výrobca celé dvere na webe nemá).",
+  "nazov": "Bezpečnostné dvere SOFIA",
+  "platnostCennika": "2025-03-01",
+  "dph": 23,
+  "cenaOd": 479,
+
+  "naHlavnej": { "typ": "style", "farba": "Dub Artist" },
+
+  "typy": [
+    {
+      "id": "gray",
+      "nazov": "Gray",
+      "popis": "Hladké sivé dvere bez vzoru.",
+      "riadky": [{ "skupina": "Šedá", "farby": ["Šedá (RAL 7031)"], "ceny": [["100 mm", 479], ["170 mm", 536]] }]
+    },
+    {
+      "id": "retro",
+      "nazov": "Retro",
+      "popis": "Klasický vzhľad s vystúpenými kazetami.",
+      "detail": "Dub zlatý",
+      "riadky": [
+        { "skupina": "Dekor dreva", "farby": ["Dub zlatý", "Dub tmavý"], "ceny": [["100 mm", 479], ["160 mm", 536]] },
+        { "skupina": "Biela", "farby": ["Biela"], "ceny": [["100 mm", 550], ["160 mm", 607]], "dodanie": "do 14 pracovných dní od objednania" }
+      ]
+    },
+    {
+      "id": "modern",
+      "nazov": "Modern",
+      "popis": "Tenké vodorovné drážky na krídle.",
+      "riadky": [
+        { "skupina": "Dekor dreva", "farby": ["Dub zlatý", "Dub tmavý"], "ceny": [["100 mm", 495], ["170 mm", 557]] },
+        { "skupina": "Biela", "farby": ["Biela"], "ceny": [["100 mm", 566], ["170 mm", 617]], "dodanie": "do 14 pracovných dní od objednania" }
+      ]
+    },
+    {
+      "id": "style",
+      "nazov": "Style",
+      "popis": "Hladké dvere, zárubňa v rovnakom dekore ako krídlo.",
+      "riadky": [
+        { "skupina": "Dekor dreva", "farby": ["Dub Artist", "Orech hnedý", "Jelša matná", "Orech tmavý"], "ceny": [["100 mm", 505], ["170 mm", 567]] },
+        { "skupina": "Biela", "farby": ["Biela"], "ceny": [["100 mm", 576], ["170 mm", 628]], "dodanie": "do 14 pracovných dní od objednania" }
+      ]
+    },
+    {
+      "id": "prestige",
+      "nazov": "Prestige",
+      "stitok": "Nová kolekcia",
+      "popis": "Hladké jednofarebné dvere v svetlom alebo tmavom odtieni.",
+      "riadky": [{ "skupina": "Light aj Dark", "farby": ["Light", "Dark"], "ceny": [["100 mm", 505], ["170 mm", 567]] }]
+    },
+    {
+      "id": "plus",
+      "nazov": "Plus",
+      "popis": "Fólia s ochrannou laminovanou vrstvou, odolná voči oderu a ľahko umývateľná. Zárubňa je sivá (RAL 7031), kovanie guľa a kľučka SOFIA Forte.",
+      "riadky": [
+        {
+          "skupina": "Všetky farby",
+          "farby": ["Dub Bardolino", "Dub Arizona", "Wenge", "Dub svetlý", "Dub Ontário", "Borovica Biela"],
+          "ceny": [["100 mm", 598], ["170 mm", 659]],
+          "dodanie": "do 14 pracovných dní od objednania"
+        }
+      ]
+    }
+  ],
+
+  "prednosti": [
+    { "hodnota": "RC2", "popis": "bezpečnostná trieda proti vlámaniu" },
+    { "hodnota": "34 dB", "popis": "zvuková izolácia" },
+    { "hodnota": "10 bodov", "popis": "uzamykania do zárubne" }
+  ],
+
+  "vCene": [
+    "krídlo dverí",
+    "zárubňa",
+    "prah vo farbe dverí (okrem typu Plus)",
+    "cylindrická vložka s 5 kľúčmi",
+    "hlavný zámok Klasik",
+    "priezorník 90°"
+  ],
+
+  "parametre": [
+    { "nazov": "Bezpečnostná trieda", "hodnota": "RC2" },
+    { "nazov": "Zvuková izolácia", "hodnota": "34 dB" },
+    { "nazov": "Uzamykanie", "hodnota": "10-bodové, zvnútra aj bez kľúča" },
+    { "nazov": "Rozmer dverí", "hodnota": "930 × 2020 mm, priechod 800 mm" },
+    { "nazov": "Krídlo", "hodnota": "oceľ 0,8 mm, hrúbka 70 mm, vnútri minerálna vlna" },
+    { "nazov": "Zárubňa", "hodnota": "oceľ 1,4 mm, šírka 100 alebo 170 mm (Retro 160 mm)" },
+    { "nazov": "Pánty", "hodnota": "3 nerezové, s ochranou proti zosadeniu" }
+  ],
+
+  "montaz": {
+    "cenaBezDph": 245,
+    "zahrna": ["demontáž starých dverí", "montáž nových dverí", "vysprávky okolo dverí", "zameranie", "doprava v rámci Prešova"],
+    "mimoPresova": "Mimo Prešova je príplatok podľa vzdialenosti."
+  }
+}

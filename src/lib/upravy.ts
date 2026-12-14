@@ -41,6 +41,8 @@ export type Uprava = UpravaRiadka | UpravaModelu | UpravaKatalogu | UpravaLetaku
 export type Upravy = Record<string, Uprava>;
 
 export const klucModelu = (id: string) => `model:${id}`;
+/** Patrí úprava cenníku dverí SOFIA (sofia-ceny.ts) a nie ponukám z dvere.json? */
+export const jeSofia = (kluc: string) => kluc.startsWith('riadok:sofia-');
 
 /** Zoznamy cien v riadku v poradí, v akom sa ukazujú. */
 export const DRUHY_CIEN = ['ceny', 'falcove', 'bezfalcove'] as const;
@@ -118,7 +120,7 @@ export function uprav(subor: Subor, upravy: Upravy): { subor: Subor; neplatne: s
   const neplatne: string[] = [];
   const podlaKluca = riadkyPodlaKluca(subor);
   const modely = new Set(subor.bloky.flatMap((blok) => blok.modely.map((model) => slug(model.nazov))));
-  for (const kluc of Object.keys(upravy).filter((k) => !jeKatalogova(k))) {
+  for (const kluc of Object.keys(upravy).filter((k) => !jeKatalogova(k) && !jeSofia(k))) {
     if (kluc.startsWith('model:') ? !modely.has(kluc.slice(6)) : !podlaKluca.has(kluc)) neplatne.push(kluc);
   }
 
