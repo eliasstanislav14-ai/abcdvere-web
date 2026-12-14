@@ -29,6 +29,40 @@
     { "id": "ine", "nazov": "Iné farby" }
   ],
 
+  "rodiny": {
+    "_poznamka": "Kolekcie, ktorých modely sú na webe jedna karta s prepínaním typu (ZADANIE.md, 6.7; tabuľku schválil Stanislav 14. 12. 2026). Čo tu nie je, má vlastnú kartu – zámerne aj Negra pokoj a Negra PP, Altamura 1 a Altamura Lux, Decorato a Belgatto. „nazov“ = keď sa rodina volá inak než kolekcia. Nový model z uvedenej kolekcie sa na kartu pridá sám, treba mu však vyrobiť miniatúru: npm run priprav-podklady -- miniatury",
+    "kolekcie": [
+      { "znacka": "Erkado", "kolekcia": "Laurencia" },
+      { "znacka": "Erkado", "kolekcia": "Frézia" },
+      { "znacka": "Erkado", "kolekcia": "Nemézia" },
+      { "znacka": "Erkado", "kolekcia": "Baldur" },
+      { "znacka": "Erkado", "kolekcia": "Daglézia" },
+      { "znacka": "Erkado", "kolekcia": "Magnólia" },
+      { "znacka": "Erkado", "kolekcia": "Altamura Lux" },
+      { "znacka": "Erkado", "kolekcia": "Miskant" },
+      { "znacka": "Invado", "kolekcia": "Linea Forte" },
+      { "znacka": "Invado", "kolekcia": "Aversa" },
+      { "znacka": "Invado", "kolekcia": "Decorato" },
+      { "znacka": "Invado", "kolekcia": "Belgatto" },
+      { "znacka": "Invado", "kolekcia": "Siena" },
+      { "znacka": "Invado", "kolekcia": "Nogaro" },
+      { "znacka": "Invado", "kolekcia": "Tamparo" },
+      { "znacka": "Invado", "kolekcia": "Libra" },
+      { "znacka": "Invado", "kolekcia": "Caprio" },
+      { "znacka": "Invado", "kolekcia": "Nida" },
+      { "znacka": "Invado", "kolekcia": "Roma" },
+      { "znacka": "Porta", "kolekcia": "Verte Home G" },
+      { "znacka": "Porta", "kolekcia": "Verte Home H" },
+      { "znacka": "Porta", "kolekcia": "Verte Premium E" },
+      { "znacka": "Porta", "kolekcia": "Verte Premium A" },
+      { "znacka": "Porta", "kolekcia": "Porta Decor" },
+      { "znacka": "Porta", "kolekcia": "Porta CPL" },
+      { "znacka": "Porta", "kolekcia": "Vector Premium", "nazov": "Vector" },
+      { "znacka": "Porta", "kolekcia": "Harmony" },
+      { "znacka": "Porta", "kolekcia": "Balance" }
+    ]
+  },
+
   "hlavnaStranka": [
     { "model": "Negra pokoj", "velkost": "velky", "rad": "Akciový set skladom", "poznamka": "" },
     { "model": "Enzo pokoj", "velkost": "velky", "rad": "Akciový set skladom", "poznamka": "" },

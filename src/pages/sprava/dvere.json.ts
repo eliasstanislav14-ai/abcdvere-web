@@ -8,9 +8,9 @@ import { obrazkyPreSpravu } from '../../lib/hladac';
 import { sofiaPreSpravu } from '../../lib/sofia';
 
 export async function GET() {
-  const { palety, bloky, lehoty, hlavnaStranka, farebneSkupiny, aktualizovane, vydanieKatalogu, vetaPodCenami, zdroje } = udaje as unknown as Subor;
+  const { palety, bloky, lehoty, hlavnaStranka, farebneSkupiny, rodiny, aktualizovane, vydanieKatalogu, vetaPodCenami, zdroje } = udaje as unknown as Subor;
   const subor = {
-    palety, bloky, lehoty, hlavnaStranka, farebneSkupiny, aktualizovane, vydanieKatalogu, vetaPodCenami,
+    palety, bloky, lehoty, hlavnaStranka, farebneSkupiny, rodiny, aktualizovane, vydanieKatalogu, vetaPodCenami,
     zdroje: Object.fromEntries(Object.entries(zdroje).map(([kod, { nazov }]) => [kod, { nazov, subor: '' }])),
   } satisfies Subor;
   return Response.json({ subor, obrazky: await obrazkyPreSpravu(), sofia: await sofiaPreSpravu() });

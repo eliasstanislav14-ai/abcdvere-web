@@ -10,6 +10,7 @@
  *   npm run priprav-podklady -- dekory          dekory pre štyri dvere na úvode
  *   npm run priprav-podklady -- modely          obrázky modelov a vzorky dekorov z letákov
  *   npm run priprav-podklady -- katalog-dvere   obrázky dverí a vzorky dekorov z Akciového katalógu pre vyhľadávač /skladom/
+ *   npm run priprav-podklady -- miniatury       malé obrysy krídel na prepínanie typu (Laurencia 1 – 6…)
  *   npm run priprav-podklady -- realizacie      8 fotiek realizácií na hlavnú stránku
  *   npm run priprav-podklady -- galeria         celá galéria na stránku /realizacie/ (výber je v scripts/kroky/galeria.mjs)
  *   npm run priprav-podklady -- katalogy        PDF katalógy, ich obálky a letáky podľa src/data/katalogy.json
@@ -26,6 +27,7 @@ import { obkresli, svgSubor } from './lib/krivky.mjs';
 import { galeria } from './kroky/galeria.mjs';
 import { katalogDvere } from './kroky/katalog-dvere.mjs';
 import { katalogy } from './kroky/katalogy.mjs';
+import { miniatury } from './kroky/miniatury.mjs';
 
 const KOREN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PODKLADY = path.join(KOREN, 'podklady');
@@ -1143,9 +1145,9 @@ async function realizacie() {
 
 // ---------------------------------------------------------------------------
 
-const kroky = { logo, dekory, modely, 'katalog-dvere': katalogDvere, realizacie, galeria, katalogy, 'skuska-fotiek': skuskaFotiek };
-// Poradie je dôležité: „katalog-dvere“ berie niektoré vzorky z toho, čo vyrobí krok „modely“.
-const predvolene = ['logo', 'dekory', 'modely', 'katalog-dvere', 'realizacie', 'galeria'];
+const kroky = { logo, dekory, modely, 'katalog-dvere': katalogDvere, miniatury, realizacie, galeria, katalogy, 'skuska-fotiek': skuskaFotiek };
+// Poradie je dôležité: „katalog-dvere“ berie niektoré vzorky z toho, čo vyrobí krok „modely“, „miniatury“ z oboch.
+const predvolene = ['logo', 'dekory', 'modely', 'katalog-dvere', 'miniatury', 'realizacie', 'galeria'];
 
 const zvolene = process.argv.slice(2);
 const spustit = zvolene.length > 0 ? zvolene : predvolene;

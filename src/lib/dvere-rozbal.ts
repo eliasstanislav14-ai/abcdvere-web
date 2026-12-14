@@ -81,6 +81,8 @@ export interface Subor {
   vetaPodCenami: string;
   zdroje: Record<string, { nazov: string; subor: string }>;
   farebneSkupiny: { id: string; nazov: string }[];
+  /** Kolekcie, ktorých modely tvoria jednu rodinu (src/lib/rodiny.ts). */
+  rodiny: { kolekcie: { znacka: string; kolekcia: string; nazov?: string }[] };
   hlavnaStranka: { model: string; velkost: 'velky' | 'maly'; rad: string; poznamka: string }[];
   palety: Record<string, SuborDekor[]>;
   bloky: SuborBlok[];
