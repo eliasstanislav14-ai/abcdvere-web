@@ -35,6 +35,7 @@
     "@astrojs/check": "^0.9.12",
     "@napi-rs/canvas": "^1.2.1",
     "@types/leaflet": "^1.9.23",
+    "pdf-lib": "1.17.1",
     "pdfjs-dist": "^6.5.438",
     "playwright": "^1.65.2",
     "potrace": "^2.1.8",

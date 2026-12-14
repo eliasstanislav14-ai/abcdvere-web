@@ -2,7 +2,8 @@
  * KATALÓGY NA STIAHNUTIE (ZADANIE.md, kapitola 6.3)
  *
  * Podľa zoznamu v `src/data/katalogy.json`:
- *   - skopíruje PDF katalógy z `podklady/` do `public/katalogy/` pod jednoduchým názvom,
+ *   - zmenší PDF katalógy z `podklady/` (scripts/lib/zmensi-pdf.mjs) a uloží ich do `public/katalogy/`
+ *     pod jednoduchým názvom; čo sa bez straty kvality zmenšiť nedá, skopíruje tak, ako je,
  *   - z prvej strany každého PDF vyrobí obálku do `src/assets/katalogy/`,
  *   - štyri letáky Nová akcia uloží ako obrázky bez metadát a spojí ich do jedného PDF,
  *   - zapíše počet strán a veľkosť súborov do `src/data/katalogy-subory.json`.
@@ -10,17 +11,17 @@
  * Spustenie:
  *   node scripts/kroky/katalogy.mjs      (alebo: npm run priprav-podklady -- katalogy)
  *
- * POZOR: poľský katalóg Defendoor (pl_def.pdf) sa nezverejňuje – skript ho odmietne,
- * aj keby sa omylom dostal do zoznamu. PDF sa nezmenšujú (kopírujú sa tak, ako sú);
- * súbor nad 50 MB skript odmietne.
+ * POZOR: poľský katalóg Defendoor (pl_def.pdf) tento skript na web nedá, aj keby sa omylom dostal
+ * do zoznamu. Zverejniť ho môže len majiteľ v správe. Súbor nad 50 MB skript odmietne.
  */
 import sharp from 'sharp';
 import { existsSync } from 'node:fs';
-import { copyFile, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { otvorPdf, vykresliStranu } from '../lib/pdf.mjs';
 import { spustPrehliadac } from '../lib/prehliadac.mjs';
+import { zmensiPdf } from '../lib/zmensi-pdf.mjs';
 
 const KOREN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ZDROJ_PDF = path.join(KOREN, 'podklady', 'katalogy + logo');
@@ -30,7 +31,7 @@ const CIEL_OBRAZKY = path.join(KOREN, 'src', 'assets', 'katalogy');
 const ZOZNAM = path.join(KOREN, 'src', 'data', 'katalogy.json');
 const CIEL_UDAJE = path.join(KOREN, 'src', 'data', 'katalogy-subory.json');
 
-/** Tieto súbory sa nesmú zverejniť nikdy (CLAUDE.md, ZADANIE.md kapitola 2). */
+/** Tieto súbory nesmie na web dať skript; rozhoduje o nich majiteľ v správe (CLAUDE.md). */
 const ZAKAZANE = /nezverej|pl_def|defendoor/i;
 const NAJVIAC_MB = 50;
 /** Šírka obálky v bodoch obrazovky – stačí aj na veľké karty na počítači s jemným displejom. */
@@ -38,14 +39,6 @@ const SIRKA_OBALKY = 900;
 
 const mb = (bajty) => `${(bajty / 1048576).toFixed(1)} MB`;
 const relativne = (cesta) => path.relative(KOREN, cesta).replaceAll('\\', '/');
-
-/** Skopíruje súbor len vtedy, keď sa líši veľkosťou (katalógy majú desiatky MB). */
-async function skopiruj(zdroj, ciel) {
-  const velkost = (await stat(zdroj)).size;
-  if (existsSync(ciel) && (await stat(ciel)).size === velkost) return velkost;
-  await copyFile(zdroj, ciel);
-  return velkost;
-}
 
 async function obalka(pdf, id) {
   const strana = await pdf.getPage(1);
@@ -77,16 +70,17 @@ export async function katalogy() {
       }
       const zdroj = path.join(ZDROJ_PDF, katalog.zdroj);
       if (!existsSync(zdroj)) throw new Error(`Chýba súbor ${relativne(zdroj)}.`);
-      const bajty = (await stat(zdroj)).size;
-      if (bajty > NAJVIAC_MB * 1048576) throw new Error(`${katalog.zdroj} má ${mb(bajty)} – viac než ${NAJVIAC_MB} MB.`);
+      const povodne = await readFile(zdroj);
+      if (povodne.length > NAJVIAC_MB * 1048576) throw new Error(`${katalog.zdroj} má ${mb(povodne.length)} – viac než ${NAJVIAC_MB} MB.`);
 
-      await skopiruj(zdroj, path.join(CIEL_PDF, katalog.subor));
+      const { bajty, dovod } = await zmensiPdf(povodne);
+      await writeFile(path.join(CIEL_PDF, katalog.subor), bajty);
       const pdf = await otvorPdf(zdroj);
       const obrazok = await obalka(pdf, katalog.id);
-      udaje[katalog.id] = { strany: pdf.numPages, bajty };
+      udaje[katalog.id] = { strany: pdf.numPages, bajty: bajty.length };
       platne.add(katalog.subor);
       platne.add(path.basename(obrazok));
-      console.log(`  ${katalog.subor}  ${pdf.numPages} s., ${mb(bajty)}`);
+      console.log(`  ${katalog.subor}  ${pdf.numPages} s., ${mb(povodne.length)} → ${mb(bajty.length)}${dovod ? ` (${dovod})` : ''}`);
       await pdf.loadingTask?.destroy?.();
     }
   }
