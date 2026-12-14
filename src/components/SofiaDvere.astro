@@ -5,16 +5,27 @@
  * Dvere stoja pri stene a z ich hrany vychádzajú tri oceľové čapy zámku. Na každom stojí jedna
  * overená prednosť. Keď sa k nim človek doskroluje, čapy sa raz vysunú – dvere sa zamknú.
  * Bez skriptu a pri obmedzenom pohybe sú vysunuté hneď.
+ *
+ * Na hlavnej stránke (`strieda`) sa dvere rôznych typov pokojne prelínajú ako recenzie
+ * (src/lib/striedanie.ts). Ktoré to sú, hovorí „naHlavnej“ v src/data/sofia.json.
  */
 import { Image } from 'astro:assets';
+import StriedanieOvladanie from './StriedanieOvladanie.astro';
 import { naHlavnej, sofia } from '../lib/sofia';
 import { cenaText } from '../lib/dvere';
 import { viazat } from '../lib/typografia';
 
-const { typ, farba, obrazok, cena } = naHlavnej;
+interface Props {
+  strieda?: boolean;
+}
+
+const { strieda = false } = Astro.props;
+const dvere = strieda ? naHlavnej : naHlavnej.slice(0, 1);
+/** Ako dlho sú jedny dvere na rade. */
+const TRVANIE = 5000;
 ---
 
-<div class="zamok" data-zamok>
+<div class="zamok" data-zamok data-strieda={strieda ? '' : undefined}>
   <ul class="zamok__capy">
     {
       sofia.prednosti.map(({ hodnota, popis }) => (
@@ -26,18 +37,37 @@ const { typ, farba, obrazok, cena } = naHlavnej;
       ))
     }
   </ul>
-  <figure class="zamok__dvere">
-    <div class="zamok__kridlo" data-kridlo>
-      <Image
-        src={obrazok}
-        alt={`Bezpečnostné dvere SOFIA ${typ.nazov} vo farbe ${farba.nazov}`}
-        widths={[240, 360, 480, 632]}
-        sizes="(min-width: 64rem) 19rem, (min-width: 40rem) 16rem, 44vw"
-        quality={86}
-      />
-    </div>
-    <figcaption>{`Na obrázku ${typ.nazov}, ${farba.nazov}, ${cenaText(cena)}`}</figcaption>
-  </figure>
+  <div class="zamok__javisko" id="dvere-sofia" role={strieda ? 'group' : undefined} aria-label={strieda ? 'Dvere SOFIA' : undefined} data-strieda-javisko>
+    {
+      dvere.map(({ typ, farba, obrazok, cena }, i) => (
+        <figure class="zamok__dvere" data-snimok data-trvanie={TRVANIE} data-aktivny={i === 0 ? '' : undefined}>
+          <div class="zamok__kridlo" data-kridlo={i === 0 ? '' : undefined}>
+            <Image
+              src={obrazok}
+              alt={`Bezpečnostné dvere SOFIA ${typ.nazov} vo farbe ${farba.nazov}`}
+              widths={[240, 360, 480, 632]}
+              sizes="(min-width: 64rem) 19rem, (min-width: 40rem) 16rem, 44vw"
+              quality={86}
+            />
+          </div>
+          <figcaption>{`Na obrázku ${typ.nazov}, ${farba.nazov}, ${cenaText(cena)}`}</figcaption>
+        </figure>
+      ))
+    }
+  </div>
+  {
+    strieda && (
+      <div class="zamok__ovladanie">
+        <StriedanieOvladanie
+          ovlada="dvere-sofia"
+          skupina="Vybrať dvere"
+          popisky={dvere.map(({ typ, farba }, i) => `Dvere ${i + 1} z ${dvere.length}: ${typ.nazov}, ${farba.nazov}`)}
+          spat="Predchádzajúce dvere"
+          dalej="Ďalšie dvere"
+        />
+      </div>
+    )
+  }
 </div>
 
 <style>
@@ -48,11 +78,66 @@ const { typ, farba, obrazok, cena } = naHlavnej;
     align-items: end;
   }
 
-  .zamok__dvere {
+  /* Všetky dvere sú v jednom políčku mriežky cez seba, na rade sú vždy len jedny. */
+  .zamok__javisko {
     position: relative;
     z-index: 1;
     display: grid;
+    touch-action: pan-y;
+  }
+
+  /* Odchádzajúce dvere ostanú stáť, kým ich nové celkom neprekryjú – stena medzi nimi nepreblikne. */
+  .zamok__dvere {
+    grid-area: 1 / 1;
+    display: grid;
     margin: 0;
+    visibility: hidden;
+    transition: visibility 0s linear 900ms;
+  }
+
+  .zamok__dvere[data-aktivny] {
+    z-index: 1;
+    visibility: visible;
+    transition: none;
+  }
+
+  .zamok__dvere[data-aktivny] .zamok__kridlo {
+    animation: prelnutie 900ms ease-in-out;
+  }
+
+  /* Popis starých dverí zhasne hneď, nový sa rozsvieti – texty sa nikdy neprekrývajú. */
+  .zamok__dvere:not([data-aktivny]) figcaption {
+    opacity: 0;
+    transition: opacity 200ms ease-in;
+  }
+
+  .zamok__dvere[data-aktivny] figcaption {
+    transition: opacity 400ms ease-out 300ms;
+  }
+
+  /* Pri prvom zobrazení sa nič neprelína. */
+  .zamok:not([data-prepnute]) .zamok__kridlo {
+    animation: none !important;
+  }
+
+  @keyframes prelnutie {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .zamok__dvere,
+    .zamok__dvere figcaption,
+    .zamok__dvere[data-aktivny] .zamok__kridlo {
+      animation: none;
+      transition: none !important;
+    }
+  }
+
+  .zamok__ovladanie {
+    grid-column: 1 / -1;
+    margin-top: var(--r-2);
   }
 
   .zamok__kridlo {
@@ -161,10 +246,28 @@ const { typ, farba, obrazok, cena } = naHlavnej;
     .zamok {
       --sirka-dveri: 19rem;
     }
+
+    /* Ovládanie je široké presne ako dvere nad ním. */
+    .zamok__ovladanie {
+      --sirka-ciarky: 1.625rem;
+      grid-column: 2;
+      width: var(--sirka-dveri);
+    }
   }
 </style>
 
 <script>
+  import { pripravStriedanie } from '../lib/striedanie';
+
+  for (const koren of document.querySelectorAll<HTMLElement>('[data-zamok][data-strieda]')) {
+    const kridla = [...koren.querySelectorAll<HTMLElement>('.zamok__kridlo')];
+    pripravStriedanie(koren, (index) => {
+      koren.dataset.prepnute = '';
+      // Do dopytu ide obrázok dverí, ktoré človek práve vidí.
+      kridla.forEach((kridlo, i) => kridlo.toggleAttribute('data-kridlo', i === index));
+    });
+  }
+
   /** Čapy sa vysunú raz, keď je vidno aspoň polovicu dverí. */
   const zamky = document.querySelectorAll<HTMLElement>('[data-zamok]');
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {

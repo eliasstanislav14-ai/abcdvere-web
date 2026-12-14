@@ -1,11 +1,17 @@
 {
-  "_poznamka": "BEZPEČNOSTNÉ DVERE SOFIA – cenník od majiteľa (podklady/sofia/, platný od 1. 3. 2025, ceny s 23 % DPH) a parametre z oficiálneho webu výrobcu (stiahnuté 14. 12. 2026, zdroje v podklady/ZDROJE-OBRAZKOV.md). Každý typ má riadky s cenami zapísané rovnako ako v dvere.json: farby a dvojice [šírka zárubne, cena]; „skupina“ je popis riadka v tabuľke. „dodanie“ je vyplnené len tam, kde ho cenník uvádza. „cenaOd“ je cena na hlavnej stránke tak, ako ju určil majiteľ, nepočíta sa. Ceny mení majiteľ v správe webu, jeho zmeny sú v databáze a pridajú sa k tomuto súboru (src/lib/sofia-ceny.ts). „detail“: namiesto celých dverí je len obrázok detailu (Retro – výrobca celé dvere na webe nemá).",
+  "_poznamka": "BEZPEČNOSTNÉ DVERE SOFIA – cenník od majiteľa (podklady/sofia/, platný od 1. 3. 2025, ceny s 23 % DPH) a parametre z oficiálneho webu výrobcu (stiahnuté 14. 12. 2026, zdroje v podklady/ZDROJE-OBRAZKOV.md). Každý typ má riadky s cenami zapísané rovnako ako v dvere.json: farby a dvojice [šírka zárubne, cena]; „skupina“ je popis riadka v tabuľke. „dodanie“ je vyplnené len tam, kde ho cenník uvádza. „naHlavnej“ = dvere, ktoré sa striedajú v bloku na hlavnej stránke; prvé sú aj v úvode stránky SOFIA. „cenaOd“ je cena na hlavnej stránke tak, ako ju určil majiteľ, nepočíta sa. „vyhladavac“: čo je v cene jednou vetou a do ktorej farebnej skupiny filtra farba patrí podľa toho, ako vyzerá (rovnako ako dekory v dvere.json). Ceny mení majiteľ v správe webu, jeho zmeny sú v databáze a pridajú sa k tomuto súboru (src/lib/sofia-ceny.ts). „detail“: namiesto celých dverí je len obrázok detailu (Retro – výrobca celé dvere na webe nemá).",
   "nazov": "Bezpečnostné dvere SOFIA",
   "platnostCennika": "2025-03-01",
   "dph": 23,
   "cenaOd": 479,
 
-  "naHlavnej": { "typ": "style", "farba": "Dub Artist" },
+  "naHlavnej": [
+    { "typ": "style", "farba": "Dub Artist" },
+    { "typ": "gray", "farba": "Šedá (RAL 7031)" },
+    { "typ": "plus", "farba": "Dub svetlý" },
+    { "typ": "modern", "farba": "Dub zlatý" },
+    { "typ": "prestige", "farba": "Light" }
+  ],
 
   "typy": [
     {
@@ -63,6 +69,29 @@
       ]
     }
   ],
+
+  "vyhladavac": {
+    "vCene": "dvere, zárubňa, prah, zámok a vložka",
+    "vCenePlus": "dvere, zárubňa, zámok a vložka",
+    "farebneSkupiny": {
+      "Šedá (RAL 7031)": ["kasmir-siva", "cierna"],
+      "Dub zlatý": ["tmave-drevo"],
+      "Dub tmavý": ["tmave-drevo"],
+      "Biela": ["biela"],
+      "Dub Artist": ["svetly-dub"],
+      "Orech hnedý": ["tmave-drevo"],
+      "Jelša matná": ["tmave-drevo"],
+      "Orech tmavý": ["tmave-drevo", "cierna"],
+      "Light": ["kasmir-siva"],
+      "Dark": ["kasmir-siva"],
+      "Dub Bardolino": ["kasmir-siva", "svetly-dub"],
+      "Dub Arizona": ["kasmir-siva", "svetly-dub"],
+      "Wenge": ["tmave-drevo"],
+      "Dub svetlý": ["svetly-dub"],
+      "Dub Ontário": ["tmave-drevo"],
+      "Borovica Biela": ["biela"]
+    }
+  },
 
   "prednosti": [
     { "hodnota": "RC2", "popis": "bezpečnostná trieda proti vlámaniu" },

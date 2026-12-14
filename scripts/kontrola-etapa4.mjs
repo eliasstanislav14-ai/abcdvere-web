@@ -392,15 +392,15 @@ const NAJDLHSIA = RECENZIE.recenzie.reduce((a, r, i, v) => (r.text.length > v[a]
 /** Stav citátov: ktorá recenzia je na rade, koľko ich vidno, výška pásu a poloha čiarok. */
 const stavCitatov = (s) =>
   s.evaluate(() => {
-    const citaty = [...document.querySelectorAll('#recenzie [data-citat]')];
+    const citaty = [...document.querySelectorAll('#recenzie [data-snimok]')];
     const viditelne = citaty.filter((c) => getComputedStyle(c).visibility === 'visible' && Number(getComputedStyle(c).opacity) > 0.5);
-    const pauza = document.querySelector('[data-citaty-pauza]');
+    const pauza = document.querySelector('#recenzie [data-strieda-pauza]');
     return {
       aktivny: citaty.findIndex((c) => c.hasAttribute('data-aktivny')),
       viditelnych: viditelne.length,
-      vyska: Math.round(document.querySelector('[data-citaty-javisko]').getBoundingClientRect().height),
-      ciarkyHore: Math.round(document.querySelector('[data-citaty-ciarky]').getBoundingClientRect().top - document.querySelector('[data-citaty-javisko]').getBoundingClientRect().top),
-      stlacena: [...document.querySelectorAll('[data-ciarka]')].findIndex((c) => c.getAttribute('aria-pressed') === 'true'),
+      vyska: Math.round(document.querySelector('#recenzie [data-strieda-javisko]').getBoundingClientRect().height),
+      ciarkyHore: Math.round(document.querySelector('#recenzie [data-strieda-ciarky]').getBoundingClientRect().top - document.querySelector('#recenzie [data-strieda-javisko]').getBoundingClientRect().top),
+      stlacena: [...document.querySelectorAll('#recenzie [data-ciarka]')].findIndex((c) => c.getAttribute('aria-pressed') === 'true'),
       pauza: pauza.hidden ? 'skryté' : pauza.dataset.stav,
       trvanie: Number(citaty.find((c) => c.hasAttribute('data-aktivny'))?.dataset.trvanie),
     };
@@ -426,7 +426,7 @@ async function recenzie() {
       await sekcia.scrollIntoViewIfNeeded();
       const text = textBez(await sekcia.textContent());
       over(text.includes('4,6 z 5') && text.includes('32 hodnotení na Google') && text.includes('stav k 10. 12. 2026'), `${nazov}: súhrn „4,6 z 5, 32 hodnotení, stav k 10. 12. 2026“`, text.slice(0, 120));
-      const citaty = await s.$$eval('#recenzie [data-citat]', (k) =>
+      const citaty = await s.$$eval('#recenzie [data-snimok]', (k) =>
         k.map((e) => {
           const styl = getComputedStyle(e);
           return {
@@ -458,7 +458,7 @@ async function recenzie() {
       );
       over(text.includes('Zdroj: Google') && text.includes('Všetky recenzie na Google') && text.includes('Napísať recenziu'), `${nazov}: „Zdroj: Google“ a tlačidlá „Všetky recenzie“ a „Napísať recenziu“`);
 
-      await s.locator('[data-citaty-javisko]').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await s.locator('#recenzie [data-strieda-javisko]').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
       await s.mouse.move(5, 5);
       const zaciatok = await stavCitatov(s);
       over(zaciatok.aktivny === 0 && zaciatok.viditelnych === 1 && zaciatok.stlacena === 0 && zaciatok.pauza === 'bezi', `${nazov}: vidno vždy len jednu recenziu, prvá čiarka je zvýraznená, striedanie beží`, JSON.stringify(zaciatok));
@@ -470,20 +470,20 @@ async function recenzie() {
       over(poKroku.vyska === zaciatok.vyska && poKroku.ciarkyHore === zaciatok.ciarkyHore, `${nazov}: pás má stále rovnakú výšku (${zaciatok.vyska} px), čiarky sa neposunú`);
 
       if (nazov === '1440') {
-        await s.locator('[data-citaty-javisko]').hover();
+        await s.locator('#recenzie [data-strieda-javisko]').hover();
         await s.waitForTimeout(poKroku.trvanie + 900);
         over((await stavCitatov(s)).aktivny === 1, `${nazov}: pod kurzorom myši sa recenzie nestriedajú`);
         await s.mouse.move(5, 5);
-        await s.locator('[data-citaty-dalej]').click();
+        await s.locator('#recenzie [data-strieda-dalej]').click();
         await s.waitForTimeout(1100);
         const sipka = await stavCitatov(s);
         over(sipka.aktivny === 2 && sipka.pauza === 'zastavene', `${nazov}: tlačidlo „ďalšia“ ukáže ďalšiu recenziu a striedanie zastaví`, JSON.stringify(sipka));
-        await s.locator('#recenzie [data-citat][data-aktivny] a').focus();
+        await s.locator('#recenzie [data-snimok][data-aktivny] a').focus();
         await s.keyboard.press('ArrowLeft');
         await s.waitForTimeout(1100);
         const klav = await s.evaluate(() => ({
-          aktivny: [...document.querySelectorAll('#recenzie [data-citat]')].findIndex((c) => c.hasAttribute('data-aktivny')),
-          fokusVAktivnej: !!document.activeElement?.closest('[data-citat][data-aktivny]'),
+          aktivny: [...document.querySelectorAll('#recenzie [data-snimok]')].findIndex((c) => c.hasAttribute('data-aktivny')),
+          fokusVAktivnej: !!document.activeElement?.closest('#recenzie [data-snimok][data-aktivny]'),
           obrys: getComputedStyle(document.activeElement).outlineColor,
         }));
         over(klav.aktivny === 1 && klav.fokusVAktivnej, `${nazov}: šípka na klávesnici prepne recenziu a fokus ostane na nej`, JSON.stringify(klav));
@@ -492,7 +492,7 @@ async function recenzie() {
         const vysky = new Set();
         const polohy = new Set();
         for (let i = 0; i < 6; i++) {
-          await s.locator('[data-ciarka]').nth(i).click();
+          await s.locator('#recenzie [data-ciarka]').nth(i).click();
           await s.waitForTimeout(1100);
           const st = await stavCitatov(s);
           if (st.aktivny !== i || st.stlacena !== i || st.viditelnych !== 1) over(false, `${nazov}: čiarka ${i + 1} ukáže recenziu ${i + 1}`, JSON.stringify(st));
@@ -501,7 +501,7 @@ async function recenzie() {
           if (i === NAJKRATSIA || i === NAJDLHSIA) await sekcia.screenshot({ path: path.join(CIEL, `etapa4-recenzie-${i === NAJKRATSIA ? 'najkratsia' : 'najdlhsia'}-${nazov}.png`) });
         }
         over(vysky.size === 1 && polohy.size === 1, `${nazov}: čiarky prepnú každú zo 6 recenzií, výška pásu sa nemení`, `${[...vysky]} / ${[...polohy]}`);
-        await s.locator('[data-citaty-pauza]').click();
+        await s.locator('#recenzie [data-strieda-pauza]').click();
         await s.mouse.move(5, 5);
         const pred = await stavCitatov(s);
         await s.waitForTimeout(pred.trvanie + 1200);
@@ -509,7 +509,7 @@ async function recenzie() {
         over(znova.pauza === 'bezi' && znova.aktivny === (pred.aktivny + 1) % 6, `${nazov}: „Spustiť striedanie“ – recenzie sa znova striedajú (aj z poslednej na prvú)`, JSON.stringify(znova));
       } else {
         // Prst: potiahnutie doľava ukáže ďalšiu recenziu a striedanie zastaví.
-        const javisko = await s.locator('[data-citaty-javisko]').boundingBox();
+        const javisko = await s.locator('#recenzie [data-strieda-javisko]').boundingBox();
         const y = javisko.y + javisko.height / 2;
         const cdp = await kontext.newCDPSession(s);
         const dotyk = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
@@ -523,7 +523,7 @@ async function recenzie() {
         await s.waitForTimeout(poDotyku.trvanie + 900);
         over((await stavCitatov(s)).aktivny === 2, `${nazov}: po dotyku sa recenzie už samy nestriedajú`);
         for (const i of [NAJKRATSIA, NAJDLHSIA]) {
-          await s.locator('[data-ciarka]').nth(i).click();
+          await s.locator('#recenzie [data-ciarka]').nth(i).click();
           await s.waitForTimeout(1100);
           await sekcia.screenshot({ path: path.join(CIEL, `etapa4-recenzie-${i === NAJKRATSIA ? 'najkratsia' : 'najdlhsia'}-${nazov}.png`) });
         }
@@ -540,12 +540,12 @@ async function recenzie() {
       await s.addStyleTag({ content: '.hlavicka{position:static!important}' });
       const stav = await stavCitatov(s);
       over(stav.pauza === 'skryté', `360 × ${vyska}, prefers-reduced-motion: tlačidlo „Zastaviť“ netreba`);
-      await s.locator('[data-ciarka]').nth(NAJDLHSIA).scrollIntoViewIfNeeded();
-      await s.locator('[data-ciarka]').nth(NAJDLHSIA).click();
+      await s.locator('#recenzie [data-ciarka]').nth(NAJDLHSIA).scrollIntoViewIfNeeded();
+      await s.locator('#recenzie [data-ciarka]').nth(NAJDLHSIA).click();
       await s.waitForTimeout(300);
       const najdlhsia = await s.evaluate((i) => {
-        const javisko = document.querySelector('[data-citaty-javisko]').getBoundingClientRect();
-        const citat = document.querySelectorAll('#recenzie [data-citat]')[i];
+        const javisko = document.querySelector('#recenzie [data-strieda-javisko]').getBoundingClientRect();
+        const citat = document.querySelectorAll('#recenzie [data-snimok]')[i];
         const b = citat.getBoundingClientRect();
         const pata = citat.querySelector('.citat__pata').getBoundingClientRect();
         return {
@@ -558,7 +558,7 @@ async function recenzie() {
       over(najdlhsia.vnutri && najdlhsia.vSirke, `360 × ${vyska}: najdlhšia recenzia (${RECENZIE.recenzie[NAJDLHSIA].meno}) je celá v páse, nič neorezané`, JSON.stringify(najdlhsia));
       over(najdlhsia.vyskaPasu <= najdlhsia.vyskaObrazovky - 60, `360 × ${vyska}: pás s najdlhšou recenziou sa zmestí na obrazovku (${najdlhsia.vyskaPasu} px)`);
       if (vyska === 640) {
-        await s.locator('[data-citaty-javisko]').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        await s.locator('#recenzie [data-strieda-javisko]').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
         await s.screenshot({ path: path.join(CIEL, 'etapa4-recenzie-najdlhsia-360.png') });
       }
       const pred = await stavCitatov(s);
@@ -580,8 +580,8 @@ async function recenzie() {
     const chyby = [];
     s.on('pageerror', (e) => chyby.push(e.message));
     await s.goto(ADRESA, { waitUntil: 'load' });
-    await s.locator('[data-citaty-dalej]').scrollIntoViewIfNeeded();
-    await s.locator('[data-citaty-dalej]').click();
+    await s.locator('#recenzie [data-strieda-dalej]').scrollIntoViewIfNeeded();
+    await s.locator('#recenzie [data-strieda-dalej]').click();
     await s.waitForTimeout(1200);
     const stav = await stavCitatov(s);
     over(stav.aktivny === 1 && stav.viditelnych === 1 && stav.pauza === 'zastavene', `Safari (WebKit) ${nazov}: tlačidlo „ďalšia“ ukáže ďalšiu recenziu`, JSON.stringify(stav));

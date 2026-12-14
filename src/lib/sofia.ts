@@ -101,14 +101,16 @@ export const sofia = {
   vCene: udaje.vCene,
   parametre: udaje.parametre,
   montaz: udaje.montaz,
+  /** Čo je v cene jednou vetou a farebné skupiny farieb – pre vyhľadávač /skladom/. */
+  vyhladavac: udaje.vyhladavac as Omit<typeof udaje.vyhladavac, 'farebneSkupiny'> & { farebneSkupiny: Record<string, string[] | undefined> },
 };
 
-/** Dvere na veľkom obrázku: typ, farba a najnižšia cena v tejto farbe. */
-export const naHlavnej = (() => {
-  const typ = typySofia.find((t) => t.id === udaje.naHlavnej.typ)!;
-  const farba = typ.farby.find((f) => f.nazov === udaje.naHlavnej.farba)!;
+/** Dvere, ktoré sa striedajú na veľkom obrázku: typ, farba a najnižšia cena v tejto farbe. */
+export const naHlavnej = udaje.naHlavnej.map((dvere) => {
+  const typ = typySofia.find((t) => t.id === dvere.typ)!;
+  const farba = typ.farby.find((f) => f.nazov === dvere.farba)!;
   return { typ, farba, obrazok: farba.obrazok!, cena: Math.min(...typ.riadky[farba.riadok]!.ceny.map((c) => c.cena)) };
-})();
+});
 
 /** Kam vedú odkazy na typy a ceny. */
 export const STRANKA_SOFIA = 'bezpecnostne-dvere-sofia/';

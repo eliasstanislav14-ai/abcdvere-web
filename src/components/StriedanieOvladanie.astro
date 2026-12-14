@@ -1,0 +1,169 @@
+---
+/**
+ * OVLÁDANIE STRIEDANIA na tmavom pozadí: čiarky (ktorá snímka je na rade), zastaviť, späť, ďalej.
+ * Spoločné pre recenzie a dvere SOFIA na hlavnej stránke, skript je v src/lib/striedanie.ts.
+ * Kým sa skript nespustí, nič z toho nevidno.
+ */
+interface Props {
+  /** Id prvku so snímkami. */
+  ovlada: string;
+  /** „Vybrať recenziu“ */
+  skupina: string;
+  /** Popis čiarok pre čítačky, jeden na každú snímku. */
+  popisky: string[];
+  spat: string;
+  dalej: string;
+}
+
+const { ovlada, skupina, popisky, spat, dalej } = Astro.props;
+---
+
+<div class="ovladanie">
+  <div class="ovladanie__ciarky" role="group" aria-label={skupina} data-strieda-ciarky hidden>
+    {
+      popisky.map((popis, i) => (
+        <button type="button" class="ovladanie__ciarka" aria-label={popis} aria-pressed={i === 0 ? 'true' : 'false'} aria-controls={ovlada} data-ciarka={i} />
+      ))
+    }
+  </div>
+  <div class="ovladanie__tlacidla" data-strieda-ovladanie hidden>
+    <button type="button" class="ovladanie__tlacidlo" data-strieda-pauza aria-controls={ovlada} hidden>
+      <svg class="ovladanie__ikona-pauza" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M8 5v14M16 5v14"></path>
+      </svg>
+      <svg class="ovladanie__ikona-spustit" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M8 5.5v13l10.5-6.5Z"></path>
+      </svg>
+      <span class="len-pre-citacky" data-strieda-pauza-text>Zastaviť striedanie</span>
+    </button>
+    <button type="button" class="ovladanie__tlacidlo" data-strieda-spat aria-controls={ovlada}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M15 5l-7 7 7 7"></path>
+      </svg>
+      <span class="len-pre-citacky">{spat}</span>
+    </button>
+    <button type="button" class="ovladanie__tlacidlo" data-strieda-dalej aria-controls={ovlada}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 5l7 7-7 7"></path>
+      </svg>
+      <span class="len-pre-citacky">{dalej}</span>
+    </button>
+  </div>
+</div>
+
+<style>
+  .ovladanie {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--r-3) var(--r-4);
+  }
+
+  .ovladanie__ciarky {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  /* Nenápadná čiarka; tlačidlo je vyššie, aby sa dalo trafiť prstom. */
+  .ovladanie__ciarka {
+    display: grid;
+    align-items: center;
+    width: var(--sirka-ciarky, 2.25rem);
+    height: 2.75rem;
+    padding: 0 0.25rem;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  .ovladanie__ciarka::before {
+    content: '';
+    height: 3px;
+    background: rgb(255 255 255 / 0.35);
+    transition: background-color var(--rychlo);
+  }
+
+  .ovladanie__ciarka[aria-pressed='true']::before {
+    height: 4px;
+    background: var(--zlta);
+  }
+
+  @media (hover: hover) {
+    .ovladanie__ciarka:hover::before {
+      background: var(--papier);
+    }
+
+    .ovladanie__ciarka[aria-pressed='true']:hover::before {
+      background: var(--zlta);
+    }
+  }
+
+  .ovladanie__ciarka:focus-visible {
+    outline: 3px solid var(--zlta);
+    outline-offset: -2px;
+  }
+
+  .ovladanie__tlacidla {
+    display: flex;
+    gap: var(--r-2);
+    margin-left: auto;
+  }
+
+  .ovladanie__tlacidla[hidden],
+  .ovladanie__tlacidlo[hidden],
+  .ovladanie__ciarky[hidden] {
+    display: none;
+  }
+
+  /* Okrúhle tlačidlá (pilulka ako na letáku): biely obrys na čiernom. */
+  .ovladanie__tlacidlo {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 2px solid rgb(255 255 255 / 0.85);
+    border-radius: var(--pilulka);
+    background: transparent;
+    color: var(--papier);
+    cursor: pointer;
+    transition:
+      background-color var(--rychlo),
+      color var(--rychlo),
+      border-color var(--rychlo);
+  }
+
+  @media (hover: hover) {
+    .ovladanie__tlacidlo:hover {
+      border-color: var(--zlta);
+      background: var(--zlta);
+      color: var(--cierna);
+    }
+  }
+
+  .ovladanie__tlacidlo:focus-visible {
+    outline: 3px solid var(--zlta);
+    outline-offset: 3px;
+  }
+
+  .ovladanie__tlacidlo svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .ovladanie__ikona-spustit {
+    fill: currentColor !important;
+    stroke-width: 2 !important;
+  }
+
+  .ovladanie__tlacidlo[data-stav='bezi'] .ovladanie__ikona-spustit,
+  .ovladanie__tlacidlo[data-stav='zastavene'] .ovladanie__ikona-pauza {
+    display: none;
+  }
+</style>
