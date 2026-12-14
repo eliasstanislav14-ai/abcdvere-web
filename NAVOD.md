@@ -20,6 +20,19 @@ dajte vedieť Stanislavovi, ak má byť v niektorý deň zatvorené. Deň sa zap
 
 ---
 
+## Ceny dverí (pre majiteľa)
+
+Všetko je v správe webu: **Web → Ceny dverí**.
+
+Dvere, ktoré majú viac typov (napríklad Laurencia 1 až 6), sú v zozname pod jedným riadkom. Ťuknite naň a typy
+sa ukážu pod ním. **Cena sa mení vždy pri konkrétnom type**, nie pri celej Laurencii. Rýchlejšie je napísať hore do
+hľadania napríklad „Laurencia 3“.
+
+Na webe sú takéto dvere na jednej karte a zákazník si typ prepne sám. Ako prvý sa ukáže najlacnejší typ, ktorý
+je skladom. Keď skladom nie je žiadny, ukáže sa najlacnejší na objednávku.
+
+---
+
 ## Ceny bezpečnostných dverí SOFIA (pre majiteľa)
 
 Všetko je v správe webu: **Web → Ceny dverí → Bezpečnostné dvere SOFIA** (hore, nad ostatnými dverami).
@@ -142,7 +155,9 @@ Všetky ceny, modely a dekory sú v jednom súbore `src/data/dvere.json`. Uprav�
 
 - ceny, čísla strán, nové a vyradené rámčeky,
 - hore v súbore: `vydanieKatalogu` (napr. „Akciový katalóg 2027/03“) a dátum `aktualizovane`,
-- v časti `zdroje`: názov vydania a cesta k novému PDF.
+- v časti `zdroje`: názov vydania a cesta k novému PDF,
+- v časti `rodiny`: kolekcie, ktorých typy majú byť na jednej karte (Laurencia 1 – 6). Nový typ kolekcie, ktorá
+  tam už je, sa na kartu pridá sám; nová kolekcia s viacerými typmi sa tam dopíše.
 
 **5. Kontrola cien.**
 
@@ -157,10 +172,10 @@ pošlite mu ich na odsúhlasenie **pred** zverejnením.
 **6. Obrázky nových modelov.**
 
 ```
-npm run priprav-podklady -- katalog-dvere
+npm run priprav-podklady -- katalog-dvere miniatury
 ```
 
-Vyreže z katalógu obrázky dverí a vzorky dekorov. Pri zostavení webu sa vypíše, ktorému modelu
+Vyreže z katalógu obrázky dverí, vzorky dekorov a malé obrysy dverí na prepínanie typu. Pri zostavení webu sa vypíše, ktorému modelu
 obrázok alebo vzorka chýba.
 
 **7. Nový katalóg na stiahnutie** – pozri ďalšiu kapitolu.
@@ -170,6 +185,7 @@ obrázok alebo vzorka chýba.
 ```
 npm run build
 npm run snimky-podstranky
+npm run kontrola-rodiny
 ```
 
 Druhý príkaz sám prekliká vyhľadávač, formulár, katalógy a galériu a porovná ceny na kartách
