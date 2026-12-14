@@ -1,13 +1,15 @@
 /**
  * KONTROLA VYBRANÉHO SÚBORU – ešte pred nahratím, priamo v telefóne alebo počítači majiteľa.
  *
- * Skontroluje druh, veľkosť a či ide o zakázaný katalóg, a z prvej strany vyrobí obálku.
+ * Skontroluje druh a veľkosť, zistí, na čo treba majiteľa upozorniť (ceny v zlotých, súhlas výrobcu),
+ * a z prvej strany vyrobí obálku. Samotné PDF zmenší až zostavenie webu (scripts/lib/zmensi-pdf.mjs):
+ * telefón by na veľký katalóg nemusel mať dosť pamäte.
  * Leták sa vždy uloží ako nový obrázok, takže sa na web nedostane ani miesto, kde bol odfotený.
  */
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { cesta } from '../lib/cesta';
 import { NAJVIAC_BAJTOV, velkostText } from '../lib/katalogy-upravy';
-import { dovodZakazu, PRECO } from '../lib/kontrola-pdf';
+import { naCoUpozornit, type Pozor } from '../lib/kontrola-pdf';
 
 /** Súbor sa nedá použiť; nadpis a text sa ukážu majiteľovi. */
 export class ZlySubor extends Error {
@@ -49,11 +51,6 @@ async function otvorPdf(subor: File): Promise<PDFDocumentProxy> {
   }
 }
 
-async function overZakaz(pdf: PDFDocumentProxy) {
-  const zakaz = await dovodZakazu(pdf);
-  if (zakaz) throw new ZlySubor('Tento katalóg sa nesmie zverejniť', PRECO[zakaz], zakaz === 'suhlas' ? 'Keď súhlas máte, pošlite ho spolu s katalógom Stanislavovi.' : '');
-}
-
 const doJpeg = (platno: HTMLCanvasElement, kvalita: number) =>
   new Promise<Blob>((hotovo, chyba) => platno.toBlob((obrazok) => (obrazok ? hotovo(obrazok) : chyba(new Error('obrázok sa nevyrobil'))), 'image/jpeg', kvalita));
 
@@ -73,6 +70,7 @@ async function vykresli(pdf: PDFDocumentProxy, cislo: number, rozmer: (sirka: nu
 export interface PripravenyKatalog {
   strany: number;
   bajty: number;
+  pozor: Pozor[];
   obalka: Blob;
 }
 
@@ -82,8 +80,7 @@ export async function pripravKatalog(subor: File): Promise<PripravenyKatalog> {
   overVelkost(subor);
   const pdf = await otvorPdf(subor);
   try {
-    await overZakaz(pdf);
-    return { strany: pdf.numPages, bajty: subor.size, obalka: await vykresli(pdf, 1, (sirka) => SIRKA_OBALKY / sirka, 0.86) };
+    return { strany: pdf.numPages, bajty: subor.size, pozor: await naCoUpozornit(pdf), obalka: await vykresli(pdf, 1, (sirka) => SIRKA_OBALKY / sirka, 0.86) };
   } finally {
     void pdf.loadingTask.destroy();
   }
@@ -92,6 +89,7 @@ export async function pripravKatalog(subor: File): Promise<PripravenyKatalog> {
 export interface PripravenyLetak {
   /** Koľko strán má súbor; obrázok má vždy jednu. */
   strany: number;
+  pozor: Pozor[];
   strana: (cislo: number) => Promise<Blob>;
   zavri: () => void;
 }
@@ -101,14 +99,7 @@ export async function pripravLetak(subor: File): Promise<PripravenyLetak> {
   if (await jePdf(subor)) {
     overVelkost(subor);
     const pdf = await otvorPdf(subor);
-    const zavri = () => void pdf.loadingTask.destroy();
-    try {
-      await overZakaz(pdf);
-    } catch (chyba) {
-      zavri();
-      throw chyba;
-    }
-    return { strany: pdf.numPages, strana: (cislo) => vykresli(pdf, cislo, (sirka, vyska) => NAJDLHSIA_LETAKU / Math.max(sirka, vyska), 0.92), zavri };
+    return { strany: pdf.numPages, pozor: await naCoUpozornit(pdf), strana: (cislo) => vykresli(pdf, cislo, (sirka, vyska) => NAJDLHSIA_LETAKU / Math.max(sirka, vyska), 0.92), zavri: () => void pdf.loadingTask.destroy() };
   }
   overVelkost(subor);
   let obrazok: ImageBitmap;
@@ -127,5 +118,5 @@ export async function pripravLetak(subor: File): Promise<PripravenyLetak> {
   kreslenie.drawImage(obrazok, 0, 0, canvas.width, canvas.height);
   obrazok.close();
   const hotovy = await doJpeg(canvas, 0.92);
-  return { strany: 1, strana: () => Promise.resolve(hotovy), zavri: () => {} };
+  return { strany: 1, pozor: [], strana: () => Promise.resolve(hotovy), zavri: () => {} };
 }

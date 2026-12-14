@@ -18,8 +18,9 @@ export const rozsah = ({ strany, bajty }: { strany: number; bajty: number }) => 
 export const sVydanim = ({ nazov, rok }: { nazov: string; rok: string }) => [nazov, rok].filter(Boolean).join(' ');
 
 function riadkyKatalogu(pred: StavKatalogu | undefined, po: StavKatalogu | undefined): Riadky {
-  if (!pred) return [{ bude: po!.skryty ? 'Pridá sa, zatiaľ skrytý' : 'Pribudne na webe' }];
-  if (!po) return [{ bude: 'Zmizne z webu' }];
+  // Katalóg, ktorý čaká na súhlas výrobcu, na webe nikdy nebol.
+  if (!pred || pred.zamknuty) return [{ bude: po!.skryty ? 'Pridá sa, zatiaľ skrytý' : 'Pribudne na webe' }];
+  if (!po || po.zamknuty) return [{ bude: 'Zmizne z webu' }];
   const riadky: Riadky = [];
   if (pred.cesta !== po.cesta) riadky.push({ bude: po.cesta ? 'Nové PDF' : 'Vráti sa pôvodné PDF' });
   if (pred.rok !== po.rok) riadky.push({ co: 'Vydanie', bolo: pred.rok || 'bez roka', bude: po.rok || 'bez roka' });
@@ -74,10 +75,10 @@ export function opisZmienKatalogov(zoznam: ZoznamKatalogov, udaje: UdajeSuborov,
       if (!ine(klucKatalogu(id))) continue;
       const [stary, novy] = [predtym, skupina].map((s) => s.katalogy.find((k) => k.id === id));
       const ktory = (novy ?? stary)!;
-      if (ktory.zamknuty) continue;
+      if (ktory.zamknuty && (!stary || stary.zamknuty)) continue;
       const riadky = riadkyKatalogu(stary, novy);
       const sRozsahom = !stary || stary.cesta !== novy?.cesta;
-      pridaj(klucKatalogu(id), ktory.nazov, [skupina.nazov, sRozsahom && rozsah(ktory)].filter(Boolean).join(', '), riadky, `${ktory.nazov}: ${kratko(riadky, ktory.rok)}`);
+      pridaj(klucKatalogu(id), ktory.nazov, [skupina.nazov, sRozsahom && rozsah(ktory.zamknuty ? stary! : ktory)].filter(Boolean).join(', '), riadky, `${ktory.nazov}: ${kratko(riadky, ktory.rok)}`);
     }
     if (ine(klucPoradia(skupina.id))) {
       const vidno = skupina.katalogy.filter((k) => !k.skryty).map((k) => k.nazov);

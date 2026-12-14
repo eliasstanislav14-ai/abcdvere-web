@@ -8,12 +8,15 @@
  * Čistý TypeScript bez Astra – načítajú ho aj skripty.
  */
 import { slug, type Subor } from './dvere-rozbal.ts';
+import type { Pozor } from './kontrola-pdf.ts';
 
 /** Nahratý katalóg: v úložisku je <cesta>.pdf a obálka <cesta>.jpg. */
 export interface SuborKatalogu {
   cesta: string;
   strany: number;
   bajty: number;
+  /** Čo musí majiteľ pred zverejnením potvrdiť (kontrola-pdf.ts). */
+  pozor?: Pozor[];
 }
 export interface UpravaKatalogu {
   nazov?: string;
@@ -28,7 +31,7 @@ export interface UpravaLetaku {
   nazov?: string;
   skryty?: true;
   /** V úložisku je <cesta>.jpg. */
-  subor?: { cesta: string };
+  subor?: { cesta: string; pozor?: Pozor[] };
   novy?: true;
 }
 export interface UpravaPoradia {
@@ -55,14 +58,14 @@ export interface ZoznamKatalogov {
       rok: string;
       popis: string;
       subor: string;
-      /** false = nezverejňuje sa, kým nie je súhlas výrobcu. Majiteľ to v správe nezmení. */
+      /** false = na webe nie je, kým nie je súhlas výrobcu. Majiteľ ho v správe nahrá a súhlas potvrdí. */
       zverejnit?: boolean;
       /** Katalóg okien alebo farieb – v dopyte sa medzi dverami neponúka. */
       bezDveri?: boolean;
     }[];
   }[];
 }
-/** Tvar súboru src/data/katalogy-subory.json. */
+/** Tvar súboru src/data/katalogy-subory.json; pri katalógoch zo správy je kľúčom cesta v úložisku. */
 export type UdajeSuborov = Record<string, { strany: number; bajty: number } | undefined>;
 
 export interface StavKatalogu {
@@ -73,13 +76,15 @@ export interface StavKatalogu {
   /** Je v ňom, čo sa dá vybrať ako „Dvere z katalógu“ v dopyte? */
   saDvermi: boolean;
   skryty: boolean;
-  /** Nesmie sa zverejniť bez súhlasu výrobcu. */
+  /** Na webe nie je, čaká sa na súhlas výrobcu. Odomkne ho až nahraté PDF. */
   zamknuty: boolean;
   novy: boolean;
   /** Cesta v úložisku; null = pôvodné PDF z kódu webu. */
   cesta: string | null;
   strany: number;
+  /** Veľkosť PDF na webe; kým nie je zverejnené, veľkosť nahratého súboru. */
   bajty: number;
+  pozor: Pozor[];
   /** Názov PDF na webe, napr. 'akciovy-katalog-2026-10.pdf'. */
   pdf: string;
 }
@@ -94,6 +99,7 @@ export interface StavLetaku {
   skryty: boolean;
   novy: boolean;
   cesta: string | null;
+  pozor: Pozor[];
   /** Kód v dvere.json ('L1'), kým je to pôvodný leták; podľa neho vieme, čo na ňom je. */
   kod: string | null;
 }
@@ -112,9 +118,12 @@ export function upravKatalogy(zoznam: ZoznamKatalogov, udaje: UdajeSuborov, upra
   const kluce = Object.keys(upravy).sort();
   const pridane = kluce.filter((kluc) => kluc.startsWith('katalog:') && (upravy[kluc] as UpravaKatalogu | null)?.novy);
 
+  // Zostavenie webu nahraté PDF zmenšuje, na webe je teda menšie než to, ktoré majiteľ vybral.
+  const velkost = (subor: SuborKatalogu) => udaje[subor.cesta]?.bajty ?? subor.bajty;
+
   const skupiny = zoznam.skupiny.map((skupina): StavSkupiny => {
     const katalogy = skupina.katalogy.map((zaznam): StavKatalogu => {
-      const zamknuty = zaznam.zverejnit === false;
+      const zamknuty = zaznam.zverejnit === false && !(upravy[klucKatalogu(zaznam.id)] as UpravaKatalogu | null | undefined)?.subor;
       const u = zamknuty ? undefined : uprava<UpravaKatalogu>(klucKatalogu(zaznam.id));
       const rok = u?.rok ?? zaznam.rok;
       return {
@@ -128,7 +137,8 @@ export function upravKatalogy(zoznam: ZoznamKatalogov, udaje: UdajeSuborov, upra
         novy: false,
         cesta: u?.subor?.cesta ?? null,
         strany: u?.subor?.strany ?? udaje[zaznam.id]?.strany ?? 0,
-        bajty: u?.subor?.bajty ?? udaje[zaznam.id]?.bajty ?? 0,
+        bajty: u?.subor ? velkost(u.subor) : (udaje[zaznam.id]?.bajty ?? 0),
+        pozor: u?.subor?.pozor ?? [],
         pdf: u?.subor ? nazovPdf(zaznam.id, rok) : zaznam.subor,
       };
     });
@@ -140,7 +150,7 @@ export function upravKatalogy(zoznam: ZoznamKatalogov, udaje: UdajeSuborov, upra
       const rok = u.rok ?? '';
       katalogy.push({
         id, nazov: u.nazov ?? '', rok, popis: u.popis ?? '', saDvermi: u.novy!.dvere, skryty: u.skryty === true, zamknuty: false, novy: true,
-        ...u.subor, pdf: nazovPdf(id, rok),
+        cesta: u.subor.cesta, strany: u.subor.strany, bajty: velkost(u.subor), pozor: u.subor.pozor ?? [], pdf: nazovPdf(id, rok),
       });
     }
     const poradie = uprava<UpravaPoradia>(klucPoradia(skupina.id))?.ids ?? [];
@@ -158,16 +168,27 @@ export function upravKatalogy(zoznam: ZoznamKatalogov, udaje: UdajeSuborov, upra
   const letaky = zoznam.letaky.obrazky.map(({ nazov, kod }): StavLetaku => {
     const id = kod.toLowerCase();
     const u = uprava<UpravaLetaku>(klucLetaku(id));
-    return { id, nazov: u?.nazov ?? nazov, skryty: u?.skryty === true, novy: false, cesta: u?.subor?.cesta ?? null, kod: u?.subor ? null : kod };
+    return { id, nazov: u?.nazov ?? nazov, skryty: u?.skryty === true, novy: false, cesta: u?.subor?.cesta ?? null, pozor: u?.subor?.pozor ?? [], kod: u?.subor ? null : kod };
   });
   for (const kluc of kluce.filter((k) => k.startsWith('letak:') && !pouzite.has(k))) {
     const u = upravy[kluc] as UpravaLetaku | null;
     if (!u?.novy || !u.subor) continue;
     pouzite.add(kluc);
-    letaky.push({ id: kluc.slice('letak:'.length), nazov: u.nazov ?? '', skryty: u.skryty === true, novy: true, cesta: u.subor.cesta, kod: null });
+    letaky.push({ id: kluc.slice('letak:'.length), nazov: u.nazov ?? '', skryty: u.skryty === true, novy: true, cesta: u.subor.cesta, pozor: u.subor.pozor ?? [], kod: null });
   }
 
   return { skupiny, letaky, neplatne: kluce.filter((kluc) => jeKatalogova(kluc) && upravy[kluc] && !pouzite.has(kluc)) };
+}
+
+/**
+ * Čo musí majiteľ potvrdiť, aby sa zmeny smeli zverejniť: súbory s upozornením, ktoré zákazník teraz
+ * nevidí a po zverejnení uvidí. To isté stráži databáza (interne.web_potvrdit).
+ */
+export function coPotvrdit(stare: Ktore, nove: Ktore): { kluc: string; pozor: Pozor[] }[] {
+  type Cast = { skryty?: true; subor?: { cesta: string; pozor?: Pozor[] } } | null;
+  const vidno = (upravy: Ktore) => Object.entries(upravy).filter(([kluc, u]) => jeKatalogova(kluc) && u && !(u as NonNullable<Cast>).skryty) as [string, NonNullable<Cast>][];
+  const teraz = new Set(vidno(stare).map(([, u]) => u.subor?.cesta));
+  return vidno(nove).flatMap(([kluc, { subor }]) => (subor?.pozor?.length && !teraz.has(subor.cesta) ? [{ kluc, pozor: subor.pozor }] : []));
 }
 
 const nazovPdf = (id: string, rok: string) => `${[id, slug(rok)].filter(Boolean).join('-')}.pdf`;
@@ -188,6 +209,9 @@ export function obsahLetaku(dvere: Pick<Subor, 'bloky'>, kod: string): { nazov: 
     .filter((blok) => blok.zdroj === kod)
     .map((blok) => ({ nazov: blok.modely.map((model) => model.nazov).join(', '), cena: Math.min(...blok.riadky.flatMap((riadok) => (riadok.ceny ?? []).map(([, cena]) => cena))) }));
 }
+
+/** Väčšie PDF sa na telefóne sťahuje dlho; správa na to majiteľa upozorní, keď sa zmenšiť nedalo. */
+export const VELKE_PDF = 20 * 1048576;
 
 /** 36 584 843 bajtov → „35 MB“; pod 10 MB na jedno desatinné miesto: „3,3 MB“. */
 export function velkostText(bajty: number): string {

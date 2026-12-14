@@ -4,7 +4,7 @@
  * s obálkami v src/assets/katalogy/ a s tým, čo majiteľ zmenil v správe webu.
  */
 import type { ImageMetadata } from 'astro';
-import { letakyPdf, obrazky as zoSpravy } from 'virtual:zo-spravy';
+import { letakyPdf, obrazky as zoSpravy, udajePdf } from 'virtual:zo-spravy';
 import udaje from '../data/katalogy-subory.json';
 import zoznam from '../data/katalogy.json';
 import dvere from '../data/dvere.json';
@@ -45,7 +45,7 @@ export interface SkupinaKatalogov {
   katalogy: Katalog[];
 }
 
-const stav = upravKatalogy(zoznam as ZoznamKatalogov, udaje as UdajeSuborov, zverejneneCeny.upravy);
+const stav = upravKatalogy(zoznam as ZoznamKatalogov, { ...udaje, ...udajePdf } as UdajeSuborov, zverejneneCeny.upravy);
 
 /** Skupiny v poradí na webe, len s katalógmi, ktoré sa ukazujú. Skupina môže byť aj prázdna. */
 export const skupinyKatalogov: SkupinaKatalogov[] = stav.skupiny.map((skupina) => ({

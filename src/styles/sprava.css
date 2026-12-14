@@ -1386,6 +1386,12 @@ figure[data-skryte] img {
   font-weight: 700;
 }
 
+/* Čo sa pred zverejnením ešte potvrdí: ceny v zlotých, súhlas výrobcu. */
+.zmena .z-pozor {
+  color: var(--cervena);
+  font-weight: 650;
+}
+
 .zmena .odkaz {
   font-size: var(--text-maly);
 }

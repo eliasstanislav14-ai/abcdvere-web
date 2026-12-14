@@ -29,15 +29,17 @@ language sql immutable set search_path = '' as $$
     and p #>> '{}' = btrim(p #>> '{}') and p #>> '{}' !~ '[[:cntrl:]]', false)
 $$;
 
--- Súbor úpravy: { cesta, strany, bajty }, pri letáku len { cesta }. Cesta je bez koncovky;
--- ku katalógu patrí <cesta>.pdf a obálka <cesta>.jpg, k letáku len <cesta>.jpg.
+-- Súbor úpravy: { cesta, strany, bajty, pozor }, pri letáku len { cesta, pozor }. Cesta je bez koncovky;
+-- ku katalógu patrí <cesta>.pdf a obálka <cesta>.jpg, k letáku len <cesta>.jpg. Nepovinné „pozor“ hovorí,
+-- čo musí majiteľ pred zverejnením potvrdiť: ceny v zlotých („zlote“), súhlas výrobcu („suhlas“).
 create function interne.web_subor_ok(p_druh text, p jsonb) returns boolean
 language plpgsql immutable set search_path = '' as $$
 begin
   if jsonb_typeof(p) is distinct from 'object' or jsonb_typeof(p -> 'cesta') is distinct from 'string' then return false; end if;
   if p ->> 'cesta' !~ ('^' || p_druh || '/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$') then return false; end if;
-  if p_druh = 'letak' then return p - 'cesta' = '{}'; end if;
-  if p - array['cesta', 'strany', 'bajty'] <> '{}' then return false; end if;
+  if p ? 'pozor' and p -> 'pozor' not in ('["zlote"]', '["suhlas"]', '["zlote", "suhlas"]') then return false; end if;
+  if p_druh = 'letak' then return p - array['cesta', 'pozor'] = '{}'; end if;
+  if p - array['cesta', 'strany', 'bajty', 'pozor'] <> '{}' then return false; end if;
   if coalesce((p -> 'strany')::text, '') !~ '^[1-9][0-9]{0,3}$' or coalesce((p -> 'bajty')::text, '') !~ '^[1-9][0-9]{0,7}$' then return false; end if;
   return (p ->> 'bajty')::int <= 52428800;
 end $$;
@@ -109,6 +111,18 @@ language sql stable security definer set search_path = '' as $$
     where not exists (select 1 from storage.objects o where o.bucket_id = 'katalogy' and o.name = s))
 $$;
 
+-- Čo treba potvrdiť: upozornenia pri súboroch, ktoré zákazník teraz nevidí a po zverejnení uvidí.
+create function interne.web_potvrdit(p_stare jsonb, p_nove jsonb) returns jsonb
+language sql immutable set search_path = '' as $$
+  select coalesce(jsonb_agg(distinct x.co), '[]')
+  from (
+    select jsonb_array_elements(n.value #> '{subor,pozor}') as co
+    from jsonb_each(p_nove) n
+    where n.value #> '{subor,pozor}' is not null and not n.value ? 'skryty'
+      and not exists (select 1 from jsonb_each(p_stare) s where not s.value ? 'skryty' and s.value #>> '{subor,cesta}' = n.value #>> '{subor,cesta}')
+  ) x
+$$;
+
 -- Patrí súbor do verzie, ktorá je práve zverejnená?
 create function interne.web_subor_verejny(p_nazov text) returns boolean
 language sql stable security definer set search_path = '' as $$
@@ -175,6 +189,7 @@ begin
   select coalesce(jsonb_object_agg(x.key, x.value), '{}') into v_upravy
   from jsonb_each(interne.web_upravy(v_cislo) || v_navrh) x where x.value <> 'null';
   if interne.web_chyba_subor(v_upravy) then return jsonb_build_object('vysledok', 'subor'); end if;
+  if not coalesce(p -> 'potvrdene', '[]') @> interne.web_potvrdit(interne.web_upravy(v_cislo), v_upravy) then return jsonb_build_object('vysledok', 'potvrdit'); end if;
   insert into interne.web_verzie (cislo, kedy, kto, popis, upravy)
   values (v_cislo + 1, interne.teraz(), auth.uid(), coalesce(interne.text_pola(p, 'popis', 400), ''), v_upravy);
   -- Podmienka platí vždy; bez nej by poistka Supabase („safeupdate“) zmazanie odmietla.
@@ -198,6 +213,7 @@ begin
   v_upravy := interne.web_upravy(v_kam);
   if v_upravy = interne.web_upravy(v_cislo) then return jsonb_build_object('vysledok', 'nic'); end if;
   if interne.web_chyba_subor(v_upravy) then return jsonb_build_object('vysledok', 'subor'); end if;
+  if not coalesce(p -> 'potvrdene', '[]') @> interne.web_potvrdit(interne.web_upravy(v_cislo), v_upravy) then return jsonb_build_object('vysledok', 'potvrdit'); end if;
   insert into interne.web_verzie (cislo, kedy, kto, popis, upravy)
   values (v_cislo + 1, interne.teraz(), auth.uid(), coalesce(interne.text_pola(p, 'popis', 400), ''), v_upravy);
   -- Rozpracovaná zmena, ktorá by po vrátení už nič nezmenila, sa zahodí.
@@ -216,7 +232,7 @@ declare
 begin
   foreach t in array array[
     'web_cena_ok(text, jsonb)', 'web_uprava_ok(text, jsonb)', 'web_text_ok(jsonb, int, int)', 'web_subor_ok(text, jsonb)',
-    'web_katalog_ok(text, jsonb)', 'web_subory(jsonb, boolean)', 'web_chyba_subor(jsonb)', 'web_subor_verejny(text)', 'web_zbytocne()'] loop
+    'web_katalog_ok(text, jsonb)', 'web_subory(jsonb, boolean)', 'web_potvrdit(jsonb, jsonb)', 'web_chyba_subor(jsonb)', 'web_subor_verejny(text)', 'web_zbytocne()'] loop
     execute format('revoke all on function interne.%s from public, anon, authenticated, service_role', t);
   end loop;
 end $$;

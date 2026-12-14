@@ -46,6 +46,7 @@ interface Dvere {
 
 interface Katalogy {
   zoznam: ZoznamKatalogov;
+  /** Počet strán a veľkosť PDF, ktoré sú na webe. */
   udaje: UdajeSuborov;
   /** Pôvodné obálky a letáky podľa kľúča úpravy. */
   obrazky: Record<string, { mala: string; velka: string } | undefined>;
@@ -84,6 +85,8 @@ export async function nacitajWeb(): Promise<boolean> {
     suborWebu<{ cislo: number }>(`verzia.json?${Date.now()}`, 'no-store').catch(() => null),
   ]);
   web = nove;
+  // S novým webom prišli aj veľkosti katalógov po zmenšení.
+  if (katalogy && verzia && verzia.cislo !== naInternete) katalogy = await suborWebu<Katalogy>('katalogy.json', 'no-cache').catch(() => katalogy);
   naInternete = verzia?.cislo ?? naInternete;
   nacitaneO = Date.now();
   if (!upratane) {

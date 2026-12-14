@@ -1,8 +1,10 @@
 /** ZÁLOŽKA WEB – úvod, zverejnenie zmien, jeho priebeh a história. Ceny sú v ceny.ts, katalógy a letáky v katalogy.ts. */
 import { cesta } from '../lib/cesta';
-import { jeKatalogova } from '../lib/katalogy-upravy';
+import { coPotvrdit, jeKatalogova, klucKatalogu, klucLetaku } from '../lib/katalogy-upravy';
+import type { Pozor } from '../lib/kontrola-pdf';
 import type { Upravy } from '../lib/upravy';
-import { popisZmien, rozdielyOdLetakov, rovnake, vymenuj, type Zmena } from '../lib/zmeny-cien';
+import { popisZmien, rozdielyOdLetakov, rovnake, spojUpravy, vymenuj, type Zmena } from '../lib/zmeny-cien';
+import { sVydanim } from '../lib/zmeny-katalogov';
 import { urob, type Obrazovka } from './akcie';
 import { kedy, sklonuj, velkePrve } from './data';
 import { h, hlas, ikona, opytajSa, type Dieta } from './dom';
@@ -110,10 +112,36 @@ async function zahod(zmena: Zmena, stav: Web, spustac: HTMLButtonElement) {
   if (odpoved?.vysledok === 'medzitym') await medzitym();
 }
 
+/**
+ * Ceny v zlotých a súhlas výrobcu musí majiteľ pred zverejnením potvrdiť, pri každom súbore zvlášť.
+ * Vráti, čo potvrdil, alebo null, keď zverejniť nechce. Bez toho zverejnenie odmietne aj databáza.
+ */
+async function potvrd(stare: Upravy, nove: Upravy): Promise<Pozor[] | null> {
+  const { skupiny, letaky } = katalogyPodla(nove);
+  const potvrdene: Pozor[] = [];
+  for (const { kluc, pozor } of coPotvrdit(stare, nove)) {
+    const letak = letaky.find((l) => klucLetaku(l.id) === kluc);
+    const katalog = skupiny.flatMap((s) => s.katalogy).find((k) => klucKatalogu(k.id) === kluc);
+    const nazov = letak ? `Leták ${letak.nazov}` : katalog ? sVydanim(katalog) : '';
+    for (const co of pozor) {
+      const ano = await opytajSa(
+        co === 'zlote'
+          ? { nadpis: `Tento ${letak ? 'leták' : 'katalóg'} má ceny v zlotých`, text: [h('p', null, h('strong', null, nazov)), h('p', null, 'Zákazníci ich uvidia. Naozaj zverejniť?')], ano: 'Áno, zverejniť', nie: 'Nezverejniť' }
+          : { nadpis: 'Máte písomný súhlas výrobcu?', text: [h('p', null, h('strong', null, nazov)), h('p', null, 'Výrobca v ňom zakazuje zverejnenie na internete bez písomného súhlasu.')], ano: 'Áno, súhlas mám', nie: 'Nemám, nezverejniť' },
+      );
+      if (!ano) return null;
+      potvrdene.push(co);
+    }
+  }
+  return potvrdene;
+}
+
 async function zverejni(zmeny: Zmena[], stav: Web, spustac: HTMLButtonElement) {
+  const potvrdene = await potvrd(stav.upravy, spojUpravy(stav.upravy, stav.navrh));
+  if (!potvrdene) return;
   const odpoved = await urob(
     'sprava_web_zverejni',
-    { navrh: stav.navrh, cislo: stav.cislo, popis: popisZmien(zmeny) },
+    { navrh: stav.navrh, cislo: stav.cislo, popis: popisZmien(zmeny), potvrdene },
     { kam: '#zverejnenie', tlacidlo: spustac, obnov: obnovWeb },
   );
   if (odpoved?.vysledok === 'subor') hlas('Jeden z nahratých súborov už v úložisku nie je. Vyberte ho pri katalógu alebo letáku znova.', true);
@@ -134,6 +162,9 @@ function upozornenieNaLetaky(zmeny: Zmena[], upravy: Upravy): Dieta {
     letak && h('a', { class: 'tlacidlo', href: '#letaky' }, 'Vymeniť alebo skryť leták'),
   );
 }
+
+/** Pri zmene, ktorú bude treba pred zverejnením potvrdiť. */
+const CO_POTVRDIT: Record<Pozor, string> = { zlote: 'Má ceny v zlotých, zákazníci ich uvidia.', suhlas: 'Treba písomný súhlas výrobcu.' };
 
 const riadkyZmeny = (zmena: Zmena) =>
   zmena.riadky.map(({ co, bolo, bude }) => [
@@ -164,6 +195,7 @@ export const obrazovkaZverejnit = () =>
     };
     // Na ukážku jeden model z každej zmeny, potom katalógy a letáky.
     const ukazaneModely = [...new Set(zmeny.flatMap((z) => z.modely.find((id) => poZmene.has(id)) ?? []))];
+    const naPotvrdenie = new Map(coPotvrdit(web.upravy, upravy).map(({ kluc, pozor }) => [kluc, pozor]));
     const ukazky = [...ukazaneModely.map((id) => () => kartaWebu(poZmene.get(id)!)), ...zmeny.flatMap(({ kluc }) => (kartaPreZakaznika(kluc) ? [() => kartaPreZakaznika(kluc)] : []))];
     return {
       ...spolocne,
@@ -192,6 +224,7 @@ export const obrazovkaZverejnit = () =>
                     h('strong', null, zmena.nazov),
                     zmena.popis && h('span', { class: 'male' }, zmena.popis),
                     riadkyZmeny(zmena),
+                    naPotvrdenie.get(zmena.kluc)?.map((co) => h('span', { class: 'z-pozor' }, CO_POTVRDIT[co])),
                     h(
                       'button',
                       { type: 'button', class: 'odkaz', onclick: (e: Event) => void zahod(zmena, stav, tlacidlo(e)) },
@@ -350,9 +383,11 @@ async function vrat(kam: number, spustac: HTMLButtonElement) {
     ano: 'Áno, vrátiť a zverejniť',
   });
   if (!ano) return;
+  const potvrdene = await potvrd(web.upravy, ciel);
+  if (!potvrdene) return;
   const odpoved = await urob(
     'sprava_web_vrat',
-    { kam, cislo, popis: `Vrátené na stav z ${casVerzie(kam)}` },
+    { kam, cislo, potvrdene, popis: `Vrátené na stav z ${casVerzie(kam)}` },
     { kam: '#zverejnenie', tlacidlo: spustac, obnov: obnovWeb },
   );
   if (odpoved?.vysledok === 'subor') hlas('Na tento stav sa vrátiť nedá, jeho PDF už nie je uložené.', true);

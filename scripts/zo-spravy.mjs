@@ -3,7 +3,7 @@
  *
  * Pred zostavením:
  *   1. načíta z databázy posledné zverejnenie (ceny, katalógy, letáky),
- *   2. stiahne nové PDF, obálky a letáky zo zamknutého úložiska a znova ich skontroluje,
+ *   2. stiahne nové PDF, obálky a letáky zo zamknutého úložiska, PDF zmenší a všetko znova skontroluje,
  *   3. keď sa zmenili letáky, spojí ich do nového PDF.
  * Po zostavení vymení PDF v priečinku katalogy/ – čo už na webe nie je, sa tam ani nedá stiahnuť.
  *
@@ -20,8 +20,8 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { firma } from '../src/data/firma.ts';
-import { NAJVIAC_BAJTOV, upravKatalogy } from '../src/lib/katalogy-upravy.ts';
-import { dovodZakazu, PRECO } from '../src/lib/kontrola-pdf.ts';
+import { NAJVIAC_BAJTOV, upravKatalogy, velkostText } from '../src/lib/katalogy-upravy.ts';
+import { naCoUpozornit } from '../src/lib/kontrola-pdf.ts';
 import { obrazkyDoPdf } from './lib/obrazky-do-pdf.mjs';
 
 const KOREN = fileURLToPath(new URL('..', import.meta.url));
@@ -30,6 +30,9 @@ const ORIGINALY = path.join(KOREN, 'src', 'assets', 'katalogy');
 const POKUSY = 5;
 const PAUZA_MS = 5000;
 const MODUL = 'virtual:zo-spravy';
+/** Keď sa zmenia pravidlá zmenšovania, zvýšiť – odložené PDF sa potom zmenšia znova. */
+const PRAVIDLA = 1;
+const NEPOTVRDENE = { zlote: 'sú ceny v zlotých', suhlas: 'je zákaz zverejniť ho na internete bez súhlasu výrobcu' };
 
 const skuska = process.env.ABC_SKUSKA ? JSON.parse(process.env.ABC_SKUSKA) : {};
 const zazemie = skuska.zazemie ?? firma.zazemie;
@@ -86,6 +89,23 @@ async function stiahni(nazov, bajty) {
   });
 }
 
+/**
+ * PDF na web: stiahne sa a zmenší. Výsledok ostane odložený, preto sa to pri každom súbore robí len raz.
+ * Keď sa zmenšiť nedá alebo sa pri tom čokoľvek pokazí, použije sa súbor tak, ako ho majiteľ nahral.
+ */
+async function pripravPdf(katalog) {
+  const hotove = path.join(ODLOZENE, ...`${katalog.cesta}.v${PRAVIDLA}.pdf`.split('/'));
+  if (existsSync(hotove)) return hotove;
+  const subor = await stiahni(`${katalog.cesta}.pdf`, katalog.bajty);
+  const { zmensiPdf } = await import('./lib/zmensi-pdf.mjs');
+  const { bajty, dovod } = await zmensiPdf(await readFile(subor));
+  await writeFile(`${hotove}.cast`, bajty);
+  await rename(`${hotove}.cast`, hotove);
+  await rm(subor);
+  console.log(`Zo správy: ${katalog.pdf}, ${velkostText(katalog.bajty)} → ${velkostText(bajty.length)}${dovod ? ` (${dovod})` : ''}`);
+  return hotove;
+}
+
 async function skontrolujPdf(subor, katalog) {
   // Knižnica na čítanie PDF sa načíta, len keď ju treba.
   const { otvorPdf } = await import('./lib/pdf.mjs');
@@ -95,10 +115,12 @@ async function skontrolujPdf(subor, katalog) {
   } catch (chyba) {
     throw new Error(`Katalóg ${katalog.nazov} sa nedá otvoriť: ${chyba.message}. Web sa nezostaví.`);
   }
-  const zakaz = await dovodZakazu(pdf);
+  const pozor = await naCoUpozornit(pdf);
   const { numPages } = pdf;
   await pdf.loadingTask?.destroy?.();
-  if (zakaz) throw new Error(`Katalóg ${katalog.nazov} sa nesmie zverejniť. ${PRECO[zakaz]} Web sa nezostaví.`);
+  // Ceny v zlotých aj katalóg so súhlasom výrobcu zverejniť ide, no majiteľ to v správe musel potvrdiť.
+  const nepotvrdene = pozor.find((co) => !katalog.pozor.includes(co));
+  if (nepotvrdene) throw new Error(`V katalógu ${katalog.nazov} ${NEPOTVRDENE[nepotvrdene]} a v správe to nie je potvrdené. Web sa nezostaví.`);
   if (numPages !== katalog.strany) throw new Error(`Katalóg ${katalog.nazov} má ${numPages} strán, v správe je ${katalog.strany}. Web sa nezostaví.`);
 }
 
@@ -146,12 +168,14 @@ async function priprav() {
   const obrazky = new Map();
   /** Čo pribudne do priečinka katalogy/: názov na webe → súbor. */
   const pdf = new Map();
+  /** Počet strán a veľkosť PDF po zmenšení, podľa cesty v úložisku. */
+  const udajePdf = {};
   for (const katalog of viditelne.filter((k) => k.cesta)) {
-    const subor = await stiahni(`${katalog.cesta}.pdf`, katalog.bajty);
+    const subor = await pripravPdf(katalog);
     await skontrolujPdf(subor, katalog);
     obrazky.set(katalog.cesta, await skontrolujObrazok(await stiahni(`${katalog.cesta}.jpg`), `${katalog.nazov} (obálka)`));
     pdf.set(katalog.pdf, subor);
-    console.log(`Zo správy: ${katalog.pdf}, ${katalog.strany} s.`);
+    udajePdf[katalog.cesta] = { strany: katalog.strany, bajty: (await stat(subor)).size };
   }
 
   const originaly = zoznam.letaky.obrazky.map((_, i) => `letak-${i + 1}.jpg`);
@@ -171,16 +195,17 @@ async function priprav() {
   const nahradene = [...zoznam.skupiny.flatMap((s) => s.katalogy.map((k) => k.subor)), zoznam.letaky.subor].filter((subor) => !ostavaju.has(subor));
 
   if (process.env.CI) await uprac(new Set([...obrazky.values(), ...pdf.values()]));
-  return { stav, obrazky, pdf, nahradene, letakyPdf: letakyPdf && { strany: letakyPdf.strany, bajty: letakyPdf.bajty } };
+  return { stav, obrazky, pdf, udajePdf, nahradene, letakyPdf: letakyPdf && { strany: letakyPdf.strany, bajty: letakyPdf.bajty } };
 }
 
 /** Modul pre stránky: zverejnené úpravy a obrázky, ktoré prešli kontrolou. */
-function modul({ stav, obrazky, letakyPdf }) {
+function modul({ stav, obrazky, udajePdf, letakyPdf }) {
   const zoznam = [...obrazky];
   return [
     ...zoznam.map(([, subor], i) => `import o${i} from ${JSON.stringify(subor.replaceAll('\\', '/'))};`),
     `export const zverejnene = ${JSON.stringify(stav)};`,
     `export const obrazky = { ${zoznam.map(([cesta], i) => `${JSON.stringify(cesta)}: o${i}`).join(', ')} };`,
+    `export const udajePdf = ${JSON.stringify(udajePdf)};`,
     `export const letakyPdf = ${JSON.stringify(letakyPdf)};`,
   ].join('\n');
 }

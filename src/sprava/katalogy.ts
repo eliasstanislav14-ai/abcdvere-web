@@ -1,9 +1,10 @@
 /** KATALÓGY A LETÁKY – zoznam, úprava katalógu a akciové letáky (záložka Web). */
 import { slug } from '../lib/dvere-rozbal';
 import {
-  klucKatalogu, klucLetaku, klucPoradia, obsahLetaku, velkostText,
+  klucKatalogu, klucLetaku, klucPoradia, obsahLetaku, VELKE_PDF, velkostText,
   type StavKatalogu, type StavLetaku, type StavSkupiny, type SuborKatalogu, type UpravaKatalogu, type UpravaLetaku, type UpravaPoradia,
 } from '../lib/katalogy-upravy';
+import type { Pozor } from '../lib/kontrola-pdf';
 import type { Uprava } from '../lib/upravy';
 import { euro, rovnake, skratMena } from '../lib/zmeny-cien';
 import { rozsah } from '../lib/zmeny-katalogov';
@@ -13,7 +14,7 @@ import { h, hlas, ikona, opytajSa, pole, spinac, tlacidloFormulara, vyber, type 
 import { Odhlasene } from './prihlasenie';
 import { pripravKatalog, pripravLetak, ZlySubor, type PripravenyLetak } from './subor';
 import { Nahravanie, nahrajObrazok, zapamatajObrazok } from './ulozisko';
-import { dvere, katalogyPodla, obrazokSuboru, pohladNaDvere, web } from './web-data';
+import { dvere, katalogy, katalogyPodla, obrazokSuboru, pohladNaDvere, web } from './web-data';
 import { medzitym, obnovWeb, pasZmien, sUdajmi } from './web-spolocne';
 
 const naWebe = () => katalogyPodla(web.upravy);
@@ -25,6 +26,9 @@ const znacka = (text: string, zmena = false) => h('span', { class: `znacka${zmen
 /** Text z políčka bez zbytočných medzier – taký ho prijme aj databáza. */
 const cistyText = (vstup: HTMLInputElement | HTMLTextAreaElement) => vstup.value.replace(/\s+/g, ' ').trim();
 const caka = (kluc: string) => kluc in web.navrh;
+
+/** Na webe je, no ani zostavenie webu ho nevedelo dosť zmenšiť. */
+const jeVelky = (katalog: StavKatalogu | undefined) => Boolean(katalog?.cesta && katalogy.udaje[katalog.cesta] && katalog.bajty > VELKE_PDF);
 
 type Zapis = { kluc: string; hodnota: Uprava | null; predtym: Uprava | null };
 const zapisy = (zmeny: [kluc: string, hodnota: Uprava | null][]): Zapis[] => {
@@ -48,6 +52,7 @@ function riadokKatalogu(katalog: StavKatalogu, zverejneny: StavKatalogu | undefi
       h('strong', null, katalog.nazov),
       h('span', { class: 'male' }, katalog.zamknuty ? 'čaká na súhlas výrobcu' : udaje(katalog)),
       caka(kluc) && znacka(!zverejneny ? 'nový katalóg čaká' : novePdf ? 'nové PDF čaká' : 'zmena čaká', true),
+      jeVelky(katalog) && znacka('veľký súbor'),
       katalog.skryty && znacka('nie je na webe'),
     ),
     ikona('dalej'),
@@ -108,6 +113,18 @@ const obal = (obrazok: HTMLImageElement | null, prazdne: string, nadpis: string,
 /** Červené hlásenie pri súbore s jedným tlačidlom. */
 const chybaSuboru = (nadpis: string, texty: string[], tlacidlo: string, priTuknuti: () => void) =>
   h('div', { class: 'varovanie varovanie--cervene', role: 'alert' }, h('h2', null, nadpis), texty.filter(Boolean).map((text) => h('p', null, text)), h('button', { type: 'button', class: 'tlacidlo', onclick: priTuknuti }, tlacidlo));
+
+/** Upozornenie hneď pri súbore. Samotné potvrdenie sa pýta až pri zverejnení (web.ts). */
+const upozorneniaSuboru = (pozor: Pozor[], druh: 'katalóg' | 'leták') =>
+  pozor.map((co) =>
+    h(
+      'div',
+      { class: 'varovanie varovanie--cervene', role: 'status' },
+      co === 'zlote'
+        ? [h('h2', null, `Tento ${druh} má ceny v zlotých`), h('p', null, 'Zákazníci ich uvidia. Pred zverejnením sa na to ešte opýtame.')]
+        : [h('h2', null, 'Treba písomný súhlas výrobcu'), h('p', null, 'Výrobca v katalógu zakazuje zverejnenie na internete bez písomného súhlasu. Pred zverejnením potvrdíte, že ho máte.')],
+    ),
+  );
 
 const obrazokZBlobu = (blob: Blob) => {
   const src = URL.createObjectURL(blob);
@@ -177,7 +194,10 @@ function formularKatalogu(katalog: StavKatalogu | null): Formular {
   const rozpracovany = katalog ? (upravy[klucKatalogu(katalog.id)] as UpravaKatalogu | undefined) : undefined;
   const skupina = skupiny.find((s) => s.katalogy.some((k) => k.id === katalog?.id));
 
-  let ukazat = !katalog?.skryty;
+  // Katalóg, ktorý čaká na súhlas výrobcu, na webe nikdy nebol; po nahratí sa má ukázať.
+  let ukazat = !katalog?.skryty || katalog.zamknuty;
+  const pozorDoteraz: Pozor[] = katalog?.zamknuty ? ['suhlas'] : (katalog?.pozor ?? []);
+  let pozor = pozorDoteraz;
   let saDvermi = katalog?.saDvermi ?? true;
   let poradie = skupina?.katalogy.map((k) => k.id) ?? [];
   let odchadza = false;
@@ -187,12 +207,18 @@ function formularKatalogu(katalog: StavKatalogu | null): Formular {
   let zrusenie = new AbortController();
   const novyObal = h('div', { class: 'obal-novy' });
   const oSubore = h('div', { class: 'o-subore' });
+  const oPozore = h('div', { class: 'stlpec' });
+  const ukazPozor = (nove: Pozor[]) => {
+    pozor = nove;
+    oPozore.replaceChildren(...upozorneniaSuboru(pozor, 'katalóg'));
+    oPozore.hidden = pozor.length === 0;
+  };
   const cakaju = katalog && katalog.cesta !== (zverejneny?.cesta ?? null) ? katalog : null;
 
   function ukazObal(obrazok: HTMLImageElement | null, popis: Dieta) {
     novyObal.replaceChildren(obal(obrazok, 'Tu sa ukáže obálka nového katalógu', 'Nový súbor', popis));
   }
-  const vyberPdf = vyberSuboru('vybrat-subor', cakaju ? 'Vybrať iný súbor' : katalog ? 'Vybrať nové PDF' : 'Vybrať PDF', 'application/pdf,.pdf', (subor) => void spracuj(subor));
+  const vyberPdf = vyberSuboru('vybrat-subor', cakaju ? 'Vybrať iný súbor' : katalog && !katalog.zamknuty ? 'Vybrať nové PDF' : 'Vybrať PDF', 'application/pdf,.pdf', (subor) => void spracuj(subor));
   const ostava = zverejneny ? `Na webe ostáva katalóg${zverejneny.rok ? ` ${zverejneny.rok}` : ''}.` : '';
   function zaciatok() {
     ukazObal(cakaju && obrazokSuboru(klucKatalogu(cakaju.id), cakaju.cesta, true), cakaju ? rozsah(cakaju) : '');
@@ -205,6 +231,7 @@ function formularKatalogu(katalog: StavKatalogu | null): Formular {
     const { signal } = zrusenie;
     nahrate = null;
     chybaPdf.hidden = true;
+    ukazPozor(pozorDoteraz);
     ukazObal(null, subor.name);
     oSubore.replaceChildren(h('p', { class: 'nahrava', role: 'status' }, 'Kontrolujem súbor…'));
     let pripraveny: Awaited<ReturnType<typeof pripravKatalog>>;
@@ -222,6 +249,8 @@ function formularKatalogu(katalog: StavKatalogu | null): Formular {
     }
     if (signal.aborted) return;
     const { strany, bajty, obalka } = pripraveny;
+    // Katalóg vedený ako „čaká na súhlas“ ho potrebuje, aj keby to v novom vydaní napísané nebolo.
+    ukazPozor(povodny?.zamknuty && !pripraveny.pozor.includes('suhlas') ? [...pripraveny.pozor, 'suhlas'] : pripraveny.pozor);
     const cesta = `katalog/${crypto.randomUUID()}`;
     const { src, prvok } = obrazokZBlobu(obalka);
     nahrate = { cesta, strany, bajty, hotove: false };
@@ -257,7 +286,10 @@ function formularKatalogu(katalog: StavKatalogu | null): Formular {
         await nahravanie.pokracuj(naPriebeh, signal);
         nahrate!.hotove = true;
         zapamatajObrazok(`${cesta}.jpg`, src);
-        oSubore.replaceChildren(h('p', { class: 'hotovo', role: 'status' }, 'Súbor je nahratý. Doplňte vydanie a uložte návrh.'), vyberPdf.prvok);
+        oSubore.replaceChildren(
+          h('div', { class: 'hotovo', role: 'status' }, h('p', null, 'Súbor je nahratý. Doplňte vydanie a uložte návrh.'), h('p', { class: 'male' }, 'Pri zverejnení sa sám zmenší, pokiaľ to ide bez straty kvality.')),
+          vyberPdf.prvok,
+        );
         vyberPdf.prvok.querySelector('button')!.textContent = 'Vybrať iný súbor';
       } catch (chyba) {
         if (signal.aborted) return;
@@ -302,7 +334,7 @@ function formularKatalogu(katalog: StavKatalogu | null): Formular {
       if (hodnoty.rok) u.rok = hodnoty.rok;
       if (hodnoty.popis) u.popis = hodnoty.popis;
     }
-    const subor = nahrate ? { cesta: nahrate.cesta, strany: nahrate.strany, bajty: nahrate.bajty } : rozpracovany?.subor;
+    const subor = nahrate ? { cesta: nahrate.cesta, strany: nahrate.strany, bajty: nahrate.bajty, ...(pozor.length > 0 && { pozor }) } : rozpracovany?.subor;
     if (subor) u.subor = subor;
     if (!ukazat) u.skryty = true;
     return neprazdna(u);
@@ -318,7 +350,7 @@ function formularKatalogu(katalog: StavKatalogu | null): Formular {
   // --- Poradie v skupine ---
   const castPoradia = h('div', { class: 'stlpec' });
   function ukazPoradie() {
-    if (!skupina || !katalog) return;
+    if (!skupina || !katalog || katalog.zamknuty) return;
     // Katalóg, ktorý čaká na súhlas výrobcu, zákazník nevidí a v poradí sa neráta.
     const pohyblive = poradie.filter((id) => !skupina.katalogy.find((k) => k.id === id)!.zamknuty);
     const miesto = pohyblive.indexOf(katalog.id);
@@ -345,7 +377,7 @@ function formularKatalogu(katalog: StavKatalogu | null): Formular {
   async function uloz(udalost: Event) {
     udalost.preventDefault();
     const maNazov = povinne(nazov, chybaNazvu, 'Napíšte názov katalógu.');
-    const maSubor = katalog !== null || nahrate !== null;
+    const maSubor = (katalog !== null && !katalog.zamknuty) || nahrate !== null;
     chybaPdf.hidden = maSubor;
     if (nahrate && !nahrate.hotove) {
       oSubore.scrollIntoView({ block: 'center' });
@@ -395,8 +427,17 @@ function formularKatalogu(katalog: StavKatalogu | null): Formular {
         zverejneny && obal(obrazokSuboru(klucKatalogu(zverejneny.id), zverejneny.cesta, true), '', 'Teraz na webe', udaje(zverejneny)),
         novyObal,
       ),
+      oPozore,
       oSubore,
       chybaPdf,
+      zverejneny &&
+        jeVelky(zverejneny) &&
+        h(
+          'div',
+          { class: 'varovanie' },
+          h('h2', null, `Tento súbor je veľký (${velkostText(zverejneny.bajty)})`),
+          h('p', null, 'Zmenšiť sa viac nedal bez straty kvality. Zákazník ho na telefóne bude sťahovať dlho. Vypýtajte si od dodávateľa menšiu verziu na web a nahrajte ju sem.'),
+        ),
       katalog?.id === 'akciovy-katalog' &&
         h(
           'div',
@@ -426,6 +467,7 @@ function formularKatalogu(katalog: StavKatalogu | null): Formular {
     ),
   );
   zaciatok();
+  ukazPozor(pozorDoteraz);
   ukazPoradie();
   const prazdny = () => !nahrate && cistyText(nazov) === '' && cistyText(rok) === '' && cistyText(popis) === '';
   return {
@@ -439,22 +481,13 @@ export const obrazovkaKatalog = (id: string) =>
   sUdajmi('Katalógy a letáky', () => {
     const katalog = poZmene().skupiny.flatMap((s) => s.katalogy).find((k) => k.id === id);
     if (!katalog) return obrazovkaKatalogy();
-    const spolocne = { titul: katalog.nazov, zalozka: 'web', spat: ['#katalogy', 'Katalógy a letáky'], pas: pasZmien() } satisfies Partial<Obrazovka>;
-    if (katalog.zamknuty) {
-      return {
-        ...spolocne,
-        podtitul: 'Na webe nie je.',
-        obsah: h(
-          'div',
-          { class: 'formular' },
-          h('div', { class: 'varovanie' }, h('h2', null, 'Čaká sa na súhlas výrobcu'), h('p', null, 'Výrobca v katalógu zakazuje zverejnenie na internete bez písomného súhlasu. Keď súhlas budete mať, pošlite ho Stanislavovi.')),
-        ),
-      };
-    }
     const teraz = naWebe().skupiny.flatMap((s) => s.katalogy).find((k) => k.id === id);
     const { prvok, neulozene, zrus } = formularKatalogu(katalog);
     return {
-      ...spolocne,
+      titul: katalog.nazov,
+      zalozka: 'web',
+      spat: ['#katalogy', 'Katalógy a letáky'],
+      pas: pasZmien(),
       podtitul: !teraz ? 'Ešte nie je na webe.' : teraz.skryty ? 'Na webe teraz nie je.' : teraz.rok ? `Na webe je vydanie ${teraz.rok}.` : 'Je na webe.',
       formular: true,
       neulozene,
@@ -540,12 +573,20 @@ function formularLetaku(letak: StavLetaku | null): Formular {
   let ukazat = !letak?.skryty;
   let odchadza = false;
   let obrazok: Blob | null = null;
+  const pozorDoteraz: Pozor[] = letak?.pozor ?? [];
+  let pozor = pozorDoteraz;
   let otvoreny: PripravenyLetak | null = null;
   /** Poradie výberu – keď majiteľ rýchlo vyberie iný súbor, starší výsledok sa zahodí. */
   let vyberov = 0;
 
   const novyObal = h('div', { class: 'obal-novy' });
   const oSubore = h('div', { class: 'o-subore' });
+  const oPozore = h('div', { class: 'stlpec' });
+  const ukazPozor = (nove: Pozor[]) => {
+    pozor = nove;
+    oPozore.replaceChildren(...upozorneniaSuboru(pozor, 'leták'));
+    oPozore.hidden = pozor.length === 0;
+  };
   const ukazObal = (prvok: HTMLImageElement | null, popisObrazka: string) => novyObal.replaceChildren(obal(prvok, 'Tu sa ukáže nový leták', letak ? 'Nový obrázok' : 'Leták', popisObrazka));
   const vyberObrazok = vyberSuboru('vybrat-subor', letak && !cakaju ? 'Vybrať nový obrázok' : letak ? 'Vybrať iný súbor' : 'Vybrať obrázok', 'image/jpeg,image/png,application/pdf,.pdf', (subor) => void spracuj(subor));
 
@@ -555,12 +596,14 @@ function formularLetaku(letak: StavLetaku | null): Formular {
     otvoreny = null;
     obrazok = null;
     chybaObrazka.hidden = true;
+    ukazPozor(pozorDoteraz);
     ukazObal(null, subor.name);
     oSubore.replaceChildren(h('p', { class: 'nahrava', role: 'status' }, 'Kontrolujem súbor…'));
     try {
       const pripraveny = await pripravLetak(subor);
       if (tento !== vyberov) return pripraveny.zavri();
       otvoreny = pripraveny;
+      ukazPozor(pripraveny.pozor);
       const ukazStranu = async (cislo: number) => {
         const blob = await pripraveny.strana(cislo);
         if (tento !== vyberov) return;
@@ -599,7 +642,7 @@ function formularLetaku(letak: StavLetaku | null): Formular {
     const u: UpravaLetaku = {};
     if (!povodny) u.novy = true;
     if (!povodny || cistyText(nazov) !== povodny.nazov) u.nazov = cistyText(nazov);
-    const subor = cesta ? { cesta } : rozpracovany?.subor;
+    const subor = cesta ? { cesta, ...(pozor.length > 0 && { pozor }) } : rozpracovany?.subor;
     if (subor) u.subor = subor;
     if (!ukazat) u.skryty = true;
     return neprazdna(u);
@@ -651,6 +694,7 @@ function formularLetaku(letak: StavLetaku | null): Formular {
       'div',
       { class: 'stlpec' },
       h('div', { class: zverejneny ? 'vymena' : 'vymena vymena--jeden' }, zverejneny && obal(obrazokSuboru(klucLetaku(zverejneny.id), zverejneny.cesta, true), '', 'Teraz na webe', cenyNaLetaku(zverejneny)), novyObal),
+      oPozore,
       oSubore,
       chybaObrazka,
     ),
@@ -658,6 +702,7 @@ function formularLetaku(letak: StavLetaku | null): Formular {
   );
   ukazObal(cakaju && obrazokSuboru(klucLetaku(cakaju.id), cakaju.cesta, true), '');
   oSubore.replaceChildren(vyberObrazok.prvok);
+  ukazPozor(pozorDoteraz);
   return {
     prvok: formular,
     neulozene: () => !odchadza && (obrazok !== null || (letak ? zapisy([[klucLetaku(id), uprava()]]).length > 0 : cistyText(nazov) !== '')),
@@ -694,6 +739,9 @@ export function obrazokZmeny(kluc: string): HTMLElement {
   return ukazka(druh === 'letak' ? klucLetaku(vec.id) : klucKatalogu(vec.id), vec.cesta, vec.skryty);
 }
 
+/** Koľko bude mať nahraté PDF po zmenšení, ešte nevieme; radšej nič než nesprávne číslo. */
+const velkostNaWebe = (katalog: StavKatalogu) => (katalog.cesta && !katalogy.udaje[katalog.cesta] ? '' : `,\u00a0${velkostText(katalog.bajty).replace(' ', '\u00a0')}`);
+
 /** Ako katalóg alebo leták uvidí zákazník. Skrytý ani poradie nemá čo ukázať. */
 export function kartaPreZakaznika(kluc: string): HTMLElement | null {
   const { skupiny, letaky } = poZmene();
@@ -708,6 +756,6 @@ export function kartaPreZakaznika(kluc: string): HTMLElement | null {
     'div',
     { class: 'wk wk--katalog' },
     obrazokSuboru(kluc, katalog.cesta, true),
-    h('div', { class: 'wk__text' }, h('span', { class: 'male' }, [katalog.rok, rozsah(katalog).split(',')[0]].filter(Boolean).join(' · ')), h('b', null, katalog.nazov), katalog.popis && h('span', null, katalog.popis), h('span', { class: 'wk__stiahnut' }, `Stiahnuť katalóg (PDF,\u00a0${velkostText(katalog.bajty).replace(' ', '\u00a0')})`)),
+    h('div', { class: 'wk__text' }, h('span', { class: 'male' }, [katalog.rok, rozsah(katalog).split(',')[0]].filter(Boolean).join(' · ')), h('b', null, katalog.nazov), katalog.popis && h('span', null, katalog.popis), h('span', { class: 'wk__stiahnut' }, `Stiahnuť katalóg (PDF${velkostNaWebe(katalog)})`)),
   );
 }
