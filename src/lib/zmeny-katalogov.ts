@@ -11,6 +11,8 @@ import { rovnake, type Zmena } from './zmeny-cien.ts';
 
 type Riadky = Zmena['riadky'];
 
+const ZMAZANY_SKRYTY = 'Odoberie sa, na webe už skrytý bol';
+
 /** „48 strán, 34 MB“ */
 export const rozsah = ({ strany, bajty }: { strany: number; bajty: number }) => `${stranyText(strany)}, ${velkostText(bajty)}`;
 
@@ -20,7 +22,7 @@ export const sVydanim = ({ nazov, rok }: { nazov: string; rok: string }) => [naz
 function riadkyKatalogu(pred: StavKatalogu | undefined, po: StavKatalogu | undefined): Riadky {
   // Katalóg, ktorý čaká na súhlas výrobcu, na webe nikdy nebol.
   if (!pred || pred.zamknuty) return [{ bude: po!.skryty ? 'Pridá sa, zatiaľ skrytý' : 'Pribudne na webe' }];
-  if (!po || po.zamknuty) return [{ bude: 'Zmizne z webu' }];
+  if (!po || po.zamknuty) return [{ bude: pred.skryty ? ZMAZANY_SKRYTY : 'Zmizne z webu' }];
   const riadky: Riadky = [];
   if (pred.cesta !== po.cesta) riadky.push({ bude: po.cesta ? 'Nové PDF' : 'Vráti sa pôvodné PDF' });
   if (pred.rok !== po.rok) riadky.push({ co: 'Vydanie', bolo: pred.rok || 'bez roka', bude: po.rok || 'bez roka' });
@@ -32,7 +34,7 @@ function riadkyKatalogu(pred: StavKatalogu | undefined, po: StavKatalogu | undef
 
 function riadkyLetaku(pred: StavLetaku | undefined, po: StavLetaku | undefined): Riadky {
   if (!pred) return [{ bude: po!.skryty ? 'Pridá sa, zatiaľ skrytý' : 'Pribudne na webe' }];
-  if (!po) return [{ bude: 'Zmizne z webu' }];
+  if (!po) return [{ bude: pred.skryty ? ZMAZANY_SKRYTY : 'Zmizne z webu' }];
   const riadky: Riadky = [];
   if (pred.cesta !== po.cesta) riadky.push({ bude: po.cesta ? 'Nový obrázok' : 'Vráti sa pôvodný obrázok' });
   if (pred.nazov !== po.nazov) riadky.push({ co: 'Názov', bolo: pred.nazov, bude: po.nazov });
@@ -48,7 +50,7 @@ function kratko(riadky: Riadky, rok: string): string {
   if (je('Nový obrázok')) return 'nový obrázok';
   if (je('Znova sa ukáže na webe')) return 'znova na webe';
   if (je('Pribudne na webe') || je('Pridá sa, zatiaľ skrytý')) return 'pridané';
-  if (je('Zmizne z webu')) return 'odobraté';
+  if (je('Zmizne z webu') || je(ZMAZANY_SKRYTY)) return 'odobraté';
   return 'úprava';
 }
 

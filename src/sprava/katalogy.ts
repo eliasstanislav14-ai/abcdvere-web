@@ -165,6 +165,39 @@ const spinacUkazat = (popis: string, zapnute: () => boolean, prepni: () => void)
     }),
   );
 
+const coSoSkrytym = (druh: 'katalóg' | 'leták', novy: boolean) => `Skrytý ${druh} ostane uložený.${novy ? '' : ' Pôvodný sa zmazať nedá, dá sa len skryť.'}`;
+
+/** Zmazať sa dá len to, čo majiteľ sám pridal. Na webe sa to prejaví až po zverejnení, ako každá zmena. */
+async function zmaz(druh: 'katalóg' | 'leták', kluc: string, nazov: string, kam: string, spustac: HTMLButtonElement, odchod = (_odchadza: boolean) => {}) {
+  const zverejneny = Boolean(web.upravy[kluc]);
+  const ano = await opytajSa({
+    nadpis: druh === 'leták' ? `Zmazať leták ${nazov}?` : `Zmazať ${nazov}?`,
+    text: h(
+      'p',
+      null,
+      zverejneny
+        ? 'Zmaže sa, až keď zmenu zverejníte. Keby ste si to potom rozmysleli, vrátite sa späť v časti Čo sa zverejnilo.'
+        : 'Na webe ešte nebol, preto sa už nebude dať vrátiť. Keby ste ho chceli znova, pridáte ho ešte raz.',
+    ),
+    ano: 'Áno, zmazať',
+    nebezpecne: true,
+  });
+  if (!ano) return;
+  odchod(true);
+  const odpoved = await urob(
+    'sprava_web_uloz',
+    { zmeny: zapisy([[kluc, null]]) },
+    { hotovo: zverejneny ? 'Uložené do návrhu, zmaže sa po zverejnení' : `${druh === 'leták' ? 'Leták' : 'Katalóg'} je zmazaný`, tlacidlo: spustac, obnov: obnovWeb, kam },
+  );
+  if (odpoved?.vysledok === 'ok') {
+    // Zmazaný leták zmizne aj so svojím tlačidlom, kurzor sa preto vráti na nadpis.
+    if (document.activeElement === document.body) document.querySelector('h1')?.focus({ preventScroll: true });
+    return;
+  }
+  odchod(false);
+  if (odpoved?.vysledok === 'medzitym') await medzitym();
+}
+
 const zatialNic = () => h('p', { class: 'male' }, 'Na webe sa zatiaľ nič nezmení. Zmeny zverejníte naraz, keď budete mať hotovo.');
 
 // --- Katalóg ----------------------------------------------------------------------------------------
@@ -199,7 +232,8 @@ function formularKatalogu(katalog: StavKatalogu | null): Formular {
   const pozorDoteraz: Pozor[] = katalog?.zamknuty ? ['suhlas'] : (katalog?.pozor ?? []);
   let pozor = pozorDoteraz;
   let saDvermi = katalog?.saDvermi ?? true;
-  let poradie = skupina?.katalogy.map((k) => k.id) ?? [];
+  const terajsiePoradie = skupina?.katalogy.map((k) => k.id) ?? [];
+  let poradie = terajsiePoradie;
   let odchadza = false;
 
   // --- Súbor ---
@@ -340,7 +374,8 @@ function formularKatalogu(katalog: StavKatalogu | null): Formular {
     return neprazdna(u);
   }
   function zmenaPoradia(): [string, UpravaPoradia | null][] {
-    if (!skupina) return [];
+    // V uloženom poradí môže chýbať neskôr pridaný katalóg alebo v ňom ostal zmazaný. To ešte nie je zmena.
+    if (!skupina || rovnake(poradie, terajsiePoradie)) return [];
     const kluc = klucPoradia(skupina.id);
     const prirodzene = katalogyPodla(Object.fromEntries(Object.entries(upravy).filter(([k]) => k !== kluc))).skupiny.find((s) => s.id === skupina.id)!.katalogy.map((k) => k.id);
     return [[kluc, rovnake(poradie, prirodzene) ? null : { ids: poradie }]];
@@ -460,10 +495,21 @@ function formularKatalogu(katalog: StavKatalogu | null): Formular {
           h('input', { type: 'checkbox', checked: saDvermi, onchange: (e: Event) => void (saDvermi = (e.currentTarget as HTMLInputElement).checked) }),
           'Sú v ňom dvere, zákazník si ho môže vybrať v dopyte',
         ),
-      spinacUkazat('Skrytý katalóg ostane uložený.', () => ukazat, () => void (ukazat = !ukazat)),
+      spinacUkazat(coSoSkrytym('katalóg', katalog?.novy !== false), () => ukazat, () => void (ukazat = !ukazat)),
       castPoradia,
       ulozit,
       zatialNic(),
+      katalog?.novy &&
+        h(
+          'button',
+          {
+            id: 'zmazat',
+            type: 'button',
+            class: 'odkaz',
+            onclick: (e: Event) => void zmaz('katalóg', klucKatalogu(katalog.id), katalog.nazov, '#katalogy', e.currentTarget as HTMLButtonElement, (ano) => void (odchadza = ano)),
+          },
+          'Zmazať katalóg',
+        ),
     ),
   );
   zaciatok();
@@ -547,6 +593,13 @@ export const obrazovkaLetaky = () =>
                 letak.skryty ? 'Ukázať' : 'Skryť',
                 h('span', { class: 'len-pre-citacky' }, ` ${letak.nazov}`),
               ),
+              letak.novy &&
+                h(
+                  'button',
+                  { type: 'button', class: 'odkaz', onclick: (e: Event) => void zmaz('leták', kluc, letak.nazov, '#letaky', e.currentTarget as HTMLButtonElement) },
+                  'Zmazať',
+                  h('span', { class: 'len-pre-citacky' }, ` ${letak.nazov}`),
+                ),
             ),
           ),
         ),
@@ -698,7 +751,7 @@ function formularLetaku(letak: StavLetaku | null): Formular {
       oSubore,
       chybaObrazka,
     ),
-    h('div', { class: 'stlpec' }, pole('Názov', nazov), chybaNazvu, letakNemeniCeny(), spinacUkazat('Skrytý leták ostane uložený.', () => ukazat, () => void (ukazat = !ukazat)), ulozit, zatialNic()),
+    h('div', { class: 'stlpec' }, pole('Názov', nazov), chybaNazvu, letakNemeniCeny(), spinacUkazat(coSoSkrytym('leták', letak?.novy !== false), () => ukazat, () => void (ukazat = !ukazat)), ulozit, zatialNic()),
   );
   ukazObal(cakaju && obrazokSuboru(klucLetaku(cakaju.id), cakaju.cesta, true), '');
   oSubore.replaceChildren(vyberObrazok.prvok);
@@ -732,9 +785,11 @@ export const obrazovkaNovyLetak = () => sUdajmi('Pridať leták', () => obrazovk
 
 /** Obálka alebo leták k zmene; `kluc` je kľúč úpravy. */
 export function obrazokZmeny(kluc: string): HTMLElement {
-  const { skupiny, letaky } = poZmene();
   const [druh, id] = kluc.split(':');
-  const vec = druh === 'letak' ? letaky.find((l) => l.id === id) : druh === 'katalog' ? skupiny.flatMap((s) => s.katalogy).find((k) => k.id === id) : skupiny.find((s) => s.id === id)?.katalogy.find((k) => !k.skryty);
+  const najdi = ({ skupiny, letaky }: ReturnType<typeof naWebe>) =>
+    druh === 'letak' ? letaky.find((l) => l.id === id) : druh === 'katalog' ? skupiny.flatMap((s) => s.katalogy).find((k) => k.id === id) : skupiny.find((s) => s.id === id)?.katalogy.find((k) => !k.skryty);
+  // Zmazaný už v návrhu nie je, ukáže sa ten, ktorý je zatiaľ na webe.
+  const vec = najdi(poZmene()) ?? najdi(naWebe());
   if (!vec) return h('span', { class: 'mini mini--obalka' });
   return ukazka(druh === 'letak' ? klucLetaku(vec.id) : klucKatalogu(vec.id), vec.cesta, vec.skryty);
 }

@@ -1564,8 +1564,11 @@ figure[data-skryte] img {
   outline-offset: -1px;
 }
 
+/* Na telefóne sa tri odkazy vedľa seba nezmestia, posledný ide pod ne. */
 .letaky .riadok__akcie {
-  gap: var(--r-4);
+  flex-wrap: wrap;
+  gap: 0 var(--r-4);
+  white-space: nowrap;
 }
 
 /* Katalóg alebo leták v ukážke „Takto to uvidí zákazník“. */
