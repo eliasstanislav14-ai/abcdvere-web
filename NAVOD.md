@@ -38,6 +38,10 @@ Nový Akciový katalóg pošlite aj Stanislavovi, pripraví z neho ceny a nové 
 **Leták** vymeníte v časti **Akciové letáky**: stačí obrázok (JPG alebo PNG) alebo PDF. Skryť ho ide
 jedným ťuknutím, kedykoľvek ho môžete ukázať znova.
 
+**Zmazať** sa dajú katalógy a letáky, ktoré ste sami pridali. Pri katalógu je **Zmazať katalóg** úplne dole,
+pri letáku hneď pod ním. Z webu zmizne, až keď zmenu zverejníte. Katalógy a letáky, ktoré boli na webe
+od začiatku, sa zmazať nedajú: vypnite pri nich **Ukázať na webe**, zákazník ich potom neuvidí ani nestiahne.
+
 **Veľkosť súboru.** Katalóg sa pri zverejnení sám zmenší, ale len tak, aby na ňom nebolo vidieť rozdiel.
 Ceny a texty sa nemenia vôbec. Keď zostane väčší než 20 MB, pri katalógu bude napísané **veľký súbor**:
 vypýtajte si od dodávateľa menšiu verziu na web a nahrajte ju namiesto neho. Súbor nad 50 MB
