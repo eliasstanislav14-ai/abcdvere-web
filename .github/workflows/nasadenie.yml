@@ -1,5 +1,5 @@
 # Automatické nasadenie webu na GitHub Pages.
-# Spustí sa samo pri každej zmene v hlavnej vetve (main) a keď majiteľ v správe webu zverejní ceny.
+# Spustí sa samo pri každej zmene v hlavnej vetve (main) a keď majiteľ v správe webu zverejní zmeny.
 name: Nasadenie webu
 
 on:
@@ -35,8 +35,22 @@ jobs:
           cache: npm
       - name: Inštalácia balíkov
         run: npm ci
+      # Katalógy a letáky nahraté v správe, aby sa pri každom zostavení nesťahovali z databázy znova.
+      - name: Odložené katalógy
+        id: odlozene
+        uses: actions/cache/restore@v6
+        with:
+          path: .zo-spravy
+          key: zo-spravy-posledne
+          restore-keys: zo-spravy-
       - name: Zostavenie
         run: npm run build
+      - name: Odloženie katalógov
+        if: hashFiles('.zo-spravy/**') != '' && steps.odlozene.outputs.cache-matched-key != format('zo-spravy-{0}', hashFiles('.zo-spravy/**'))
+        uses: actions/cache/save@v6
+        with:
+          path: .zo-spravy
+          key: zo-spravy-${{ hashFiles('.zo-spravy/**') }}
       # Zverejnené ceny odložené mimo databázy, posledných 90 dní (záložka Actions → beh → Artifacts).
       - name: Záloha zverejnených cien
         uses: actions/upload-artifact@v7
