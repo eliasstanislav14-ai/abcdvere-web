@@ -1039,6 +1039,29 @@ input[type='checkbox'] {
   box-shadow: inset 0 0 0 2px var(--cierna);
 }
 
+/* Rodina modelov: po rozkliknutí sa ukážu jej typy. */
+.rodina > summary {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  list-style: none;
+  cursor: pointer;
+}
+
+.rodina > summary::-webkit-details-marker {
+  display: none;
+}
+
+.rodina > summary > .ikona {
+  transform: rotate(90deg);
+}
+
+.rodina[open] > summary > .ikona {
+  transform: rotate(-90deg);
+}
+
+.rodina__typy {
+  margin-left: var(--r-4);
+}
+
 .mini {
   display: grid;
   place-items: center;

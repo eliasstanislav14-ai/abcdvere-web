@@ -1,5 +1,6 @@
 /** CENY DVERÍ – zoznam modelov a úprava jedného modelu (záložka Web). */
 import { dekoryRiadka, nazovZdroja, rozbal, slug, type ModelDveri } from '../lib/dvere-rozbal';
+import { doRodin, type Rodina } from '../lib/rodiny';
 import { cenyRiadka, klucModelu, OBJEDNAVKA, stitokRiadka, uprav, type MiestoRiadka, type Uprava, type Upravy } from '../lib/upravy';
 import {
   euro, hodnotyRiadka, nazovCeny, nazovDostupnosti, nazovPonuky, podozriveCeny, rovnake, skratMena, spojUpravy, upravaZHodnot, type HodnotyRiadka,
@@ -7,7 +8,7 @@ import {
 import { urob } from './akcie';
 import { cenovePolia } from './cenove-polia';
 import { sklonuj } from './data';
-import { h, hlas, pole, spinac, tlacidloFormulara, vyber, type Dieta } from './dom';
+import { h, hlas, ikona, pole, spinac, tlacidloFormulara, vyber, type Dieta } from './dom';
 import { riadokSofie } from './sofia';
 import { cenaOd, dvere, obrazokModelu, pohladNaDvere, vzorka, web, type Navrh } from './web-data';
 import { kartaWebu, medzitym, mini, obnovWeb, pasZmien, sUdajmi, typDveri, vzorky } from './web-spolocne';
@@ -24,6 +25,8 @@ type Filter = (typeof FILTRE)[number][0];
 /** Naposledy zvolený filter a hľadaný text – ostanú aj po návrate z detailu. */
 let filter: Filter = 'skladom';
 let hladane = '';
+/** Rodiny, ktoré si majiteľ otvoril (Laurencia 1 – 6) – ostanú otvorené aj po návrate z detailu. */
+const otvorene = new Set<string>();
 
 const bezDiakritiky = (text: string) => slug(text).replaceAll('-', ' ');
 const dekorovModelu = (model: ModelDveri) => new Set(model.ponuky.flatMap((ponuka) => ponuka.dekory.map((dekor) => dekor.id))).size;
@@ -63,6 +66,43 @@ function riadokModelu(model: ModelDveri, zmenene: Set<string>, zvoleny: boolean)
   );
 }
 
+/**
+ * Modely jednej rodiny pod spoločným riadkom, tak ako ich na webe uvidí zákazník na jednej karte.
+ * Cena sa mení vždy pri konkrétnom type.
+ */
+function riadokRodiny(rodina: Rodina, zmenene: Set<string>, zvoleny: string | undefined, otvor: boolean): HTMLElement {
+  const { naWebe, poZmene } = pohladNaDvere();
+  const cena = Math.min(...rodina.typy.map((model) => cenaOd(poZmene.get(model.id) ?? model)));
+  const jeTu = rodina.typy.some((model) => model.id === zvoleny);
+  const skryte = rodina.typy.filter((model) => !poZmene.has(model.id) && !naWebe.has(model.id)).length;
+  return h(
+    'details',
+    { class: 'rodina', open: otvor || jeTu || otvorene.has(rodina.id) },
+    h(
+      'summary',
+      {
+        class: 'riadok riadok--obr',
+        // Pamätá si len to, čo majiteľ otvoril sám; pri hľadaní sa rodiny otvárajú samy.
+        onclick: (e: Event) => {
+          if ((e.currentTarget as HTMLElement).closest('details')!.open) otvorene.delete(rodina.id);
+          else otvorene.add(rodina.id);
+        },
+      },
+      mini(obrazokModelu(rodina.typy[0]!)),
+      h(
+        'span',
+        null,
+        h('strong', null, rodina.nazov),
+        h('span', { class: 'male' }, `${sklonuj(rodina.typy.length, 'typ', 'typy', 'typov')}${skryte > 0 ? `, ${sklonuj(skryte, 'skrytý', 'skryté', 'skrytých')}` : ''}`),
+        rodina.typy.some((model) => zmenene.has(model.id)) && h('span', { class: 'znacka znacka--zmenene' }, 'zmenené'),
+      ),
+      h('span', { class: 'cena-vpravo' }, h('strong', null, `od ${euro(cena)}`)),
+      ikona('dalej'),
+    ),
+    h('div', { class: 'rodina__typy' }, rodina.typy.map((model) => riadokModelu(model, zmenene, model.id === zvoleny))),
+  );
+}
+
 function zoznam(zvoleny?: string): HTMLElement {
   const { modely } = pohladNaDvere();
   const zmenene = zmeneneModely();
@@ -93,7 +133,16 @@ function zoznam(zvoleny?: string): HTMLElement {
           'section',
           { class: 'skupina-blok', 'aria-labelledby': `znacka-${i}` },
           h('h2', { class: 'skupina', id: `znacka-${i}` }, znacka),
-          h('div', null, najdene.filter((model) => model.znacka === znacka).map((model) => riadokModelu(model, zmenene, model.id === zvoleny))),
+          h(
+            'div',
+            null,
+            // Keď z rodiny vyhovuje len jeden typ, ukáže sa rovno on.
+            doRodin(dvere.subor.rodiny, najdene.filter((model) => model.znacka === znacka)).map((rodina) =>
+              rodina.typy.length > 1
+                ? riadokRodiny(rodina, zmenene, zvoleny, slova.length > 0 || filter === 'zmenene')
+                : riadokModelu(rodina.typy[0]!, zmenene, rodina.typy[0]!.id === zvoleny),
+            ),
+          ),
         ),
       ),
     );

@@ -273,7 +273,11 @@ export const obrazovkaZverejnit = () =>
 /** Stránka, na ktorej je zverejnená zmena vidieť. */
 function kamSaPozriet(zmeny: Zmena[]): string {
   const vsetky = (patri: (kluc: string) => boolean) => zmeny.length > 0 && zmeny.every((z) => patri(z.kluc));
-  return vsetky(jeKatalogova) ? 'katalogy/' : vsetky(jeSofia) ? 'bezpecnostne-dvere-sofia/' : 'skladom/';
+  if (vsetky(jeKatalogova)) return 'katalogy/';
+  if (vsetky(jeSofia)) return 'bezpecnostne-dvere-sofia/';
+  // Zmena jediného modelu: vyhľadávač sa otvorí rovno na ňom, aj keď je to jeden z typov (Laurencia 3).
+  const [model, ...dalsie] = new Set(zmeny.flatMap((z) => z.modely));
+  return model && dalsie.length === 0 ? `skladom/?dvere=${model}` : 'skladom/';
 }
 
 // --- Priebeh zverejnenia --------------------------------------------------------------------------
