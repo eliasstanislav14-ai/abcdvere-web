@@ -6,9 +6,16 @@
  * Po kliknutí na vzorku sa krídlo „prezlečie“: nový dekor sa zasunie zboku ako
  * posuvné dvere (3.5). Obrázky ostatných dekorov sa načítajú až pri prvom
  * záujme o kartu, aby stránka nesťahovala desiatky obrázkov naraz.
+ *
+ * Model, ktorý má aj ďalšie typy (Laurencia 1 – 6), má na karte rad typov (6.7). Údaje
+ * ostatných typov sú v karte zapísané pre skript, ukážu sa až po kliknutí.
  */
 import { getImage } from 'astro:assets';
-import { cenaText, detailCeny, obrazokKridla, obrazokVzorky, textSkladom, type Model } from '../lib/dvere';
+import RadTypov from './RadTypov.astro';
+import { cenaText, detailCeny, maObrazokKridla, obrazokKridla, obrazokVzorky, textSkladom, typyRodiny, type Model } from '../lib/dvere';
+import { kridloZKatalogu, miniaturaTypu, vzorkaZKatalogu } from '../lib/hladac';
+import { poznamkaObrazka } from '../lib/hladac-vyber';
+import type { DekorKarty, TypKarty } from '../lib/karta-modelu';
 
 interface Props {
   model: Model;
@@ -18,119 +25,173 @@ interface Props {
 const { model, velka = false } = Astro.props;
 
 const VETA_BEZ_ODTLACKOV = 'Povrch, na ktorom nevidno odtlačky prstov.';
+/** Viac vzoriek sa na karte zbalí pod „+N“. */
+const NAJVIAC_VZORIEK = 6;
 const sizes = velka
   ? '(min-width: 64rem) 17rem, (min-width: 48rem) 24vw, 50vw'
   : '(min-width: 75rem) 11rem, 9.5rem';
 
-const dekory = await Promise.all(
-  model.dekory.map(async (dekor) => {
-    const zdroj = obrazokKridla(model.id, dekor.id);
-    const kridlo = await getImage({ src: zdroj, widths: [200, 320, 440, zdroj.width], format: 'webp', quality: 84 });
-    const vzorka = await getImage({ src: obrazokVzorky(model.id, dekor.id), width: 96, format: 'webp' });
-    return {
-      ...dekor,
-      src: kridlo.src,
-      srcset: kridlo.srcSet.attribute,
-      vzorka: vzorka.src,
-      cenaText: cenaText(dekor.cena),
-      detail: detailCeny(model, dekor),
-      povrch: dekor.bezOdtlackov ? VETA_BEZ_ODTLACKOV : '',
-      // Pohľad na pootvorené krídlo (biela s čiernou hranou) má iný tvar – nesmie sa roztiahnuť.
-      celeKridlo: Math.abs(zdroj.width / zdroj.height - 0.43) < 0.03,
-      sirka: zdroj.width,
-      vyska: zdroj.height,
-    };
-  }),
-);
+async function typKarty(m: Model): Promise<TypKarty> {
+  const dekory = await Promise.all(
+    m.dekory.map(async (dekor): Promise<DekorKarty> => {
+      const spolocne = {
+        id: dekor.id,
+        nazov: dekor.nazov,
+        cena: cenaText(dekor.cena),
+        detail: detailCeny(m, dekor),
+        povrch: dekor.bezOdtlackov ? VETA_BEZ_ODTLACKOV : '',
+        novinka: dekor.novinka ? 'ano' : 'nie',
+      } as const;
+      // Typ, ktorý katalóg fotí len v jednom dekore: obrázok dverí sa nemení, vzorka je z katalógu.
+      if (!maObrazokKridla(m.id, dekor.id)) return { ...spolocne, vzorka: vzorkaZKatalogu(dekor), src: '', srcset: '', sirka: 0, vyska: 0, pohlad: 'nie' };
+      const zdroj = obrazokKridla(m.id, dekor.id);
+      const kridlo = await getImage({ src: zdroj, widths: [200, 320, 440, zdroj.width], format: 'webp', quality: 84 });
+      const vzorka = await getImage({ src: obrazokVzorky(m.id, dekor.id), width: 96, format: 'webp' });
+      return {
+        ...spolocne,
+        vzorka: vzorka.src,
+        src: kridlo.src,
+        srcset: kridlo.srcSet.attribute,
+        sirka: zdroj.width,
+        vyska: zdroj.height,
+        // Pohľad na pootvorené krídlo (biela s čiernou hranou) má iný tvar – nesmie sa roztiahnuť.
+        pohlad: Math.abs(zdroj.width / zdroj.height - 0.43) < 0.03 ? 'nie' : 'ano',
+      };
+    }),
+  );
+  const prvy = dekory[0]!;
+  const zKatalogu = prvy.src ? null : await kridloZKatalogu(m.id);
+  return {
+    id: m.id,
+    nazov: m.nazov,
+    popisok: `${m.znacka} · ${m.rad.toLowerCase()}`,
+    lehota: m.skladom ? textSkladom(m.dodanie) : `Na objednávku, ${m.dodanie}`,
+    skladom: m.skladom,
+    vCene: m.vCene,
+    sirky: m.sirky,
+    poznamka: m.poznamka,
+    doplnok: `Šírky ${m.sirky}${m.dodanie ? `, dodanie ${m.dodanie}` : ''}. ${m.poznamka}`.trim(),
+    naObrazku: prvy.src ? prvy.nazov : (zKatalogu?.dekor ?? ''),
+    obrazok: prvy.src ? { src: prvy.src, srcset: prvy.srcset, sirka: prvy.sirka, vyska: prvy.vyska, pohlad: prvy.pohlad } : zKatalogu && { ...zKatalogu.obrazok, pohlad: 'nie' },
+    dekory,
+  };
+}
 
-const prvy = dekory[0]!;
-const prvyObrazok = obrazokKridla(model.id, prvy.id);
+// Typ, ku ktorému nemáme obrázok dverí, sa do radu nedá.
+const typy = (await Promise.all(typyRodiny(model).map(typKarty))).filter((typ) => typ.id === model.id || typ.obrazok);
+const typ = typy.find(({ id }) => id === model.id)!;
+const [prvy] = typ.dekory;
+const obrazok = typ.obrazok!;
+const viditelnych = typ.dekory.length > NAJVIAC_VZORIEK ? NAJVIAC_VZORIEK - 1 : typ.dekory.length;
 const idNadpisu = `model-${model.id}`;
+const preSkript = { typy, najviac: NAJVIAC_VZORIEK };
 ---
 
 <article
   class:list={['model', velka && 'model--velky']}
   aria-labelledby={idNadpisu}
-  data-model={model.nazov}
-  data-lehota={textSkladom(model.dodanie)}
-  data-v-cene={model.vCene}
-  data-sirky={model.sirky}
-  data-poznamka={model.poznamka}
+  data-model={typ.nazov}
+  data-lehota={typ.lehota}
+  data-skladom={typ.skladom ? '1' : '0'}
+  data-v-cene={typ.vCene}
+  data-sirky={typ.sirky}
+  data-poznamka={typ.poznamka}
+  data-na-karte={typ.naObrazku}
 >
   <div class="model__javisko">
-    <p class="model__zvislo" aria-hidden="true" data-pole="nazov">{prvy.nazov}</p>
-    <div class="model__kridlo" style={`aspect-ratio: ${prvyObrazok.width} / ${prvyObrazok.height}`} data-kridlo>
+    <p class="model__zvislo" aria-hidden="true" data-pole="zvislo">{typ.naObrazku}</p>
+    <div class="model__kridlo" style={`aspect-ratio: ${obrazok.sirka} / ${obrazok.vyska}`} data-kridlo>
       <img
-        class:list={[!prvy.celeKridlo && 'je-pohlad']}
-        src={prvy.src}
-        srcset={prvy.srcset}
+        class:list={[obrazok.pohlad === 'ano' && 'je-pohlad']}
+        src={obrazok.src}
+        srcset={obrazok.srcset}
         sizes={sizes}
-        width={prvyObrazok.width}
-        height={prvyObrazok.height}
-        alt={`${model.nazov}, dekor ${prvy.nazov}`}
+        width={obrazok.sirka}
+        height={obrazok.vyska}
+        alt={`${typ.nazov}, dekor ${typ.naObrazku}`}
         loading="lazy"
         decoding="async"
-        data-dekor={prvy.id}
       />
     </div>
-    <button type="button" class="zvacsit model__zvacsit" aria-label={`Zväčšiť obrázok – ${model.nazov}`} data-zvacsit data-na-obrazku hidden>
+    <button type="button" class="zvacsit model__zvacsit" aria-label={`Zväčšiť obrázok – ${typ.nazov}`} data-zvacsit data-na-obrazku hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="10.5" cy="10.5" r="6" />
-        <path d="M15 15l5 5M10.5 8v5M8 10.5h5" />
+        <circle cx="10.5" cy="10.5" r="6"></circle>
+        <path d="M15 15l5 5M10.5 8v5M8 10.5h5"></path>
       </svg>
     </button>
-    <p class="model__novinka" data-pole="novinka" hidden={!prvy.novinka}>Novinka</p>
+    <p class="model__novinka" data-pole="novinka" hidden={prvy!.novinka !== 'ano'}>Novinka</p>
+    {typy.length > 1 && <p class="model__objednavka" data-pole="objednavka" hidden={typ.skladom}>Na objednávku</p>}
   </div>
 
   <div class="model__text">
-    <p class="popisok">{model.znacka} · {model.rad.toLowerCase()}</p>
-    <h3 id={idNadpisu}>{model.nazov}</h3>
+    <p class="popisok" data-pole="popisok">{typ.popisok}</p>
+    <h3 id={idNadpisu} data-pole="model">{typ.nazov}</h3>
+    {
+      typy.length > 1 && (
+        <RadTypov
+          nazov={model.nazov.replace(/ \S+$/, '')}
+          typy={typy.map(({ id, nazov, skladom }) => ({ id, popis: `${nazov}, ${skladom ? 'skladom' : 'na objednávku'}`, miniatura: miniaturaTypu(id) }))}
+          zvoleny={typ.id}
+        />
+      )
+    }
 
-    <div class="model__dekory" role="group" aria-label={`Dekor modelu ${model.nazov}`}>
+    <div class="model__dekory" role="group" aria-label={`Dekor modelu ${typ.nazov}`} data-dekory>
       {
-        dekory.map((dekor, i) => (
+        typ.dekory.map(({ vzorka, ...dekor }, i) => (
           <button
             type="button"
             class="model__vzorka"
             aria-pressed={i === 0 ? 'true' : 'false'}
             title={dekor.nazov}
+            hidden={i >= viditelnych}
             data-dekor={dekor.id}
             data-nazov={dekor.nazov}
-            data-cena={dekor.cenaText}
+            data-cena={dekor.cena}
             data-detail={dekor.detail}
             data-povrch={dekor.povrch}
-            data-novinka={dekor.novinka ? 'ano' : 'nie'}
-            data-pohlad={dekor.celeKridlo ? 'nie' : 'ano'}
+            data-novinka={dekor.novinka}
+            data-pohlad={dekor.pohlad}
             data-src={dekor.src}
             data-srcset={dekor.srcset}
             data-sirka={dekor.sirka}
             data-vyska={dekor.vyska}
           >
-            <img src={dekor.vzorka} alt="" width="96" height="96" loading="lazy" decoding="async" />
+            <img src={vzorka} alt="" width="96" height="96" loading="lazy" decoding="async" />
             <span class="len-pre-citacky">{dekor.nazov}</span>
           </button>
         ))
       }
+      {
+        viditelnych < typ.dekory.length && (
+          <button type="button" class="model__dalsie" data-dalsie>
+            +{typ.dekory.length - viditelnych}
+            <span class="len-pre-citacky"> ďalších dekorov</span>
+          </button>
+        )
+      }
     </div>
 
     <div class="model__vyber" aria-live="polite">
-      <p class="model__dekor">Dekor: <strong data-pole="nazov">{prvy.nazov}</strong></p>
+      {typy.length > 1 && <p class="len-pre-citacky" data-pole="model">{typ.nazov}</p>}
+      <p class="model__dekor">Dekor: <strong data-pole="nazov">{prvy!.nazov}</strong></p>
+      {typy.length > 1 && <p class="model__detail model__poznamka-typu" data-pole="poznamka-typu" hidden />}
       <p class="model__cena">
-        <strong data-pole="cena">{prvy.cenaText}</strong>
-        <span>{model.vCene}</span>
+        <strong data-pole="cena">{prvy!.cena}</strong>
+        <span data-pole="v-cene">{typ.vCene}</span>
       </p>
-      <p class="model__detail" data-pole="detail" hidden={prvy.detail === ''}>{prvy.detail}</p>
-      <p class="model__detail" data-pole="povrch" hidden={prvy.povrch === ''}>{prvy.povrch}</p>
+      <p class="model__detail" data-pole="detail" hidden={prvy!.detail === ''}>{prvy!.detail}</p>
+      <p class="model__detail" data-pole="na-obrazku" hidden={!poznamkaObrazka(typ.naObrazku, prvy!.nazov)}>{poznamkaObrazka(typ.naObrazku, prvy!.nazov)}</p>
+      <p class="model__detail" data-pole="povrch" hidden={prvy!.povrch === ''}>{prvy!.povrch}</p>
     </div>
 
-    <p class="model__detail">
-      {`Šírky ${model.sirky}${model.dodanie ? `, dodanie ${model.dodanie}` : ''}. ${model.poznamka ?? ''}`.trim()}
-    </p>
+    <p class="model__detail" data-pole="doplnok">{typ.doplnok}</p>
 
-    <button type="button" class="tlacidlo tlacidlo--cierne model__tlacidlo do-dopytu" data-pridat data-dekor={prvy.nazov}>
-      <span data-pridat-text>Pridať do dopytu</span><span class="len-pre-citacky"> – {model.nazov}</span>
+    <button type="button" class="tlacidlo tlacidlo--cierne model__tlacidlo do-dopytu" data-pridat data-dekor={prvy!.nazov}>
+      <span data-pridat-text>Pridať do dopytu</span><span class="len-pre-citacky"> – <span data-pole="model">{typ.nazov}</span></span>
     </button>
   </div>
+  {typy.length > 1 && <script is:inline type="application/json" data-typy-karty set:html={JSON.stringify(preSkript).replace(/</g, '\\u003c')} />}
 </article>
 
 <style>
@@ -214,7 +275,8 @@ const idNadpisu = `model-${model.id}`;
     margin: 0.5rem;
   }
 
-  .model__novinka {
+  .model__novinka,
+  .model__objednavka {
     position: absolute;
     top: var(--r-3);
     right: var(--r-3);
@@ -227,12 +289,27 @@ const idNadpisu = `model-${model.id}`;
     letter-spacing: 0.03em;
   }
 
+  /* Typ, ktorý nie je skladom – v sekcii dverí skladom to musí byť vidno hneď. */
+  .model__objednavka {
+    border: 1px solid var(--cierna);
+    background: var(--papier);
+    font-size: 0.75rem;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
   /* --- Text karty -------------------------------------------------------------- */
   .model__text {
     display: grid;
     grid-template-rows: auto auto auto auto 1fr auto;
+    /* Rad typov sa posúva vnútri karty, kartu nesmie roztiahnuť. */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--r-3);
     padding: var(--r-4);
+  }
+
+  .model__text:has(:global(.typy)) {
+    grid-template-rows: auto auto auto auto auto 1fr auto;
   }
 
   .popisok {
@@ -249,8 +326,8 @@ const idNadpisu = `model-${model.id}`;
     gap: var(--r-2);
   }
 
-  /* Vzorka dekoru: štvorec s ostrými rohmi, vybraná má čierny rám. */
-  .model__vzorka {
+  /* Vzorka dekoru: štvorec s ostrými rohmi, vybraná má čierny rám. Pri inom type ich dopĺňa skript. */
+  .model__dekory :global(.model__vzorka) {
     position: relative;
     width: 2.75rem;
     height: 2.75rem;
@@ -260,22 +337,47 @@ const idNadpisu = `model-${model.id}`;
     cursor: pointer;
   }
 
-  .model__vzorka img {
+  .model__dekory :global(.model__vzorka img) {
     width: 100%;
     height: 100%;
     outline: 1px solid rgb(0 0 0 / 0.28);
     outline-offset: -1px;
   }
 
-  .model__vzorka:hover {
+  .model__dekory :global(.model__vzorka:hover) {
     border-color: var(--kovanie);
   }
 
-  .model__vzorka[aria-pressed='true'] {
+  .model__dekory :global(.model__vzorka[aria-pressed='true']) {
     border-color: var(--cierna);
   }
 
+  .model__dekory :global([hidden]) {
+    display: none;
+  }
+
+  .model__dekory :global(.model__dalsie) {
+    position: relative;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    padding: 0 0.25rem;
+    border: 0;
+    background: none;
+    font-weight: 700;
+    color: #33373b;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+    cursor: pointer;
+  }
+
+  .model__poznamka-typu {
+    padding-left: 0.5rem;
+    border-left: 3px solid var(--zlta);
+  }
+
   .model__vyber {
+    /* Text pre čítačky je mimo toku – bez tohto by z posúvaného zoznamu kariet roztiahol stránku. */
+    position: relative;
     display: grid;
     gap: var(--r-1);
   }
@@ -331,53 +433,45 @@ const idNadpisu = `model-${model.id}`;
 
 <script>
   /**
-   * Prepínanie dekorov. Jedna obsluha pre všetky karty na stránke.
+   * Prepínanie typov a dekorov. Jedna obsluha pre všetky karty na stránke.
    * Bez skriptu ostane na karte prvý dekor – stránka sa dá čítať aj tak.
    */
   import { nastavDekor } from '../lib/do-dopytu';
+  import { poznamkaObrazka, poznamkaTypu } from '../lib/hladac-vyber';
+  import type { DekorKarty, ObrazokKarty, TypKarty } from '../lib/karta-modelu';
+  import { pripravRad, type RadTypov } from '../lib/rad-typov';
   import { pripravZvacsenie, type PolozkaOkna } from '../lib/zvacsenie';
 
   const bezPohybu = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const vzorkyKarty = (karta: HTMLElement) => [...karta.querySelectorAll<HTMLButtonElement>('.model__vzorka')];
 
-  function zmenDekor(tlacidlo: HTMLButtonElement) {
-    const karta = tlacidlo.closest<HTMLElement>('.model');
-    const kridlo = karta?.querySelector<HTMLElement>('[data-kridlo]');
-    if (!karta || !kridlo || tlacidlo.getAttribute('aria-pressed') === 'true') return;
-    const d = tlacidlo.dataset;
-
-    for (const ine of karta.querySelectorAll<HTMLButtonElement>('.model__vzorka')) {
-      ine.setAttribute('aria-pressed', String(ine === tlacidlo));
+  /** Doplní text do všetkých polí karty s týmto názvom; nepovinné polia sa pri prázdnom texte skryjú. */
+  function nastav(karta: HTMLElement, pole: string, text: string, nepovinne = false) {
+    for (const prvok of karta.querySelectorAll<HTMLElement>(`[data-pole="${pole}"]`)) {
+      if (prvok.textContent !== text) prvok.textContent = text;
+      if (nepovinne) prvok.hidden = text === '';
     }
+  }
 
-    // Texty: názov dekoru, cena (mení sa len pri inej cene), doplnkové údaje.
-    const nastav = (pole: string, text: string) => {
-      for (const prvok of karta.querySelectorAll<HTMLElement>(`[data-pole="${pole}"]`)) {
-        if (prvok.textContent !== text) prvok.textContent = text;
-        if (pole !== 'nazov' && pole !== 'cena') prvok.hidden = text === '';
-      }
-    };
-    nastav('nazov', d.nazov ?? '');
-    nastav('cena', d.cena ?? '');
-    nastav('detail', d.detail ?? '');
-    nastav('povrch', d.povrch ?? '');
-    const novinka = karta.querySelector<HTMLElement>('[data-pole="novinka"]');
-    if (novinka) novinka.hidden = d.novinka !== 'ano';
-    nastavDekor(karta.querySelector<HTMLElement>('[data-pridat]'), d.nazov ?? '');
-
-    // Krídlo: nový obrázok sa zasunie cez starý, starý sa potom odstráni.
+  /** Nový obrázok krídla sa zasunie cez starý, starý sa potom odstráni. */
+  function zmenObrazok(karta: HTMLElement, obrazok: ObrazokKarty, dekor: string) {
+    const kridlo = karta.querySelector<HTMLElement>('[data-kridlo]')!;
     const stary = [...kridlo.querySelectorAll('img')];
+    if (stary.at(-1)?.getAttribute('src') === obrazok.src) return;
     const novy = document.createElement('img');
-    novy.alt = `${karta.dataset.model}, dekor ${d.nazov}`;
+    novy.alt = `${karta.dataset.model}, dekor ${dekor}`;
     novy.sizes = stary[0]?.sizes ?? '';
-    novy.srcset = d.srcset ?? '';
-    novy.src = d.src ?? '';
-    novy.dataset.dekor = d.dekor ?? '';
+    novy.srcset = obrazok.srcset;
+    novy.src = obrazok.src;
+    novy.width = obrazok.sirka;
+    novy.height = obrazok.vyska;
     novy.decoding = 'async';
-    if (d.pohlad === 'ano') novy.className = 'je-pohlad';
+    if (obrazok.pohlad === 'ano') novy.className = 'je-pohlad';
 
     const dokonci = () => {
       novy.classList.remove('prichadza', 'je-tu');
-      for (const obrazok of stary) obrazok.remove();
+      if (obrazok.pohlad !== 'ano') kridlo.style.aspectRatio = `${obrazok.sirka} / ${obrazok.vyska}`;
+      for (const stare of stary) stare.remove();
     };
 
     if (bezPohybu.matches) {
@@ -404,6 +498,136 @@ const idNadpisu = `model-${model.id}`;
     }
   }
 
+  const obrazokDekoru = (d: DOMStringMap): ObrazokKarty => ({
+    src: d.src ?? '',
+    srcset: d.srcset ?? '',
+    sirka: Number(d.sirka),
+    vyska: Number(d.vyska),
+    pohlad: d.pohlad === 'ano' ? 'ano' : 'nie',
+  });
+
+  /** Ukáže na karte dekor: názov, cena, doplnkové údaje a krídlo, ak ho v tomto dekore máme. */
+  function ukazDekor(karta: HTMLElement, tlacidlo: HTMLButtonElement) {
+    const d = tlacidlo.dataset;
+    for (const ine of vzorkyKarty(karta)) ine.setAttribute('aria-pressed', String(ine === tlacidlo));
+    if (tlacidlo.hidden) rozbal(karta);
+    if (d.src) {
+      karta.dataset.naKarte = d.nazov;
+      zmenObrazok(karta, obrazokDekoru(d), d.nazov ?? '');
+    }
+    const naObrazku = karta.dataset.naKarte ?? '';
+    nastav(karta, 'zvislo', naObrazku);
+    nastav(karta, 'nazov', d.nazov ?? '');
+    nastav(karta, 'cena', d.cena ?? '');
+    nastav(karta, 'detail', d.detail ?? '', true);
+    nastav(karta, 'povrch', d.povrch ?? '', true);
+    nastav(karta, 'na-obrazku', poznamkaObrazka(naObrazku, d.nazov ?? ''), true);
+    const novinka = karta.querySelector<HTMLElement>('[data-pole="novinka"]');
+    if (novinka) novinka.hidden = d.novinka !== 'ano';
+    nastavDekor(karta.querySelector<HTMLElement>('[data-pridat]'), d.nazov ?? '');
+  }
+
+  function zmenDekor(tlacidlo: HTMLButtonElement) {
+    const karta = tlacidlo.closest<HTMLElement>('.model');
+    if (!karta || tlacidlo.getAttribute('aria-pressed') === 'true') return;
+    nastav(karta, 'poznamka-typu', '', true);
+    ukazDekor(karta, tlacidlo);
+    const stav = stavyTypov.get(karta);
+    if (stav) stav.rucnyDekor = tlacidlo.dataset.nazov ?? '';
+  }
+
+  /** „+13“: ukáže aj zbalené vzorky. */
+  function rozbal(karta: HTMLElement) {
+    for (const vzorka of vzorkyKarty(karta)) vzorka.hidden = false;
+    karta.querySelector('[data-dalsie]')?.remove();
+  }
+
+  // ---------- typy (Laurencia 1 – 6) ----------
+
+  interface StavTypov {
+    typy: TypKarty[];
+    /** Viac vzoriek sa zbalí pod „+N“. */
+    najviac: number;
+    typ: string;
+    rad: RadTypov;
+    /** Dekor, ktorý si vybral človek – pri prepínaní typov ostáva, ak ho typ má. */
+    rucnyDekor: string;
+  }
+  const stavyTypov = new Map<HTMLElement, StavTypov>();
+  for (const karta of document.querySelectorAll<HTMLElement>('.model')) {
+    const rad = karta.querySelector<HTMLElement>('[data-typy]');
+    const udaje = karta.querySelector('[data-typy-karty]')?.textContent;
+    if (!rad || !udaje) continue;
+    const typ = rad.querySelector<HTMLElement>('[aria-pressed="true"]')!.dataset.prepniTyp!;
+    stavyTypov.set(karta, { ...(JSON.parse(udaje) as Pick<StavTypov, 'typy' | 'najviac'>), typ, rad: pripravRad(rad), rucnyDekor: '' });
+  }
+
+  function tlacidloVzorky({ vzorka, id, ...udaje }: DekorKarty, vybrana: boolean, skryta: boolean): HTMLButtonElement {
+    const tlacidlo = document.createElement('button');
+    tlacidlo.type = 'button';
+    tlacidlo.className = 'model__vzorka';
+    tlacidlo.title = udaje.nazov;
+    tlacidlo.hidden = skryta;
+    tlacidlo.setAttribute('aria-pressed', String(vybrana));
+    tlacidlo.dataset.dekor = id;
+    for (const [kluc, hodnota] of Object.entries(udaje)) tlacidlo.dataset[kluc] = String(hodnota);
+    const obrazok = document.createElement('img');
+    Object.assign(obrazok, { src: vzorka, alt: '', width: 96, height: 96, decoding: 'async' });
+    const nazov = document.createElement('span');
+    nazov.className = 'len-pre-citacky';
+    nazov.textContent = udaje.nazov;
+    tlacidlo.append(obrazok, nazov);
+    return tlacidlo;
+  }
+
+  function zmenTyp(karta: HTMLElement, id: string) {
+    const stav = stavyTypov.get(karta);
+    const typ = stav?.typy.find((t) => t.id === id);
+    if (!stav || !typ || stav.typ === id) return;
+    const rovnaky = typ.dekory.find((dekor) => dekor.nazov === stav.rucnyDekor);
+    // Bez vybraného dekoru sa ukáže ten, v ktorom sú dvere na obrázku.
+    const zvoleny = rovnaky ?? typ.dekory.find((dekor) => dekor.nazov === typ.naObrazku) ?? typ.dekory[0]!;
+    const dekory = [zvoleny, ...typ.dekory.filter((dekor) => dekor !== zvoleny)];
+    stav.typ = id;
+
+    Object.assign(karta.dataset, {
+      model: typ.nazov,
+      lehota: typ.lehota,
+      skladom: typ.skladom ? '1' : '0',
+      vCene: typ.vCene,
+      sirky: typ.sirky,
+      poznamka: typ.poznamka,
+      naKarte: typ.naObrazku,
+    });
+    nastav(karta, 'model', typ.nazov);
+    nastav(karta, 'popisok', typ.popisok);
+    nastav(karta, 'v-cene', typ.vCene);
+    nastav(karta, 'doplnok', typ.doplnok);
+    nastav(karta, 'poznamka-typu', stav.rucnyDekor && !rovnaky ? poznamkaTypu(stav.rucnyDekor, zvoleny.nazov, 'Dekor') : '', true);
+    karta.querySelector<HTMLElement>('[data-pole="objednavka"]')!.hidden = typ.skladom;
+    karta.querySelector('[data-zvacsit]')?.setAttribute('aria-label', `Zväčšiť obrázok – ${typ.nazov}`);
+    stav.rad.oznac(id);
+
+    const miesto = karta.querySelector<HTMLElement>('[data-dekory]')!;
+    miesto.setAttribute('aria-label', `Dekor modelu ${typ.nazov}`);
+    const viditelnych = dekory.length > stav.najviac ? stav.najviac - 1 : dekory.length;
+    const vzorky: HTMLElement[] = dekory.map((dekor, i) => tlacidloVzorky(dekor, i === 0, i >= viditelnych));
+    if (viditelnych < dekory.length) {
+      const dalsie = document.createElement('button');
+      dalsie.type = 'button';
+      dalsie.className = 'model__dalsie';
+      dalsie.dataset.dalsie = '';
+      const popis = document.createElement('span');
+      popis.className = 'len-pre-citacky';
+      popis.textContent = ' ďalších dekorov';
+      dalsie.append(`+${dekory.length - viditelnych}`, popis);
+      vzorky.push(dalsie);
+    }
+    miesto.replaceChildren(...vzorky);
+    if (!zvoleny.src && typ.obrazok) zmenObrazok(karta, typ.obrazok, typ.naObrazku);
+    ukazDekor(karta, vzorky[0] as HTMLButtonElement);
+  }
+
   // ---------- zväčšenie dverí (okno je v ZvacsenieDveri.astro) ----------
 
   const polozkyOkna = new Map<HTMLElement, PolozkaOkna>();
@@ -411,7 +635,7 @@ const idNadpisu = `model-${model.id}`;
   function polozkaOkna(karta: HTMLElement): PolozkaOkna {
     const hotova = polozkyOkna.get(karta);
     if (hotova) return hotova;
-    const vzorky = () => [...karta.querySelectorAll<HTMLButtonElement>('.model__vzorka')];
+    const vzorky = () => vzorkyKarty(karta);
     const polozka: PolozkaOkna = {
       udaje() {
         const tlacidla = vzorky();
@@ -422,22 +646,22 @@ const idNadpisu = `model-${model.id}`;
         const naKarte = obrazky[obrazky.length - 1];
         const vCene = k.vCene ?? '';
         const jeSet = vCene.startsWith('set');
+        const typ = stavyTypov.get(karta)?.typy.find(({ nazov }) => nazov === k.model);
+        const obrazok = d.src ? obrazokDekoru(d) : typ!.obrazok!;
+        const naObrazku = k.naKarte ?? '';
+        const vzorkaKDveram = !d.src && naObrazku && d.nazov !== naObrazku ? vybrana.querySelector('img') : null;
         return {
           nazov: k.model ?? '',
           popisok: karta.querySelector('.popisok')?.textContent?.trim() ?? '',
           stav: k.lehota ?? 'Skladom',
-          skladom: true,
+          skladom: k.skladom === '1',
           stitok: d.novinka === 'ano' ? 'Novinka' : '',
-          obrazok: {
-            src: d.src ?? '',
-            srcset: d.srcset ?? '',
-            sirka: Number(d.sirka),
-            vyska: Number(d.vyska),
-            alt: `${k.model}, dekor ${d.nazov}`,
-          },
+          obrazok: { src: obrazok.src, srcset: obrazok.srcset, sirka: obrazok.sirka, vyska: obrazok.vyska, alt: `${k.model}, dekor ${naObrazku}` },
           nahlad: naKarte?.currentSrc || naKarte?.src || '',
-          naObrazku: d.nazov ?? '',
-          velkaVzorka: null,
+          naObrazku,
+          velkaVzorka: vzorkaKDveram && { src: vzorkaKDveram.src, nazov: d.nazov ?? '' },
+          rad: karta.querySelector<HTMLElement>('[data-typy]'),
+          slovo: 'Dekor',
           dekory: tlacidla.map((t) => ({ nazov: t.dataset.nazov ?? '', vzorka: t.querySelector('img')?.src ?? '' })),
           vybrany: tlacidla.indexOf(vybrana),
           cenovka: { popis: jeSet ? 'set' : 'komplet', cena: (d.cena ?? '').replace(/\s*€$/, ',-') },
@@ -447,9 +671,10 @@ const idNadpisu = `model-${model.id}`;
             [jeSet ? 'Cena setu' : 'Cena kompletu', `${d.cena} s DPH`],
             ...(k.sirky ? [['Šírky', k.sirky] as [string, string]] : []),
           ],
-          poznamky: [d.detail ?? '', d.povrch ?? '', k.poznamka ?? ''].filter(Boolean),
+          poznamky: [karta.querySelector('[data-pole="poznamka-typu"]')?.textContent ?? '', d.detail ?? '', poznamkaObrazka(naObrazku, d.nazov ?? ''), d.povrch ?? '', k.poznamka ?? ''].filter(Boolean),
         };
       },
+      vyberTyp: (id) => zmenTyp(karta, id),
       vyberDekor(index) {
         const tlacidlo = vzorky()[index];
         if (tlacidlo) zmenDekor(tlacidlo);
@@ -477,6 +702,16 @@ const idNadpisu = `model-${model.id}`;
       zvacsenie.otvor(polozkaOkna(naZvacsenie.closest<HTMLElement>('.model')!));
       return;
     }
+    const karta = ciel.closest<HTMLElement>('.model');
+    if (!karta) return;
+    const typ = ciel.closest<HTMLElement>('[data-prepni-typ]');
+    if (typ) return zmenTyp(karta, typ.dataset.prepniTyp!);
+    if (ciel.closest('[data-dalsie]')) {
+      const prva = vzorkyKarty(karta).find((vzorka) => vzorka.hidden);
+      rozbal(karta);
+      prva?.focus();
+      return;
+    }
     const tlacidlo = ciel.closest<HTMLButtonElement>('.model__vzorka');
     if (tlacidlo) zmenDekor(tlacidlo);
   });
@@ -489,6 +724,7 @@ const idNadpisu = `model-${model.id}`;
     prednacitane.add(karta);
     const sizes = karta.querySelector<HTMLImageElement>('[data-kridlo] img')?.sizes ?? '';
     for (const tlacidlo of karta.querySelectorAll<HTMLButtonElement>('.model__vzorka[aria-pressed="false"]')) {
+      if (!tlacidlo.dataset.src) continue;
       const obrazok = new Image();
       obrazok.sizes = sizes;
       obrazok.srcset = tlacidlo.dataset.srcset ?? '';

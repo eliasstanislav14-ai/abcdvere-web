@@ -8,6 +8,9 @@
  * Model má „varianty“: dekor + dostupnosť (skladom / na objednávku) + najnižšia
  * cena kompletu. Model vyhovuje filtrom, ak má aspoň jeden variant, ktorý spĺňa
  * dostupnosť, farbu aj cenu naraz (typ a výrobca sú vlastnosti celého modelu).
+ *
+ * Karta je rodina modelov (Laurencia 1 – 6). Ukáže sa, keď filtrom vyhovuje aspoň jeden
+ * jej typ; cena, dekory aj dostupnosť na karte patria zvolenému typu.
  */
 import type { DekorPonuky, Ponuka } from './dvere-rozbal';
 
@@ -16,8 +19,9 @@ export interface Variant {
   /** Poradie dekoru v spoločnej tabuľke dekorov. */
   d: number;
   /**
-   * Dostupnosť: 0 = na objednávku, 1 a viac = skladom; číslo je poradie lehoty
-   * v tabuľke lehôt + 1 (akciové sety „do 7 pracovných dní“, katalóg „7 až 10“).
+   * Dostupnosť: 1 a viac = skladom, číslo je poradie lehoty v tabuľke + 1 (akciové sety
+   * „do 7 pracovných dní“, katalóg „7 až 10“); 0 = na objednávku s bežnou lehotou,
+   * záporné = na objednávku s inou lehotou (dvere SOFIA). Text k číslu dá `textStavu`.
    */
   s: number;
   /** Najnižšia cena kompletu v € s DPH. */
@@ -37,6 +41,20 @@ export type VariantZapis = [number, number, number, number, number, number, numb
 
 export const zapis = (v: Variant): VariantZapis => [v.d, v.s, v.c, v.st, v.t, v.k, v.o];
 export const zoZapisu = ([d, s, c, st, t, k, o]: VariantZapis): Variant => ({ d, s, c, st, t, k, o });
+
+export const jeSkladom = (variant: Variant) => variant.s > 0;
+
+/** Texty na páse karty; `objednavka[0]` je bežná lehota, ďalšie sú pre záporné `Variant.s`. */
+export interface TextyStavov {
+  skladom: { dlhy: string; kratky: string }[];
+  objednavka: string[];
+}
+
+export function textStavu({ s }: Variant, texty: TextyStavov): { dlhy: string; kratky: string } {
+  if (s > 0) return texty.skladom[s - 1]!;
+  const text = texty.objednavka[-s]!;
+  return { dlhy: text, kratky: text };
+}
 
 /** Dekor v spoločnej tabuľke. */
 export interface DekorTabulky {
@@ -90,13 +108,17 @@ export function filtreZAdresy(parametre: URLSearchParams, povolene: Record<Skupi
   return filtre;
 }
 
-/** Opačný smer: filtre a zoradenie do adresy. Prázdne skupiny sa nezapisujú. */
-export function filtreDoAdresy(filtre: Filtre, zoradenie: Zoradenie): string {
+/**
+ * Opačný smer: filtre, zoradenie a typ, ktorý si človek vybral („dvere=laurencia-3“), do adresy.
+ * Prázdne skupiny sa nezapisujú.
+ */
+export function filtreDoAdresy(filtre: Filtre, zoradenie: Zoradenie, dvere = ''): string {
   const casti: string[] = [];
   for (const skupina of SKUPINY_FILTROV) {
     if (filtre[skupina].length > 0) casti.push(`${skupina}=${filtre[skupina].join(',')}`);
   }
   if (zoradenie === 'cena') casti.push('zoradit=cena');
+  if (dvere) casti.push(`dvere=${dvere}`);
   return casti.length > 0 ? `?${casti.join('&')}` : '';
 }
 
@@ -108,11 +130,12 @@ export function filtreDoAdresy(filtre: Filtre, zoradenie: Zoradenie): string {
 export function ponukaKarty(varianty: Variant[], filtre: Filtre): Variant[] {
   const lenSkladom = filtre.dostupnost.includes('skladom') && !filtre.dostupnost.includes('objednavka');
   const lenObjednavka = filtre.dostupnost.includes('objednavka') && !filtre.dostupnost.includes('skladom');
-  if (lenSkladom) return varianty.filter((v) => v.s);
-  if (lenObjednavka) return varianty.filter((v) => !v.s);
-  const skladom = varianty.filter((v) => v.s);
+  const skladom = varianty.filter(jeSkladom);
+  const objednavka = varianty.filter((v) => !jeSkladom(v));
+  if (lenSkladom) return skladom;
+  if (lenObjednavka) return objednavka;
   const dekorySkladom = new Set(skladom.map((v) => v.d));
-  return [...skladom, ...varianty.filter((v) => !v.s && !dekorySkladom.has(v.d))];
+  return [...skladom, ...objednavka.filter((v) => !dekorySkladom.has(v.d))];
 }
 
 const vPasme = (cena: number, pasma: string[]) =>
@@ -125,7 +148,7 @@ const vPasme = (cena: number, pasma: string[]) =>
 export function vyhovujuce(ponuka: Variant[], filtre: Filtre, dekory: DekorTabulky[], bitySkupin: Record<string, number>): Variant[] {
   const maska = filtre.farba.reduce((bity, id) => bity | (bitySkupin[id] ?? 0), 0);
   const zhoda = ponuka.filter((v) => (maska === 0 || (dekory[v.d]!.f & maska) !== 0) && vPasme(v.c, filtre.cena));
-  const skladom = zhoda.filter((v) => v.s);
+  const skladom = zhoda.filter(jeSkladom);
   return skladom.length > 0 ? skladom : zhoda;
 }
 
@@ -164,6 +187,63 @@ export function stavKarty(
   const zvysok = ponuka.filter((v) => !zhoda.includes(v));
   return { vzorky: [vybrany, ...ostatneVyhovujuce, ...zvysok], vybrany, cenaOd };
 }
+
+// --- Rodina modelov = jedna karta --------------------------------------------------------
+
+/** Jeden typ rodiny: Laurencia 3. */
+export interface TypVRodine {
+  id: string;
+  nazov: string;
+  znackaId: string;
+  typ: TypDveri;
+  varianty: Variant[];
+  /** Dekor, v ktorom sú dvere na obrázku typu (prázdne = nevieme). */
+  naObrazku: string;
+  /** Poradie pri zoradení „najpredávanejšie“. */
+  poradie: number;
+}
+
+export interface StavRodiny {
+  /** Čo ukáže karta pri jednotlivých typoch; `null` = typ filtrom nevyhovuje. */
+  typy: (StavKarty | null)[];
+  zvoleny: number;
+  /** Najnižšia cena a najlepšie poradie z vyhovujúcich typov – podľa nich sa karty zoradia. */
+  cenaOd: number;
+  poradie: number;
+}
+
+/**
+ * Rodina pri daných filtroch; `null` = nevyhovuje žiadny typ. Zvolený je typ, ktorý si vybral
+ * človek (`rucny`, ak filtrom vyhovuje), inak najlacnejší skladom, inak najlacnejší.
+ */
+export function stavRodiny(rodina: TypVRodine[], filtre: Filtre, dekory: DekorTabulky[], bitySkupin: Record<string, number>, rucny = -1): StavRodiny | null {
+  const typy = rodina.map((typ) => (modelVyhovuje(typ.typ, typ.znackaId, filtre) ? stavKarty(typ.varianty, filtre, dekory, bitySkupin, typ.naObrazku) : null));
+  const vyhovuju = typy.flatMap((stav, i) => (stav ? [{ i, stav }] : []));
+  if (vyhovuju.length === 0) return null;
+  const skladom = vyhovuju.filter(({ stav }) => jeSkladom(stav.vybrany));
+  const najlacnejsi = (skladom.length > 0 ? skladom : vyhovuju).reduce((a, b) => (b.stav.cenaOd < a.stav.cenaOd ? b : a));
+  return {
+    typy,
+    zvoleny: typy[rucny] ? rucny : najlacnejsi.i,
+    cenaOd: Math.min(...vyhovuju.map(({ stav }) => stav.cenaOd)),
+    poradie: Math.min(...vyhovuju.map(({ i }) => rodina[i]!.poradie)),
+  };
+}
+
+/**
+ * Čo karta ukáže po prepnutí na iný typ. Dekor, ktorý si človek vybral (prázdny = zatiaľ žiadny),
+ * ostáva, ak ho nový typ má; inak je to jeho prvý dekor.
+ * Typ, ktorý filtrom nevyhovuje, sa dá zvoliť tiež – ukáže sa celá jeho ponuka.
+ */
+export function stavPoPrepnuti(typ: TypVRodine, stav: StavKarty | null, dekor: string, dekory: DekorTabulky[], bitySkupin: Record<string, number>): { stav: StavKarty; maDekor: boolean } {
+  const zaklad = stav ?? stavKarty(typ.varianty, prazdneFiltre(), dekory, bitySkupin, typ.naObrazku)!;
+  const rovnaky = zaklad.vzorky.find((v) => dekory[v.d]!.n === dekor);
+  if (!rovnaky) return { stav: zaklad, maDekor: false };
+  return { stav: { ...zaklad, vybrany: rovnaky, vzorky: [rovnaky, ...zaklad.vzorky.filter((v) => v !== rovnaky)] }, maDekor: true };
+}
+
+/** Veta na karte, keď nový typ nemá dekor, ktorý bol zvolený. SOFIA má namiesto dekorov farby. */
+export const poznamkaTypu = (chceny: string, ukazany: string, slovo: string) => `${slovo === 'Farba' ? 'Vo farbe' : 'V dekore'} ${chceny} tento typ nie je, ukazujeme ${ukazany}.`;
 
 /** Spoločné tabuľky, na ktoré sa varianty odvolávajú číslom. */
 export interface TabulkyVariantov {
@@ -220,15 +300,24 @@ export const pocetViditelnych = (pocet: number) => ({
 /** „245,-“ – cenovka v štýle letáku. */
 export const cenovka = (cena: number) => `${cena},-`;
 
-/** 1 model, 2 modely, 5 modelov */
-export const slovoModel = (pocet: number) => (pocet === 1 ? 'model' : pocet >= 2 && pocet <= 4 ? 'modely' : 'modelov');
+/** Čo je v cene („set: dvere, zárubňa, kľučka“) na karte: „set od“ na cenovke, „V cene …“ v texte. */
+export const popisCeny = (text: string, { k }: Variant) => ({
+  druh: text.startsWith('set') ? 'set od' : 'komplet od',
+  vCene: `V cene ${text.replace(/^(set|komplet): /, '')}${k === 3 ? '. Falcové aj bezfalcové.' : ''}`,
+});
+
+/** 1 dvere, 4 dvere, 5 dverí */
+export const slovoDveri = (pocet: number) => (pocet >= 1 && pocet <= 4 ? 'dvere' : 'dverí');
+/** „43 dverí v 171 typoch“; keď má každá karta jeden typ, len „3 dvere“. */
+export const slovoPoctu = (pocet: number, typov: number) => `${slovoDveri(pocet)}${typov > pocet ? ` v ${typov} typoch` : ''}`;
 
 /**
  * Veta pod vzorkami, keď obrázok dverí nie je v zvolenom dekore.
  * Katalóg fotí každý model len v jednom dekore a pri niektorých neuvádza v akom –
  * vtedy to povieme otvorene, aby obrázok nikoho nezmýlil.
  */
-export function poznamkaObrazka(naObrazku: string, zvolenyDekor: string): string {
+export function poznamkaObrazka(naObrazku: string, zvolenyDekor: string, jeDetail = false): string {
+  if (jeDetail) return `Na obrázku je detail dverí, farba ${naObrazku}.`;
   if (naObrazku === zvolenyDekor) return '';
   return naObrazku ? `Na obrázku je dekor ${naObrazku}.` : 'Obrázok je ilustračný, dekor na ňom sa môže líšiť.';
 }

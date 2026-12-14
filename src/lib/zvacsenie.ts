@@ -3,14 +3,16 @@
  *
  * Okno je v komponente ZvacsenieDveri.astro. Karty (vyhľadávač na /skladom/
  * a najpredávanejšie modely na hlavnej stránke) mu cez `PolozkaOkna` povedia,
- * čo ukázať a ako na karte prepnúť dekor. Okno samo nič nepočíta.
+ * čo ukázať a ako na karte prepnúť typ alebo dekor. Okno samo nič nepočíta.
  *
  * - Krídlo je čo najväčšie, ale nikdy väčšie než skutočný obrázok (radšej menšie a ostré).
  * - Otvorí sa plynulým zväčšením z karty, zavrie krížikom, klávesom Esc aj ťuknutím mimo.
- * - Šípky (aj na klávesnici) prepínajú na ďalší model v poradí, v akom sú karty na stránke.
+ * - Šípky (aj na klávesnici) prepínajú na ďalšiu kartu v poradí, v akom sú na stránke;
+ *   typy jednej rodiny (Laurencia 1 – 6) sa prepínajú v rade miniatúr ako na karte.
  * - Pri „obmedziť pohyb“ (prefers-reduced-motion) sa nič nehýbe.
  */
 import { JE_V_DOPYTE, PRIDAT } from './do-dopytu';
+import { pripravRad, type RadTypov } from './rad-typov';
 import { zoznam as zoznamDopytu } from './zoznam-dopytu';
 
 export interface UdajeOkna {
@@ -29,6 +31,10 @@ export interface UdajeOkna {
   naObrazku: string;
   /** Veľká vzorka pri dverách, keď je obrázok v inom dekore, než je zvolený. */
   velkaVzorka: { src: string; nazov: string } | null;
+  /** Rad typov z karty (RadTypov.astro) – okno ukáže jeho kópiu; `null` = karta má jeden typ. */
+  rad: HTMLElement | null;
+  /** SOFIA má namiesto dekorov farby. */
+  slovo: 'Dekor' | 'Farba';
   dekory: { nazov: string; vzorka: string }[];
   vybrany: number;
   cenovka: { popis: string; cena: string };
@@ -38,6 +44,8 @@ export interface UdajeOkna {
 
 export interface PolozkaOkna {
   udaje(): UdajeOkna;
+  /** Prepne typ aj na karte. */
+  vyberTyp(id: string): void;
   /** Prepne dekor aj na karte – po zatvorení okna na nej ostane zvolený. */
   vyberDekor(index: number): void;
   /** Krídlo na karte: odtiaľ sa okno plynulo zväčší a tam sa vráti. */
@@ -76,6 +84,7 @@ export function pripravZvacsenie(zoznam: () => PolozkaOkna[]) {
   let aktualna: PolozkaOkna | null = null;
   let udaje: UdajeOkna | null = null;
   let zatvara = false;
+  let rad: RadTypov | null = null;
 
   const pohyb = () => !bezPohybu.matches;
 
@@ -85,9 +94,23 @@ export function pripravZvacsenie(zoznam: () => PolozkaOkna[]) {
     for (const prvok of vsetky(kluc)) if (prvok.textContent !== hodnota) prvok.textContent = hodnota;
   };
 
+  /** Kópia radu typov z karty; pri ďalšom type tej istej rodiny sa len preznačí. */
+  function vykresliRad(u: UdajeOkna, novy: boolean) {
+    const miesto = najdi('typy');
+    miesto.hidden = !u.rad;
+    if (novy) {
+      const kopia = u.rad?.cloneNode(true) as HTMLElement | undefined;
+      miesto.replaceChildren(...(kopia ? [kopia] : []));
+      rad = kopia ? pripravRad(kopia) : null;
+    }
+    const typ = (tlacidlo: HTMLElement) => tlacidlo.dataset.prepniTyp!;
+    const zvoleny = u.rad?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (zvoleny) rad?.oznac(typ(zvoleny), new Set([...u.rad!.querySelectorAll<HTMLElement>('[data-mimo]')].map(typ)));
+  }
+
   function vykresliDekory(u: UdajeOkna) {
     const miesto = najdi('dekory');
-    miesto.setAttribute('aria-label', `Dekor modelu ${u.nazov}`);
+    miesto.setAttribute('aria-label', `${u.slovo} modelu ${u.nazov}`);
     miesto.replaceChildren(
       ...u.dekory.map((dekor, i) => {
         const tlacidlo = document.createElement('button');
@@ -222,6 +245,8 @@ export function pripravZvacsenie(zoznam: () => PolozkaOkna[]) {
     const vyska = javisko.clientHeight - parseFloat(styl.paddingTop) - parseFloat(styl.paddingBottom);
     const { sirka: s, vyska: v } = udaje.obrazok;
     if (sirka <= 0 || vyska <= 0 || !s || !v) return;
+    // Vedľa širokého obrázka (detail dverí) nie je miesto, cenovka musí ostať v ňom.
+    dvere.toggleAttribute('data-siroke', s / v > 0.7);
     const pomer = Math.min(1, sirka / s, vyska / v);
     const w = Math.floor(s * pomer);
     const h = Math.floor(v * pomer);
@@ -234,6 +259,7 @@ export function pripravZvacsenie(zoznam: () => PolozkaOkna[]) {
     aktualna = polozka;
     udaje = polozka.udaje();
     vykresliText(udaje);
+    vykresliRad(udaje, true);
     vykresliDekory(udaje);
     vykresliVzorku(udaje);
     prisposob();
@@ -249,6 +275,9 @@ export function pripravZvacsenie(zoznam: () => PolozkaOkna[]) {
     if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) return null;
     return r;
   };
+
+  /** Detail (SOFIA Retro) má v okne iný tvar než krídlo na karte – prelet by ho roztiahol. */
+  const rovnakyTvar = (a: DOMRect, b: DOMRect) => Math.abs(a.width / a.height / (b.width / b.height) - 1) < 0.2;
 
   /** Kópia krídla preletí medzi kartou a oknom (smer podľa `doOkna`). */
   async function prelet(z: DOMRect, cielovy: DOMRect, zdroj: string, doOkna: boolean, trvanie: number) {
@@ -300,7 +329,7 @@ export function pripravZvacsenie(zoznam: () => PolozkaOkna[]) {
     if (!pohyb()) return;
     animujPozadie(0, 1, 250);
     panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
-    if (!zKarty || !udaje) return;
+    if (!zKarty || !udaje || !rovnakyTvar(zKarty, kridlo.getBoundingClientRect())) return;
     dvere.style.visibility = 'hidden';
     void prelet(zKarty, kridlo.getBoundingClientRect(), udaje.nahlad || udaje.obrazok.src, true, TRVANIE_OTVORENIA).then((letiaci) => {
       dvere.style.visibility = '';
@@ -324,6 +353,18 @@ export function pripravZvacsenie(zoznam: () => PolozkaOkna[]) {
         { duration: 240, easing: PLYNULO },
       );
     }
+  }
+
+  function vyberTyp(id: string) {
+    if (!aktualna) return;
+    aktualna.vyberTyp(id);
+    udaje = aktualna.udaje();
+    vykresliText(udaje);
+    vykresliRad(udaje, false);
+    vykresliDekory(udaje);
+    vykresliVzorku(udaje);
+    prisposob();
+    nastavObrazok(udaje, false);
   }
 
   function vyberDekor(index: number) {
@@ -379,11 +420,11 @@ export function pripravZvacsenie(zoznam: () => PolozkaOkna[]) {
     const naKarte = polozka?.kridlo() ?? null;
     if (naKarte && !viditelny(naKarte)) naKarte.scrollIntoView({ block: 'center', behavior: 'instant' });
     const doKarty = viditelny(naKarte);
-    if (!pohyb() || !doKarty || !udaje) {
+    const zOkna = kridlo.getBoundingClientRect();
+    if (!pohyb() || !doKarty || !udaje || !rovnakyTvar(doKarty, zOkna)) {
       dokonciZatvorenie();
       return;
     }
-    const zOkna = kridlo.getBoundingClientRect();
     const zdroj = kridlo.querySelector<HTMLImageElement>('img:last-child')?.currentSrc || udaje.nahlad;
     dvere.style.visibility = 'hidden';
     panel.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' });
@@ -427,6 +468,8 @@ export function pripravZvacsenie(zoznam: () => PolozkaOkna[]) {
     if (ciel.closest('[data-zv-zavriet]')) return zavri();
     if (ciel.closest('[data-zv-spat]')) return posun(-1);
     if (ciel.closest('[data-zv-dalej]')) return posun(1);
+    const typ = ciel.closest<HTMLElement>('[data-prepni-typ]');
+    if (typ) return vyberTyp(typ.dataset.prepniTyp!);
     const dekor = ciel.closest<HTMLElement>('[data-zv-dekor]');
     if (dekor) return vyberDekor(Number(dekor.dataset.zvDekor));
     if (ciel.closest('[data-zv-pridat]')) return pridajDoDopytu();

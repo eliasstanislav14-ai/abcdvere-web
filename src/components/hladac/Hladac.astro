@@ -2,17 +2,20 @@
 /**
  * VYHĽADÁVAČ DVERÍ (ZADANIE.md, kapitola 6.7) – stránka /skladom/.
  *
- * Všetky karty sú vykreslené už pri zostavení webu (stránka sa dá čítať aj bez
- * skriptu). Skript v prehliadači ich podľa filtrov skrýva, radí a prepína dekory.
- * Stav filtrov je v adrese stránky, takže sa dá odkaz poslať a funguje tlačidlo späť.
+ * Jedna karta je rodina modelov (Laurencia 1 – 6) s prepínaním typu. Všetky karty sú
+ * vykreslené už pri zostavení webu (stránka sa dá čítať aj bez skriptu). Skript
+ * v prehliadači ich podľa filtrov skrýva, radí a prepína na nich typy a dekory.
+ * Stav filtrov aj zvolený typ sú v adrese stránky, takže sa dá odkaz poslať a funguje tlačidlo späť.
  *
- * Dáta: src/data/dvere.json. Pravidlá filtrovania: src/lib/hladac-vyber.ts.
+ * Dáta: src/data/dvere.json a src/data/sofia.json. Pravidlá filtrovania: src/lib/hladac-vyber.ts.
  */
 import { cenyAktualizovane, farebneSkupiny, vetaPodCenami, vydanieKatalogu } from '../../lib/dvere';
-import { lehotaObjednavka, lehotySkladom, nacitajHladac, SIZES_KRIDLA } from '../../lib/hladac';
-import { CENOVE_PASMA, DOSTUPNOSTI, TYPY, cenovka, pocetViditelnych, poznamkaObrazka, slovoModel } from '../../lib/hladac-vyber';
+import { nacitajHladac, SIZES_KRIDLA } from '../../lib/hladac';
+import { CENOVE_PASMA, DOSTUPNOSTI, TYPY, cenovka, jeSkladom, pocetViditelnych, popisCeny, poznamkaObrazka, slovoPoctu, textStavu } from '../../lib/hladac-vyber';
 import { cesta } from '../../lib/cesta';
+import { sofia } from '../../lib/sofia';
 import { viazat } from '../../lib/typografia';
+import RadTypov from '../RadTypov.astro';
 import ZvacsenieDveri from '../ZvacsenieDveri.astro';
 
 const hladac = await nacitajHladac();
@@ -31,48 +34,50 @@ const skupinyFiltrov = [
   { id: 'cena', nazov: 'Cena kompletu', moznosti: CENOVE_PASMA },
 ];
 
-/**
- * Pás „Skladom, …“ podľa lehoty: akciové sety z letákov do 7 pracovných dní, skladové dvere
- * z katalógu 7 až 10. Za čiarkou sú pevné medzery: úzky pás sa zalomí len za čiarkou.
- */
-const pevne = (text: string) => text.replace(/, (.*)$/, (_, lehota: string) => `, ${lehota.replaceAll(' ', ' ')}`);
-const stavySkladom = lehotySkladom.map(({ dlhy, kratky }) => ({ dlhy: pevne(dlhy), kratky: pevne(kratky) }));
-/** Lehota je spojená pevnými medzerami: na úzkej karte sa pás zalomí za čiarkou, nie uprostred lehoty. */
-const stavObjednavka = `Na objednávku, ${lehotaObjednavka.replaceAll(' ', ' ')}`;
-
 /** Tabuľky pre skript v prehliadači – varianty sa na ne odvolávajú číslom. */
 const udajePreSkript = JSON.stringify({
   dekory: hladac.dekory,
-  obrazky: hladac.obrazky.map((o) => [o.src, o.srcset, o.sirka, o.vyska]),
+  obrazky: hladac.obrazky.map((o) => [o.src, o.srcset, o.sirka, o.vyska, o.detail ? 1 : 0]),
   texty: hladac.texty,
   stitky: hladac.stitky,
   sady: hladac.sady,
+  karty: hladac.karty.map(({ nazov, slovo, typy }) => ({
+    nazov,
+    slovo,
+    // Varianty sú v tabuľke `sady`, miniatúry a ich popis už v rade typov na karte.
+    typy: typy.map(({ varianty: _, miniatura: __, popis: ___, ...typ }) => typ),
+  })),
   bitySkupin: hladac.bitySkupin,
   nazvy: Object.fromEntries(skupinyFiltrov.map((skupina) => [skupina.id, Object.fromEntries(skupina.moznosti.map((m) => [m.id, m.nazov]))])),
-  stav: { skladom: stavySkladom, objednavka: stavObjednavka },
+  stavy: hladac.stavy,
 }).replace(/</g, '\\u003c');
 
 const karty = hladac.karty.map((karta) => {
-  const { vybrany, vzorky, cenaOd } = karta.stav;
+  const typ = karta.typy[karta.stav.zvoleny]!;
+  const { vybrany, vzorky, cenaOd } = karta.stav.typy[karta.stav.zvoleny]!;
   const dekor = hladac.dekory[vybrany.d]!;
-  const vCene = hladac.texty[vybrany.t]!;
+  const obrazok = typ.obrazok >= 0 ? hladac.obrazky[typ.obrazok]! : null;
   const viditelne = pocetViditelnych(vzorky.length);
   return {
     ...karta,
+    typ,
     dekor,
+    obrazok,
     cenaOd,
-    vybrany,
-    jeSet: vCene.startsWith('set'),
-    vCene: `V cene ${vCene.replace(/^(set|komplet): /, '')}${vybrany.k === 3 ? '. Falcové aj bezfalcové.' : ''}`,
+    skladom: jeSkladom(vybrany),
+    pas: textStavu(vybrany, hladac.stavy),
+    ...popisCeny(hladac.texty[vybrany.t]!, vybrany),
     stitok: vybrany.st >= 0 ? hladac.stitky[vybrany.st] : '',
-    viditelne,
+    poznamka: poznamkaObrazka(typ.naObrazku, dekor.n, obrazok?.detail),
     vzorky: vzorky.slice(0, viditelne.pocitac).map((v, i) => ({ dekor: hladac.dekory[v.d]!, lenPocitac: i >= viditelne.mobil })),
     dalsiePocitac: vzorky.length - viditelne.pocitac,
     dalsieMobil: vzorky.length - viditelne.mobil,
+    dalsichSlovo: karta.slovo === 'Farba' ? 'ďalších farieb' : 'ďalších dekorov',
   };
 });
 
 const pocet = karty.length;
+const typov = karty.reduce((spolu, karta) => spolu + karta.typy.length, 0);
 ---
 
 <div class="hladac" data-hladac>
@@ -110,8 +115,8 @@ const pocet = karty.length;
 
   <div class="vysledky__lista" id="vysledky" data-lista>
     <p class="vysledky__pocet" aria-live="polite" aria-atomic="true">
-      <strong data-pocet>{pocet}</strong>
-      <span data-pocet-slovo>{slovoModel(pocet)}</span>
+      <strong data-pocet>{pocet}</strong>{' '}
+      <span data-pocet-slovo>{slovoPoctu(pocet, typov)}</span>
     </p>
     <button type="button" class="tlacidlo tlacidlo--cierne vysledky__filtre" data-otvor-filtre aria-haspopup="dialog">
       Filtre<span data-pocet-filtrov></span>
@@ -134,24 +139,19 @@ const pocet = karty.length;
           <article
             class="karta"
             aria-labelledby={`k-${karta.id}`}
-            data-karta
-            data-model={karta.nazov}
-            data-znacka={karta.znackaId}
-            data-typ={karta.typ}
-            data-poradie={karta.poradie}
-            data-sada={karta.sada}
-            data-na-obrazku={karta.naObrazku}
+            data-karta={karta.id}
+            data-model={karta.typ.doDopytu}
           >
             <div class="karta__javisko">
-              <p class="karta__stav" data-pole="stav" data-skladom={karta.vybrany.s ? '1' : '0'}>
-                <span class="karta__stav-dlhy">{karta.vybrany.s ? stavySkladom[karta.vybrany.s - 1]!.dlhy : stavObjednavka}</span>
-                <span class="karta__stav-kratky">{karta.vybrany.s ? stavySkladom[karta.vybrany.s - 1]!.kratky : stavObjednavka}</span>
+              <p class="karta__stav" data-pole="stav" data-skladom={karta.skladom ? '1' : '0'}>
+                <span class="karta__stav-dlhy">{karta.pas.dlhy}</span>
+                <span class="karta__stav-kratky">{karta.pas.kratky}</span>
               </p>
               <p class="karta__stitok" data-pole="stitok" data-na-obrazku hidden={!karta.stitok}>
                 {karta.stitok}
               </p>
-              <p class="karta__zvislo" aria-hidden="true" data-pole="zvislo" data-dlhy={karta.naObrazku.length > 15 ? '' : undefined}>
-                {karta.naObrazku}
+              <p class="karta__zvislo" aria-hidden="true" data-pole="zvislo" data-dlhy={karta.typ.naObrazku.length > 15 ? '' : undefined}>
+                {karta.typ.naObrazku}
               </p>
               {karta.obrazok ? (
                 <div class="karta__kridlo" data-kridlo style={`aspect-ratio: ${karta.obrazok.sirka} / ${karta.obrazok.vyska}`}>
@@ -161,7 +161,7 @@ const pocet = karty.length;
                     sizes={SIZES_KRIDLA}
                     width={karta.obrazok.sirka}
                     height={karta.obrazok.vyska}
-                    alt={karta.naObrazku ? `${karta.nazov}, dekor ${karta.naObrazku}` : karta.nazov}
+                    alt={karta.typ.naObrazku ? `${karta.typ.nazov}, ${karta.slovo.toLowerCase()} ${karta.typ.naObrazku}` : karta.typ.nazov}
                     loading={i < 4 ? 'eager' : 'lazy'}
                     decoding="async"
                   />
@@ -170,7 +170,7 @@ const pocet = karty.length;
                 <div class="karta__kridlo karta__kridlo--chyba" data-kridlo data-bez-obrazka />
               )}
               {karta.obrazok && (
-                <button type="button" class="zvacsit karta__zvacsit" aria-label={`Zväčšiť obrázok – ${karta.nazov}`} data-zvacsit data-na-obrazku hidden>
+                <button type="button" class="zvacsit karta__zvacsit" aria-label={`Zväčšiť obrázok – ${karta.typ.nazov}`} data-zvacsit data-na-obrazku hidden>
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="10.5" cy="10.5" r="6" />
                     <path d="M15 15l5 5M10.5 8v5M8 10.5h5" />
@@ -184,17 +184,18 @@ const pocet = karty.length;
                 </span>
               )}
               <p class="karta__cenovka" data-na-obrazku>
-                <span class="karta__cenovka-popis" data-pole="druh-ceny">{karta.jeSet ? 'set od' : 'komplet od'}</span>
+                <span class="karta__cenovka-popis" data-pole="druh-ceny">{karta.druh}</span>
                 <strong aria-hidden="true" data-pole="cena">{cenovka(karta.cenaOd)}</strong>
                 <span class="len-pre-citacky" data-pole="cena-citacky">{karta.cenaOd} €</span>
                 <span class="karta__cenovka-popis">s DPH</span>
               </p>
             </div>
             <div class="karta__text">
-              <p class="popisok">{karta.typText ? `${karta.znacka} · ${karta.typText}` : karta.znacka}</p>
-              <h2 id={`k-${karta.id}`}>{karta.nazov}</h2>
+              <p class="popisok" data-pole="popisok">{karta.typ.popisok}</p>
+              <h2 id={`k-${karta.id}`} data-pole="nazov">{karta.typ.nazov}</h2>
+              {karta.typy.length > 1 && <RadTypov nazov={karta.nazov} typy={karta.typy} zvoleny={karta.typ.id} />}
               <p class="karta__vcene" data-pole="vcene">{karta.vCene}</p>
-              <div class="karta__dekory" role="group" aria-label={`Dekor modelu ${karta.nazov}`} data-dekory>
+              <div class="karta__dekory" role="group" aria-label={`${karta.slovo} modelu ${karta.typ.nazov}`} data-dekory>
                 {karta.vzorky.map(({ dekor, lenPocitac }, j) => (
                   <button
                     type="button"
@@ -210,28 +211,30 @@ const pocet = karty.length;
                 {karta.dalsiePocitac > 0 && (
                   <button type="button" class="vzorka vzorka--dalsie vzorka--len-pocitac" data-dalsie>
                     +{karta.dalsiePocitac}
-                    <span class="len-pre-citacky"> ďalších dekorov</span>
+                    <span class="len-pre-citacky">{` ${karta.dalsichSlovo}`}</span>
                   </button>
                 )}
                 {karta.dalsieMobil > 0 && (
                   <button type="button" class="vzorka vzorka--dalsie vzorka--len-mobil" data-dalsie>
                     +{karta.dalsieMobil}
-                    <span class="len-pre-citacky"> ďalších dekorov</span>
+                    <span class="len-pre-citacky">{` ${karta.dalsichSlovo}`}</span>
                   </button>
                 )}
               </div>
               <p class="karta__dekor">
-                Dekor: <strong data-pole="dekor">{karta.dekor.n}</strong>
+                {karta.slovo}: <strong data-pole="dekor">{karta.dekor.n}</strong>
               </p>
-              <p class="karta__naobrazku" data-pole="na-obrazku" hidden={!poznamkaObrazka(karta.naObrazku, karta.dekor.n)}>
-                {poznamkaObrazka(karta.naObrazku, karta.dekor.n)}
+              {karta.typy.length > 1 && <p class="karta__poznamka-typu" data-pole="poznamka-typu" hidden />}
+              <p class="karta__naobrazku" data-pole="na-obrazku" hidden={!karta.poznamka}>
+                {karta.poznamka}
               </p>
               <p class="karta__odtlacky" data-pole="odtlacky" hidden={karta.dekor.a !== 1}>
                 Nevidno odtlačky prstov
               </p>
               <button type="button" class="tlacidlo tlacidlo--cierne karta__tlacidlo do-dopytu" data-pridat data-dekor={karta.dekor.n}>
-                <span data-pridat-text>Pridať do dopytu</span><span class="len-pre-citacky"> – {karta.nazov}</span>
+                <span data-pridat-text>Pridať do dopytu</span><span class="len-pre-citacky"> – <span data-pole="nazov">{karta.typ.nazov}</span></span>
               </button>
+              {karta.odkaz && <a class="karta__odkaz" href={cesta(karta.odkaz.kam)}>{karta.odkaz.text}</a>}
             </div>
           </article>
         </li>
@@ -249,7 +252,7 @@ const pocet = karty.length;
 
   <p class="vysledky__pata">
     {viazat(vetaPodCenami)}
-    {` Ceny sú z vydania ${vydanieKatalogu} a z letákov Nová akcia, aktualizované ${cenyAktualizovane}.`}
+    {` Ceny sú z vydania ${vydanieKatalogu} a z letákov Nová akcia, aktualizované ${cenyAktualizovane}. Dvere SOFIA majú vlastný cenník${sofia.platnostCennika && ` platný od ${sofia.platnostCennika}`}.`}
   </p>
   <p class="vysledky__viac">
     <a href={cesta('katalogy/')}>Viac modelov nájdete v katalógoch</a>
@@ -265,7 +268,7 @@ const pocet = karty.length;
       <button type="button" class="zrusit" data-zrusit disabled>Zrušiť filtre</button>
       <button type="button" class="tlacidlo tlacidlo--zlte" data-zavri-filtre>
         Zobraziť <span data-pocet>{pocet}</span>
-        <span data-pocet-slovo>{slovoModel(pocet)}</span>
+        <span data-pocet-dveri>{slovoPoctu(pocet, pocet)}</span>
       </button>
     </div>
   </dialog>
@@ -534,6 +537,8 @@ const pocet = karty.length;
   .hladac .karta {
     --vyska-kridla: 10.5rem;
     display: grid;
+    /* Rad typov sa posúva vnútri karty, kartu nesmie roztiahnuť. */
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     min-width: 0;
     background: var(--papier);
@@ -641,6 +646,12 @@ const pocet = karty.length;
     inset: 0;
     width: 100%;
     height: 100%;
+  }
+
+  /* Detail namiesto celých dverí (SOFIA Retro) vyplní krídlo tak, aby bolo vidno kazetu. */
+  .hladac .karta__kridlo img[data-detail] {
+    object-fit: cover;
+    object-position: 12% 50%;
   }
 
   /* Model bez obrázka: prázdne krídlo (nemalo by sa stať – stráži to kontrolný skript). */
@@ -818,6 +829,28 @@ const pocet = karty.length;
     font-size: var(--text-maly);
     line-height: 1.3;
     color: #33373b;
+  }
+
+  /* Rad typov siaha od kraja po kraj karty. */
+  .hladac .typy {
+    --typy-okraj: var(--r-2);
+  }
+
+  /* Nenápadná veta, keď zvolený typ nemá dekor, ktorý si človek vybral. */
+  .hladac .karta__poznamka-typu {
+    padding-left: 0.5rem;
+    border-left: 3px solid var(--zlta);
+    font-size: var(--text-maly);
+    line-height: 1.3;
+    color: #33373b;
+  }
+
+  .hladac .karta__odkaz {
+    padding-block: 0.25rem;
+    font-size: 0.9375rem;
+    font-weight: 650;
+    text-align: center;
+    text-underline-offset: 0.2em;
   }
 
   .hladac .karta__dekory {
@@ -1036,6 +1069,14 @@ const pocet = karty.length;
       padding: var(--r-4);
     }
 
+    .hladac .typy {
+      --typy-okraj: var(--r-4);
+    }
+
+    .hladac .karta__odkaz {
+      align-self: start;
+    }
+
     .hladac .karta .popisok {
       font-size: var(--text-maly);
     }
@@ -1128,7 +1169,7 @@ const pocet = karty.length;
 
 <script>
   /**
-   * Filtrovanie, radenie a prepínanie dekorov. Pravidlá sú v src/lib/hladac-vyber.ts –
+   * Filtrovanie, radenie a prepínanie typov a dekorov. Pravidlá sú v src/lib/hladac-vyber.ts –
    * tie isté použila stránka pri zostavení, takže prvé vykreslenie sedí s tým,
    * čo by vypočítal skript.
    */
@@ -1137,52 +1178,72 @@ const pocet = karty.length;
     cenovka,
     filtreDoAdresy,
     filtreZAdresy,
-    modelVyhovuje,
+    jeSkladom,
     pocetFiltrov,
     pocetViditelnych,
+    popisCeny,
     poznamkaObrazka,
+    poznamkaTypu,
     prazdneFiltre,
-    slovoModel,
+    slovoPoctu,
     stavKarty,
+    stavPoPrepnuti,
+    stavRodiny,
+    textStavu,
     zoZapisu,
     type DekorTabulky,
     type Filtre,
     type SkupinaFiltra,
     type StavKarty,
-    type TypDveri,
+    type StavRodiny,
+    type TextyStavov,
+    type TypVRodine,
     type Variant,
     type VariantZapis,
     type Zoradenie,
   } from '../../lib/hladac-vyber';
   import { nastavDekor } from '../../lib/do-dopytu';
+  import { pripravRad, type RadTypov } from '../../lib/rad-typov';
   import { pripravZvacsenie, type PolozkaOkna } from '../../lib/zvacsenie';
+
+  /** Typ na karte; `obrazok` a `sada` sú poradia v tabuľkách. */
+  interface Typ extends TypVRodine {
+    doDopytu: string;
+    popisok: string;
+    obrazok: number;
+    sada: number;
+  }
 
   interface Udaje {
     dekory: DekorTabulky[];
-    obrazky: [string, string, number, number][];
+    /** Adresa, varianty šírok, šírka, výška, 1 = len detail dverí. */
+    obrazky: [string, string, number, number, number][];
     texty: string[];
     stitky: string[];
     sady: VariantZapis[][];
+    karty: { nazov: string; slovo: 'Dekor' | 'Farba'; typy: Typ[] }[];
     bitySkupin: Record<string, number>;
     nazvy: Record<SkupinaFiltra, Record<string, string>>;
-    stav: { skladom: { dlhy: string; kratky: string }[]; objednavka: string };
+    stavy: TextyStavov;
   }
 
   interface Karta {
     prvok: HTMLElement;
     polozka: HTMLElement;
-    nazov: string;
-    znacka: string;
-    typ: TypDveri;
-    poradie: number;
-    varianty: Variant[];
-    /** Dekor, v ktorom sú dvere na obrázku, s ktorým bola karta zostavená. */
-    povodneNaObrazku: string;
+    slovo: 'Dekor' | 'Farba';
+    typy: Typ[];
+    rad: RadTypov | null;
+    /** Stav rodiny pri zvolených filtroch, `null` = karta je skrytá. */
+    stav: StavRodiny | null;
+    /** Typ, ktorý si vybral človek, -1 = ešte žiadny. Platí, kým vyhovuje filtrom. */
+    rucnyTyp: number;
+    /** Dekor, ktorý si vybral človek – pri prepínaní typov sa hľadá v každom z nich. */
+    rucnyDekor: string;
+    /** Čo je práve na karte. */
+    typ: Typ;
+    ponuka: StavKarty;
+    vybrany: Variant;
     naObrazku: string;
-    /** Dekor zvolený pri zostavení – pri ilustračnom obrázku (dekor na ňom nepoznáme) sa veľká vzorka ukáže až pri inom. */
-    vychodiskovyDekor: string;
-    stav: StavKarty | null;
-    vybrany: Variant | null;
     rozbalene: boolean;
   }
 
@@ -1215,32 +1276,49 @@ const pocet = karty.length;
       string[]
     >;
 
-    const karty: Karta[] = [...zoznam.querySelectorAll<HTMLElement>('[data-karta]')].map((prvok) => {
-      const d = prvok.dataset;
+    /** Karty v poradí, v akom boli zostavené, v stave, v akom ich vykreslilo zostavenie. */
+    const karty: Karta[] = [...zoznam.querySelectorAll<HTMLElement>('[data-karta]')].map((prvok, i) => {
+      const { slovo, typy: zaznamy } = udaje.karty[i]!;
+      const typy = zaznamy.map((typ) => ({ ...typ, varianty: sady[typ.sada]! }));
+      const stav = stavRodiny(typy, prazdneFiltre(), udaje.dekory, udaje.bitySkupin)!;
+      const typ = typy[stav.zvoleny]!;
+      const ponuka = stav.typy[stav.zvoleny]!;
+      const rad = prvok.querySelector<HTMLElement>('[data-typy]');
       return {
         prvok,
         polozka: prvok.parentElement as HTMLElement,
-        nazov: d.model ?? '',
-        znacka: d.znacka ?? '',
-        typ: (d.typ ?? '') as TypDveri,
-        poradie: Number(d.poradie),
-        varianty: sady[Number(d.sada)] ?? [],
-        povodneNaObrazku: d.naObrazku ?? '',
-        naObrazku: d.naObrazku ?? '',
-        vychodiskovyDekor: prvok.querySelector('[data-pole="dekor"]')?.textContent?.trim() ?? '',
-        stav: null,
-        vybrany: null,
+        slovo,
+        typy,
+        rad: rad && pripravRad(rad),
+        stav,
+        rucnyTyp: -1,
+        rucnyDekor: '',
+        typ,
+        ponuka,
+        vybrany: ponuka.vybrany,
+        naObrazku: typ.naObrazku,
         rozbalene: false,
       };
     });
     const kartaPodlaPrvku = new Map(karty.map((karta) => [karta.prvok, karta]));
+    /** Karta, na ktorej si človek naposledy vybral typ – ten je v adrese stránky. */
+    let naposledy: Karta | null = null;
 
     let filtre: Filtre = prazdneFiltre();
     let zoradenie: Zoradenie = 'najpredavanejsie';
 
     // ---------- karta ----------
 
+    /** Detail (SOFIA Retro) má na karte tvar celých dverí, ako ostatné typy SOFIA. */
+    const TVAR_DVERI = '632 / 1368';
+
     const pole = (karta: Karta, nazov: string) => karta.prvok.querySelector<HTMLElement>(`[data-pole="${nazov}"]`);
+    const nastavText = (karta: Karta, nazov: string, text: string) => {
+      for (const prvok of karta.prvok.querySelectorAll<HTMLElement>(`[data-pole="${nazov}"]`)) if (prvok.textContent !== text) prvok.textContent = text;
+    };
+    const jeDetail = (karta: Karta) => udaje.obrazky[karta.typ.obrazok]?.[4] === 1;
+    /** Dekor, s ktorým sa typ ukáže bez filtrov – pri ilustračnom obrázku, na ktorom dekor nepoznáme. */
+    const vychodiskovyDekor = (typ: Typ) => udaje.dekory[stavKarty(typ.varianty, prazdneFiltre(), udaje.dekory, udaje.bitySkupin, typ.naObrazku)!.vybrany.d]!.n;
 
     function tlacidloVzorky(variant: Variant, index: number, vybrana: boolean, lenPocitac: boolean): HTMLButtonElement {
       const dekor = udaje.dekory[variant.d]!;
@@ -1271,7 +1349,7 @@ const pocet = karty.length;
       return tlacidlo;
     }
 
-    function tlacidloDalsie(pocet: number, trieda: string): HTMLButtonElement {
+    function tlacidloDalsie(pocet: number, trieda: string, slovo: Karta['slovo']): HTMLButtonElement {
       const tlacidlo = document.createElement('button');
       tlacidlo.type = 'button';
       tlacidlo.className = `vzorka vzorka--dalsie ${trieda}`;
@@ -1279,7 +1357,7 @@ const pocet = karty.length;
       tlacidlo.textContent = `+${pocet}`;
       const popis = document.createElement('span');
       popis.className = 'len-pre-citacky';
-      popis.textContent = ' ďalších dekorov';
+      popis.textContent = slovo === 'Farba' ? ' ďalších farieb' : ' ďalších dekorov';
       tlacidlo.append(popis);
       return tlacidlo;
     }
@@ -1287,30 +1365,37 @@ const pocet = karty.length;
     /** Vzorky dekorov na karte: prvé štyri až päť, ostatné po rozbalení. */
     function vykresliVzorky(karta: Karta) {
       const miesto = karta.prvok.querySelector<HTMLElement>('[data-dekory]');
-      if (!miesto || !karta.stav) return;
-      const { vzorky } = karta.stav;
+      if (!miesto) return;
+      const { vzorky } = karta.ponuka;
+      miesto.setAttribute('aria-label', `${karta.slovo} modelu ${karta.typ.nazov}`);
       const viditelne = pocetViditelnych(vzorky.length);
       const kolko = karta.rozbalene ? vzorky.length : viditelne.pocitac;
       const prvky: HTMLElement[] = vzorky
         .slice(0, kolko)
         .map((variant, i) => tlacidloVzorky(variant, i, variant === karta.vybrany, !karta.rozbalene && i >= viditelne.mobil));
       if (!karta.rozbalene) {
-        if (vzorky.length > viditelne.pocitac) prvky.push(tlacidloDalsie(vzorky.length - viditelne.pocitac, 'vzorka--len-pocitac'));
-        if (vzorky.length > viditelne.mobil) prvky.push(tlacidloDalsie(vzorky.length - viditelne.mobil, 'vzorka--len-mobil'));
+        if (vzorky.length > viditelne.pocitac) prvky.push(tlacidloDalsie(vzorky.length - viditelne.pocitac, 'vzorka--len-pocitac', karta.slovo));
+        if (vzorky.length > viditelne.mobil) prvky.push(tlacidloDalsie(vzorky.length - viditelne.mobil, 'vzorka--len-mobil', karta.slovo));
       }
       miesto.replaceChildren(...prvky);
     }
 
-    /** Obrázok krídla v dekore, ktorý má vlastnú fotku: nový sa zasunie sprava cez starý. */
-    function zmenObrazok(karta: Karta, variant: Variant, plynulo: boolean) {
+    /** Obrázok krídla (iný typ alebo dekor s vlastnou fotkou): nový sa zasunie sprava cez starý. */
+    function zmenObrazok(karta: Karta, poradie: number, plynulo: boolean) {
       const kridlo = karta.prvok.querySelector<HTMLElement>('[data-kridlo]');
-      const zaznam = udaje.obrazky[variant.o];
+      const zaznam = udaje.obrazky[poradie];
       if (!kridlo || !zaznam) return;
-      const [src, srcset, sirka, vyska] = zaznam;
+      const [src, srcset, sirka, vyska, detail] = zaznam;
       const stare = [...kridlo.querySelectorAll('img')];
-      if (stare.at(-1)?.getAttribute('src') === src) return;
+      const alt = karta.naObrazku ? `${karta.typ.nazov}, ${karta.slovo.toLowerCase()} ${karta.naObrazku}` : karta.typ.nazov;
+      if (stare.at(-1)?.getAttribute('src') === src) {
+        stare.at(-1)!.alt = alt;
+        return;
+      }
       const novy = document.createElement('img');
-      novy.alt = `${karta.nazov}, dekor ${udaje.dekory[variant.d]!.n}`;
+      novy.alt = alt;
+      if (detail) novy.dataset.detail = '';
+      if (!plynulo) novy.loading = 'lazy';
       novy.sizes = stare[0]?.sizes ?? '';
       novy.srcset = srcset;
       novy.src = src;
@@ -1319,7 +1404,7 @@ const pocet = karty.length;
       novy.decoding = 'async';
       const dokonci = () => {
         novy.classList.remove('prichadza', 'je-tu');
-        kridlo.style.aspectRatio = `${sirka} / ${vyska}`;
+        kridlo.style.aspectRatio = detail ? TVAR_DVERI : `${sirka} / ${vyska}`;
         for (const obrazok of stare) obrazok.remove();
       };
       if (!plynulo || bezPohybu.matches) {
@@ -1344,19 +1429,21 @@ const pocet = karty.length;
       }
     }
 
-    /**
-     * Veľká vzorka pri dverách: ukáže zvolený dekor, keď obrázok dverí ostáva v inom dekore.
-     * Pri modeloch, ktorým sa obrázok krídla mení, sa neukáže.
-     */
-    function velkaVzorka(karta: Karta, variant: Variant, plynulo: boolean) {
+    /** Vzorka zvoleného dekoru, keď ho na obrázku dverí nevidno; inak `null`. */
+    function vzorkaKDveram(karta: Karta): DekorTabulky | null {
+      const dekor = udaje.dekory[karta.vybrany.d]!;
+      const naFotke = karta.naObrazku || vychodiskovyDekor(karta.typ);
+      return karta.vybrany.o < 0 && dekor.v !== '' && dekor.n !== naFotke ? dekor : null;
+    }
+
+    /** Veľká vzorka visí pri dverách, keď obrázok ostáva v inom dekore, než je zvolený. */
+    function velkaVzorka(karta: Karta, plynulo: boolean) {
       const vzorka = karta.prvok.querySelector<HTMLElement>('[data-velka-vzorka]');
       const miesto = vzorka?.querySelector<HTMLElement>('[data-velka-vzorka-obrazok]');
       const nazov = vzorka?.querySelector<HTMLElement>('[data-velka-vzorka-nazov]');
       if (!vzorka || !miesto || !nazov) return;
-      const dekor = udaje.dekory[variant.d]!;
-      const naFotke = karta.naObrazku || karta.vychodiskovyDekor;
-      const ukazat = variant.o < 0 && dekor.v !== '' && dekor.n !== naFotke;
-      if (!ukazat) {
+      const dekor = vzorkaKDveram(karta);
+      if (!dekor) {
         if (!plynulo || bezPohybu.matches) miesto.replaceChildren();
         delete vzorka.dataset.ukazana;
         return;
@@ -1393,49 +1480,42 @@ const pocet = karty.length;
     }
 
     /**
-     * Nastaví na karte vybraný dekor. `cena` je cena na cenovke: pri prvom
-     * zobrazení najnižšia cena modelu („od“), po kliknutí na vzorku cena dekoru.
+     * Nastaví na karte vybraný dekor zvoleného typu. `cena` je cena na cenovke: kým si človek
+     * dekor nevybral, najnižšia cena typu („od“), po kliknutí na vzorku cena dekoru.
      */
     function vyber(karta: Karta, variant: Variant, cena: number, plynulo: boolean) {
       karta.vybrany = variant;
       const dekor = udaje.dekory[variant.d]!;
-      const vCene = udaje.texty[variant.t] ?? '';
+      const { druh, vCene } = popisCeny(udaje.texty[variant.t] ?? '', variant);
 
       if (variant.o >= 0) {
-        zmenObrazok(karta, variant, plynulo);
         karta.naObrazku = dekor.n;
+        zmenObrazok(karta, variant.o, plynulo);
       }
-      velkaVzorka(karta, variant, plynulo);
+      velkaVzorka(karta, plynulo);
 
-      const nastav = (nazov: string, text: string) => {
-        const prvok = pole(karta, nazov);
-        if (prvok && prvok.textContent !== text) prvok.textContent = text;
-      };
       const stav = pole(karta, 'stav');
       if (stav) {
-        stav.dataset.skladom = variant.s ? '1' : '0';
-        const [dlhy, kratky] = stav.children;
-        if (dlhy) dlhy.textContent = variant.s ? udaje.stav.skladom[variant.s - 1]!.dlhy : udaje.stav.objednavka;
-        if (kratky) kratky.textContent = variant.s ? udaje.stav.skladom[variant.s - 1]!.kratky : udaje.stav.objednavka;
+        const { dlhy, kratky } = textStavu(variant, udaje.stavy);
+        stav.dataset.skladom = jeSkladom(variant) ? '1' : '0';
+        stav.children[0]!.textContent = dlhy;
+        stav.children[1]!.textContent = kratky;
       }
       const stitok = pole(karta, 'stitok');
       if (stitok) {
         stitok.hidden = variant.st < 0;
         stitok.textContent = udaje.stitky[variant.st] ?? '';
       }
-      const zvislo = pole(karta, 'zvislo');
-      if (zvislo) {
-        zvislo.textContent = karta.naObrazku;
-        zvislo.toggleAttribute('data-dlhy', karta.naObrazku.length > 15);
-      }
-      nastav('druh-ceny', vCene.startsWith('set') ? 'set od' : 'komplet od');
-      nastav('cena', cenovka(cena));
-      nastav('cena-citacky', `${cena} €`);
-      nastav('vcene', `V cene ${vCene.replace(/^(set|komplet): /, '')}${variant.k === 3 ? '. Falcové aj bezfalcové.' : ''}`);
-      nastav('dekor', dekor.n);
+      nastavText(karta, 'zvislo', karta.naObrazku);
+      pole(karta, 'zvislo')?.toggleAttribute('data-dlhy', karta.naObrazku.length > 15);
+      nastavText(karta, 'druh-ceny', druh);
+      nastavText(karta, 'cena', cenovka(cena));
+      nastavText(karta, 'cena-citacky', `${cena} €`);
+      nastavText(karta, 'vcene', vCene);
+      nastavText(karta, 'dekor', dekor.n);
       const poznamka = pole(karta, 'na-obrazku');
       if (poznamka) {
-        const veta = poznamkaObrazka(karta.naObrazku, dekor.n);
+        const veta = poznamkaObrazka(karta.naObrazku, dekor.n, jeDetail(karta));
         poznamka.hidden = !veta;
         poznamka.textContent = veta;
       }
@@ -1444,9 +1524,64 @@ const pocet = karty.length;
       nastavDekor(karta.prvok.querySelector<HTMLElement>('[data-pridat]'), dekor.n);
 
       for (const tlacidlo of karta.prvok.querySelectorAll<HTMLButtonElement>('[data-vzorka]')) {
-        tlacidlo.setAttribute('aria-pressed', String(karta.stav?.vzorky[Number(tlacidlo.dataset.vzorka)] === variant));
+        tlacidlo.setAttribute('aria-pressed', String(karta.ponuka.vzorky[Number(tlacidlo.dataset.vzorka)] === variant));
       }
     }
+
+    /** Ukáže na karte typ: názov, obrázok, ponuku dekorov a cenu. */
+    function ukazTyp(karta: Karta, index: number, ponuka: StavKarty, cena: number, plynulo: boolean) {
+      const iny = karta.typ !== karta.typy[index];
+      const typ = karta.typy[index]!;
+      karta.typ = typ;
+      karta.ponuka = ponuka;
+      karta.vybrany = ponuka.vybrany;
+      karta.rozbalene = false;
+      if (iny) {
+        karta.prvok.dataset.model = typ.doDopytu;
+        nastavText(karta, 'popisok', typ.popisok);
+        nastavText(karta, 'nazov', typ.nazov);
+        karta.prvok.querySelector('[data-zvacsit]')?.setAttribute('aria-label', `Zväčšiť obrázok – ${typ.nazov}`);
+        karta.naObrazku = typ.naObrazku;
+        if (ponuka.vybrany.o < 0) zmenObrazok(karta, typ.obrazok, plynulo);
+      }
+      karta.rad?.oznac(typ.id, new Set(karta.typy.filter((_, i) => !karta.stav?.typy[i]).map((t) => t.id)));
+      const poznamka = pole(karta, 'poznamka-typu');
+      if (poznamka) poznamka.hidden = true;
+      vykresliVzorky(karta);
+      vyber(karta, ponuka.vybrany, cena, plynulo);
+    }
+
+    /**
+     * Človek klikol na typ. Dekor, ktorý si predtým vybral, ostáva, ak ho nový typ má. Kým si
+     * nevybral, ukáže sa typ tak, ako keby bol na karte prvý (dekor z obrázka, skladom pred objednávkou).
+     */
+    function prepniTyp(karta: Karta, index: number) {
+      if (index < 0 || karta.typ === karta.typy[index]) return;
+      const { stav, maDekor } = stavPoPrepnuti(karta.typy[index]!, karta.stav?.typy[index] ?? null, karta.rucnyDekor, udaje.dekory, udaje.bitySkupin);
+      karta.rucnyTyp = index;
+      naposledy = karta;
+      ukazTyp(karta, index, stav, maDekor ? stav.vybrany.c : stav.cenaOd, true);
+
+      const ukazany = udaje.dekory[stav.vybrany.d]!.n;
+      const poznamka = pole(karta, 'poznamka-typu')!;
+      const veta = karta.rucnyDekor && !maDekor ? poznamkaTypu(karta.rucnyDekor, ukazany, karta.slovo) : '';
+      poznamka.hidden = !veta;
+      poznamka.textContent = veta;
+      oznam.textContent = `${opisKarty(karta)} ${veta}`.trim();
+      zapisAdresu(true);
+    }
+
+    /** Človek klikol na vzorku dekoru. */
+    function prepniDekor(karta: Karta, variant: Variant) {
+      karta.rucnyDekor = udaje.dekory[variant.d]!.n;
+      const poznamka = pole(karta, 'poznamka-typu');
+      if (poznamka) poznamka.hidden = true;
+      vyber(karta, variant, variant.c, true);
+      oznam.textContent = opisKarty(karta);
+    }
+
+    const opisKarty = (karta: Karta) =>
+      `${karta.typ.nazov}, ${karta.slovo.toLowerCase()} ${udaje.dekory[karta.vybrany.d]!.n}: ${textStavu(karta.vybrany, udaje.stavy).dlhy}, od ${pole(karta, 'cena-citacky')?.textContent ?? ''}.`;
 
     // ---------- zväčšenie dverí ----------
 
@@ -1458,19 +1593,18 @@ const pocet = karty.length;
       if (hotova) return hotova;
       const polozka: PolozkaOkna = {
         udaje() {
-          karta.stav ??= stavKarty(karta.varianty, filtre, udaje.dekory, udaje.bitySkupin, karta.povodneNaObrazku);
-          const stav = karta.stav!;
-          const variant = karta.vybrany ?? stav.vybrany;
+          const variant = karta.vybrany;
           const dekor = udaje.dekory[variant.d]!;
+          const vzorka = vzorkaKDveram(karta);
           const obrazky = karta.prvok.querySelectorAll<HTMLImageElement>('[data-kridlo] img');
           const obrazok = obrazky[obrazky.length - 1]!;
-          const vCene = udaje.texty[variant.t] ?? '';
-          const naFotke = karta.naObrazku || karta.vychodiskovyDekor;
+          const cena = pole(karta, 'cena-citacky')?.textContent ?? '';
+          const { druh, vCene } = popisCeny(udaje.texty[variant.t] ?? '', variant);
           return {
-            nazov: karta.nazov,
-            popisok: karta.prvok.querySelector('.popisok')?.textContent?.trim() ?? '',
-            stav: variant.s ? udaje.stav.skladom[variant.s - 1]!.dlhy : udaje.stav.objednavka,
-            skladom: variant.s > 0,
+            nazov: karta.typ.nazov,
+            popisok: karta.typ.popisok,
+            stav: textStavu(variant, udaje.stavy).dlhy,
+            skladom: jeSkladom(variant),
             stitok: udaje.stitky[variant.st] ?? '',
             obrazok: {
               src: obrazok.getAttribute('src') ?? '',
@@ -1481,29 +1615,35 @@ const pocet = karty.length;
             },
             nahlad: obrazok.currentSrc || obrazok.src,
             naObrazku: karta.naObrazku,
-            velkaVzorka: variant.o < 0 && dekor.v !== '' && dekor.n !== naFotke ? { src: dekor.v, nazov: dekor.n } : null,
-            dekory: stav.vzorky.map((v) => ({ nazov: udaje.dekory[v.d]!.n, vzorka: udaje.dekory[v.d]!.v })),
-            vybrany: stav.vzorky.indexOf(variant),
-            cenovka: { popis: pole(karta, 'druh-ceny')?.textContent ?? '', cena: pole(karta, 'cena')?.textContent ?? '' },
+            velkaVzorka: vzorka && { src: vzorka.v, nazov: vzorka.n },
+            rad: karta.rad?.prvok ?? null,
+            slovo: karta.slovo,
+            dekory: karta.ponuka.vzorky.map((v) => ({ nazov: udaje.dekory[v.d]!.n, vzorka: udaje.dekory[v.d]!.v })),
+            vybrany: karta.ponuka.vzorky.indexOf(variant),
+            cenovka: { popis: druh, cena: pole(karta, 'cena')?.textContent ?? '' },
             riadky: [
-              ['Dekor', dekor.n],
-              ['V cene', `${vCene.replace(/^(set|komplet): /, '')}${variant.k === 3 ? '. Falcové aj bezfalcové.' : ''}`],
-              [vCene.startsWith('set') ? 'Cena setu' : 'Cena kompletu', `od ${pole(karta, 'cena-citacky')?.textContent ?? ''} s DPH`],
+              [karta.slovo, dekor.n],
+              ['V cene', vCene.replace(/^V cene /, '')],
+              [druh === 'set od' ? 'Cena setu' : 'Cena kompletu', `od ${cena} s DPH`],
             ],
-            poznamky: [poznamkaObrazka(karta.naObrazku, dekor.n), dekor.a === 1 ? 'Nevidno odtlačky prstov' : ''].filter(Boolean),
+            poznamky: [
+              pole(karta, 'poznamka-typu')?.hidden === false ? pole(karta, 'poznamka-typu')!.textContent! : '',
+              poznamkaObrazka(karta.naObrazku, dekor.n, jeDetail(karta)),
+              dekor.a === 1 ? 'Nevidno odtlačky prstov' : '',
+            ].filter(Boolean),
           };
         },
+        vyberTyp: (id) => prepniTyp(karta, karta.typy.findIndex((typ) => typ.id === id)),
         vyberDekor(index) {
-          const stav = karta.stav;
-          const variant = stav?.vzorky[index];
-          if (!stav || !variant || variant === karta.vybrany) return;
+          const variant = karta.ponuka.vzorky[index];
+          if (!variant || variant === karta.vybrany) return;
           // Zvolený dekor musí byť vidno aj na karte – skryté vzorky („+2“) sa rozbalia.
-          const viditelne = pocetViditelnych(stav.vzorky.length);
+          const viditelne = pocetViditelnych(karta.ponuka.vzorky.length);
           if (!karta.rozbalene && index >= (pocitac.matches ? viditelne.pocitac : viditelne.mobil)) {
             karta.rozbalene = true;
             vykresliVzorky(karta);
           }
-          vyber(karta, variant, variant.c, true);
+          prepniDekor(karta, variant);
         },
         kridlo: () => karta.prvok.querySelector<HTMLElement>('[data-kridlo]'),
         spat: () => karta.prvok.querySelector<HTMLElement>('[data-zvacsit]'),
@@ -1527,39 +1667,47 @@ const pocet = karty.length;
 
     // ---------- filtre ----------
 
+    /** Filtre, zoradenie a naposledy zvolený typ do adresy. Prepnutie typu nie je nový krok v histórii. */
+    function zapisAdresu(nahradit = false) {
+      const typ = naposledy?.stav && naposledy.typ === naposledy.typy[naposledy.rucnyTyp] ? naposledy.typ.id : '';
+      const adresa = `${window.location.pathname}${filtreDoAdresy(filtre, zoradenie, typ)}`;
+      if (adresa === `${window.location.pathname}${window.location.search}`) return;
+      if (nahradit) window.history.replaceState(null, '', adresa);
+      else window.history.pushState(null, '', adresa);
+    }
+
     function pouzi({ doAdresy = true, skrolovat = true } = {}) {
       let pocet = 0;
+      let typov = 0;
       for (const karta of karty) {
-        // Výber dekoru sa riadi obrázkom, s ktorým bola karta zostavená (nie tým, na čo sa medzitým kliklo).
-        const stav = modelVyhovuje(karta.typ, karta.znacka, filtre)
-          ? stavKarty(karta.varianty, filtre, udaje.dekory, udaje.bitySkupin, karta.povodneNaObrazku)
-          : null;
-        karta.stav = stav;
-        karta.polozka.hidden = !stav;
-        if (!stav) continue;
+        karta.stav = stavRodiny(karta.typy, filtre, udaje.dekory, udaje.bitySkupin, karta.rucnyTyp);
+        karta.polozka.hidden = !karta.stav;
+        if (!karta.stav) continue;
         pocet += 1;
-        karta.rozbalene = false;
-        karta.vybrany = stav.vybrany;
-        vykresliVzorky(karta);
-        vyber(karta, stav.vybrany, stav.cenaOd, false);
+        typov += karta.stav.typy.filter(Boolean).length;
+        karta.rucnyDekor = '';
+        const ponuka = karta.stav.typy[karta.stav.zvoleny]!;
+        ukazTyp(karta, karta.stav.zvoleny, ponuka, ponuka.cenaOd, false);
       }
 
       // Poradie: najpredávanejšie (ako pri zostavení) alebo od najlacnejších;
       // vchodové dvere do bytu sú vždy na konci.
+      const jeVchodova = (karta: Karta) => Number(karta.typ.typ === 'vchodove');
       const zoradene = [...karty].sort((a, b) => {
         if (zoradenie === 'cena') {
-          const vchodove = Number(a.typ === 'vchodove') - Number(b.typ === 'vchodove');
+          const vchodove = jeVchodova(a) - jeVchodova(b);
           if (vchodove !== 0) return vchodove;
           const rozdiel = (a.stav?.cenaOd ?? Infinity) - (b.stav?.cenaOd ?? Infinity);
           if (rozdiel !== 0) return rozdiel;
         }
-        return a.poradie - b.poradie;
+        return (a.stav?.poradie ?? Infinity) - (b.stav?.poradie ?? Infinity) || 0;
       });
       if (zoradene.some((karta, i) => zoznam.children[i] !== karta.polozka)) zoznam.append(...zoradene.map((karta) => karta.polozka));
 
       // Počet, prázdny stav, zvolené filtre.
       for (const prvok of koren!.querySelectorAll<HTMLElement>('[data-pocet]')) prvok.textContent = String(pocet);
-      for (const prvok of koren!.querySelectorAll<HTMLElement>('[data-pocet-slovo]')) prvok.textContent = slovoModel(pocet);
+      for (const prvok of koren!.querySelectorAll<HTMLElement>('[data-pocet-slovo]')) prvok.textContent = slovoPoctu(pocet, typov);
+      for (const prvok of koren!.querySelectorAll<HTMLElement>('[data-pocet-dveri]')) prvok.textContent = slovoPoctu(pocet, pocet);
       nic.hidden = pocet > 0;
       zoznam.hidden = pocet === 0;
       for (const prvok of pata) prvok.hidden = pocet === 0;
@@ -1598,10 +1746,7 @@ const pocet = karty.length;
       }
       zoradit.value = zoradenie;
 
-      if (doAdresy) {
-        const adresa = `${window.location.pathname}${filtreDoAdresy(filtre, zoradenie)}`;
-        if (adresa !== `${window.location.pathname}${window.location.search}`) window.history.pushState(null, '', adresa);
-      }
+      if (doAdresy) zapisAdresu();
       // Keď je človek zoskrolovaný hlboko vo výsledkoch, po zmene filtra ho vrátime na ich začiatok.
       if (skrolovat && !panel.open && lista.getBoundingClientRect().top < 0) {
         lista.scrollIntoView({ block: 'start', behavior: 'auto' });
@@ -1612,6 +1757,14 @@ const pocet = karty.length;
       const parametre = new URLSearchParams(window.location.search);
       filtre = filtreZAdresy(parametre, povolene);
       zoradenie = parametre.get('zoradit') === 'cena' ? 'cena' : 'najpredavanejsie';
+      // „dvere=laurencia-3“: odkaz na konkrétne dvere.
+      const hladany = parametre.get('dvere');
+      const karta = hladany ? karty.find((k) => k.typy.some((typ) => typ.id === hladany)) : undefined;
+      if (karta) {
+        karta.rucnyTyp = karta.typy.findIndex((typ) => typ.id === hladany);
+        naposledy = karta;
+      }
+      return karta;
     }
 
     function prepni(skupina: SkupinaFiltra, hodnota: string) {
@@ -1664,10 +1817,8 @@ const pocet = karty.length;
       const prvokKarty = ciel.closest<HTMLElement>('[data-karta]');
       const karta = prvokKarty && kartaPodlaPrvku.get(prvokKarty);
       if (!karta) return;
-      // Karta, ktorej sa ešte nedotkol žiadny filter, má stav z prvého vykreslenia.
-      karta.stav ??= stavKarty(karta.varianty, filtre, udaje.dekory, udaje.bitySkupin, karta.povodneNaObrazku);
-      if (!karta.stav) return;
-      karta.vybrany ??= karta.stav.vybrany;
+      const typ = ciel.closest<HTMLElement>('[data-prepni-typ]');
+      if (typ) return prepniTyp(karta, karta.typy.findIndex(({ id }) => id === typ.dataset.prepniTyp));
 
       // Kliknutie na lupu alebo na obrázok krídla otvorí veľký náhľad.
       if (zvacsenie && ciel.closest('[data-zvacsit], [data-kridlo]:not([data-bez-obrazka]), [data-velka-vzorka]')) {
@@ -1676,19 +1827,16 @@ const pocet = karty.length;
       }
 
       if (ciel.closest('[data-dalsie]')) {
-        const predtym = pocitac.matches ? pocetViditelnych(karta.stav.vzorky.length).pocitac : pocetViditelnych(karta.stav.vzorky.length).mobil;
+        const viditelne = pocetViditelnych(karta.ponuka.vzorky.length);
+        const predtym = pocitac.matches ? viditelne.pocitac : viditelne.mobil;
         karta.rozbalene = true;
         vykresliVzorky(karta);
         karta.prvok.querySelector<HTMLElement>(`[data-vzorka="${predtym}"]`)?.focus();
         return;
       }
       const vzorka = ciel.closest<HTMLElement>('[data-vzorka]');
-      const variant = vzorka && karta.stav.vzorky[Number(vzorka.dataset.vzorka)];
-      if (variant && variant !== karta.vybrany) {
-        vyber(karta, variant, variant.c, true);
-        const dekor = udaje.dekory[variant.d]!;
-        oznam.textContent = `${karta.nazov}, dekor ${dekor.n}: ${variant.s ? udaje.stav.skladom[variant.s - 1]!.dlhy : udaje.stav.objednavka}, od ${variant.c} €.`;
-      }
+      const variant = vzorka && karta.ponuka.vzorky[Number(vzorka.dataset.vzorka)];
+      if (variant && variant !== karta.vybrany) prepniDekor(karta, variant);
     });
 
     zoradit.addEventListener('change', () => {
@@ -1702,8 +1850,11 @@ const pocet = karty.length;
     });
 
     // Prvé zobrazenie: bez filtrov v adrese ostáva stránka tak, ako bola zostavená.
-    zAdresy();
-    if (pocetFiltrov(filtre) > 0 || zoradenie !== 'najpredavanejsie') pouzi({ doAdresy: false, skrolovat: false });
+    const zOdkazu = zAdresy();
+    if (pocetFiltrov(filtre) > 0 || zoradenie !== 'najpredavanejsie' || zOdkazu) pouzi({ doAdresy: false, skrolovat: false });
+    // Kto prišiel odkazom na konkrétne dvere, má ich hneď pred sebou. Pri obnovení stránky ostáva, kde bol.
+    const [navigacia] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+    if (zOdkazu?.stav && navigacia?.type === 'navigate') zOdkazu.polozka.scrollIntoView({ block: 'center', behavior: 'instant' });
     koren.dataset.pripravene = '';
   }
 </script>

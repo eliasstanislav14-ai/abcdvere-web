@@ -1,26 +1,32 @@
 /**
  * VYHĽADÁVAČ DVERÍ – príprava kariet pri zostavení webu (ZADANIE.md, kapitola 6.7).
  *
- * Z modelov v src/data/dvere.json urobí karty pre stránku /skladom/: ku každému
- * modelu varianty (dekor + dostupnosť + cena), obrázok krídla a vzorky dekorov.
- * Pravidlá filtrovania sú v hladac-vyber.ts (spoločné so skriptom v prehliadači).
+ * Z modelov v src/data/dvere.json a z dverí SOFIA urobí karty pre stránku /skladom/.
+ * Karta je rodina modelov (rodiny.ts), každý jej typ má varianty (dekor + dostupnosť + cena),
+ * obrázok krídla a vzorky dekorov. Pravidlá filtrovania sú v hladac-vyber.ts (spoločné
+ * so skriptom v prehliadači).
  *
  * Obrázky:
  *   src/assets/modely/<model>--<dekor>.webp   krídlo v konkrétnom dekore (len niektoré modely)
  *   src/assets/katalog/modely/<model>.webp    krídlo tak, ako je odfotené v katalógu (jeden dekor)
  *   src/assets/katalog/vzorky/<paleta>--<dekor>.webp   vzorka dekoru
+ *   src/assets/typy/<model>.webp              malý obrys krídla na prepínanie typu
+ *   src/assets/sofia/                         dvere SOFIA a vzorky ich farieb
  *   src/data/dvere-obrazky.json               v akom dekore je model na obrázku z katalógu
  */
 import type { ImageMetadata } from 'astro';
 import { getImage } from 'astro:assets';
 import { slug, type ModelDveri } from './dvere-rozbal';
 import { subor, vsetkyModely } from './dvere';
-import { stavKarty, prazdneFiltre, variantyModelu, zapis, type DekorTabulky, type StavKarty, type TypDveri, type Variant, type VariantZapis } from './hladac-vyber';
+import { prazdneFiltre, stavKarty, stavRodiny, variantyModelu, zapis, type DekorTabulky, type StavRodiny, type TextyStavov, type TypDveri, type TypVRodine, type Variant, type VariantZapis } from './hladac-vyber';
+import { doRodin } from './rodiny';
+import { sofia, STRANKA_SOFIA, typySofia } from './sofia';
 
 type Obrazky = Record<string, { default: ImageMetadata }>;
 const kridlaDekorov = import.meta.glob<{ default: ImageMetadata }>('../assets/modely/*.webp', { eager: true }) as Obrazky;
 const kridlaModelov = import.meta.glob<{ default: ImageMetadata }>('../assets/katalog/modely/*.webp', { eager: true }) as Obrazky;
 const vzorkyDekorov = import.meta.glob<{ default: ImageMetadata }>('../assets/katalog/vzorky/*.webp', { eager: true }) as Obrazky;
+const miniaturyTypov = import.meta.glob<{ default: ImageMetadata }>('../assets/typy/*.webp', { eager: true }) as Obrazky;
 const naObrazkoch = Object.values(
   import.meta.glob<{ default: { modely: Record<string, { dekor: string | null; zdroj: string }> } }>('../data/dvere-obrazky.json', { eager: true }),
 )[0]?.default.modely ?? {};
@@ -37,6 +43,8 @@ export interface ObrazokKridla {
   srcset: string;
   sirka: number;
   vyska: number;
+  /** Nie sú to celé dvere, len ich detail (SOFIA Retro). */
+  detail?: boolean;
 }
 
 async function obrazok(zdroj: ImageMetadata): Promise<ObrazokKridla> {
@@ -67,25 +75,45 @@ export async function obrazkyPreSpravu() {
   return { modely, vzorky };
 }
 
-export interface KartaHladaca {
-  id: string;
-  nazov: string;
-  znacka: string;
-  znackaId: string;
-  typ: TypDveri;
-  /** „presklené“, „plné“, „vchodové dvere do bytu“ alebo prázdne (typ zatiaľ neurčený). */
-  typText: string;
-  /** Poradie pri zoradení „najpredávanejšie“. */
-  poradie: number;
-  varianty: Variant[];
+/** Krídlo tak, ako je odfotené v katalógu, a dekor, v ktorom je (prázdny = katalóg ho neuvádza). */
+export async function kridloZKatalogu(id: string): Promise<{ obrazok: ObrazokKridla; dekor: string } | null> {
+  const zdroj = kridlaModelov[`../assets/katalog/modely/${id}.webp`]?.default;
+  return zdroj ? { obrazok: await obrazok(zdroj), dekor: naObrazkoch[id]?.dekor ?? '' } : null;
+}
+
+export const vzorkaZKatalogu = (dekor: { paleta: string; id: string }): string => vzorkyDekorov[`../assets/katalog/vzorky/${dekor.paleta}--${dekor.id}.webp`]?.default.src ?? '';
+
+/** Malý obrys krídla do radu „Typ“. Vyrába ho krok „miniatury“ v npm run priprav-podklady. */
+export function miniaturaTypu(id: string): string {
+  const miniatura = miniaturyTypov[`../assets/typy/${id}.webp`];
+  if (!miniatura) throw new Error(`Typ „${id}“ nemá miniatúru – spustite „npm run priprav-podklady -- miniatury“.`);
+  return miniatura.default.src;
+}
+
+export interface TypHladaca extends TypVRodine {
+  /** Názov do zoznamu dopytu (SOFIA tam má celý názov). */
+  doDopytu: string;
+  /** „Erkado · presklené“ */
+  popisok: string;
+  /** „Laurencia 3, presklené“ – popis miniatúry. */
+  popis: string;
+  miniatura: string;
   /** Poradie zoznamu variantov v tabuľke `sady` (modely z jedného rámčeka katalógu ho majú spoločný). */
   sada: number;
-  /** Obrázok, s ktorým sa karta ukáže. `null` = obrázok chýba. */
-  obrazok: ObrazokKridla | null;
-  /** Názov dekoru, v ktorom sú dvere na tomto obrázku (prázdne = nevieme). */
-  naObrazku: string;
+  /** Obrázok, s ktorým sa typ ukáže (poradie v tabuľke `obrazky`), -1 = obrázok chýba. */
+  obrazok: number;
+}
+
+export interface KartaHladaca {
+  id: string;
+  /** Názov rodiny: „Laurencia“; pri modeli bez rodiny názov modelu. */
+  nazov: string;
+  /** SOFIA má namiesto dekorov farby. */
+  slovo: 'Dekor' | 'Farba';
+  odkaz?: { text: string; kam: string };
+  typy: TypHladaca[];
   /** Stav karty bez filtrov – tak sa vykreslí pri zostavení. */
-  stav: StavKarty;
+  stav: StavRodiny;
 }
 
 export interface Hladac {
@@ -96,6 +124,7 @@ export interface Hladac {
   texty: string[];
   stitky: string[];
   sady: VariantZapis[][];
+  stavy: TextyStavov;
   bitySkupin: Record<string, number>;
   vyrobcovia: { id: string; nazov: string }[];
   chybajuceObrazky: string[];
@@ -103,9 +132,18 @@ export interface Hladac {
 }
 
 const TYP: Record<string, TypDveri> = { 'plné': 'plne', 'presklené': 'presklene' };
+/** Typ na popisku karty pri vchodových dverách – nie sú plné ani presklené. */
+const VCHODOVE = 'vchodové dvere do bytu';
+
+/** Lehoty dodania skladom v poradí, na ktoré sa odvoláva `Variant.s` (1 = prvá). */
+const KLUCE_LEHOT = Object.keys(subor.lehoty.skladom);
+
+/** Pevné medzery za čiarkou: na úzkej karte sa pás zalomí len za čiarkou, nie uprostred lehoty. */
+const pevne = (text: string) => text.replace(/, (.*)$/, (_, lehota: string) => `, ${lehota.replaceAll(' ', '\u00a0')}`);
 
 export async function nacitajHladac(): Promise<Hladac> {
   const bitySkupin = Object.fromEntries(subor.farebneSkupiny.map((skupina, i) => [skupina.id, 1 << i]));
+  const bity = (skupiny: string[]) => skupiny.reduce((spolu, id) => spolu | bitySkupin[id]!, 0);
   const dekory: DekorTabulky[] = [];
   const indexDekoru = new Map<string, number>();
   const obrazky: ObrazokKridla[] = [];
@@ -113,6 +151,10 @@ export async function nacitajHladac(): Promise<Hladac> {
   const stitky: string[] = [];
   const sady: VariantZapis[][] = [];
   const indexSady = new Map<string, number>();
+  const stavy: TextyStavov = {
+    skladom: Object.values(subor.lehoty.skladom).map(({ dlhy, kratky }) => ({ dlhy: pevne(dlhy), kratky: pevne(kratky) })),
+    objednavka: [pevne(`Na objednávku, ${subor.lehoty.objednavka}`)],
+  };
   const chybajuceObrazky: string[] = [];
   const chybajuceVzorky = new Set<string>();
 
@@ -125,23 +167,30 @@ export async function nacitajHladac(): Promise<Hladac> {
     const kluc = `${dekor.paleta}--${dekor.id}`;
     const existujuci = indexDekoru.get(kluc);
     if (existujuci !== undefined) return existujuci;
-    const vzorka = vzorkyDekorov[`../assets/katalog/vzorky/${kluc}.webp`]?.default.src ?? '';
+    const vzorka = vzorkaZKatalogu(dekor);
     if (!vzorka) chybajuceVzorky.add(kluc);
-    const index =
-      dekory.push({
-        n: dekor.nazov,
-        v: vzorka,
-        f: dekor.skupiny.reduce((bity, id) => bity | bitySkupin[id]!, 0),
-        a: dekor.bezOdtlackov ? 1 : 0,
-      }) - 1;
+    const index = dekory.push({ n: dekor.nazov, v: vzorka, f: bity(dekor.skupiny), a: dekor.bezOdtlackov ? 1 : 0 }) - 1;
     indexDekoru.set(kluc, index);
     return index;
   }
 
   const tabulky = { dekor: dekorDoTabulky, stitok: (text: string) => doTabulky(stitky, text), text: (text: string) => doTabulky(texty, text) };
 
+  /** Doplní k typu spoločnú sadu variantov a obrázok zvoleného dekoru, ak ho má. */
+  function dokonci(typ: Omit<TypHladaca, 'sada'>): TypHladaca {
+    const zapisane = typ.varianty.map(zapis);
+    const klucSady = JSON.stringify(zapisane);
+    if (!indexSady.has(klucSady)) indexSady.set(klucSady, sady.push(zapisane) - 1);
+    const stav = stavKarty(typ.varianty, prazdneFiltre(), dekory, bitySkupin, typ.naObrazku);
+    if (!stav) throw new Error(`Model „${typ.nazov}“ nemá žiadny variant.`);
+    const vlastny = stav.vybrany.o >= 0 ? { obrazok: stav.vybrany.o, naObrazku: dekory[stav.vybrany.d]!.n } : {};
+    return { ...typ, ...vlastny, sada: indexSady.get(klucSady)! };
+  }
+
+  // --- dvere z letákov a z Akciového katalógu ---
+
   // Poradie „najpredávanejšie“: modely z hlavnej stránky (kapitola 5.2), ostatné skladom,
-  // potom na objednávku v poradí katalógu a úplne na konci vchodové dvere do bytu.
+  // potom na objednávku v poradí katalógu a úplne na konci vchodové dvere do bytu, prvá SOFIA.
   const najpredavanejsie = subor.hlavnaStranka.map((polozka) => slug(polozka.model));
   const trieda = (model: ModelDveri) => {
     if (model.druh === 'vstupné') return 3;
@@ -157,74 +206,106 @@ export async function nacitajHladac(): Promise<Hladac> {
       return a.i - b.i;
     })
     .map(({ model }) => model);
+  const interierovych = zoradene.filter((model) => model.druh !== 'vstupné').length;
 
-  const karty: KartaHladaca[] = [];
-  for (const [poradie, model] of zoradene.entries()) {
+  async function typModelu(model: ModelDveri, vRodine: boolean): Promise<TypHladaca> {
     const varianty: Variant[] = [];
-    let prvyVlastnyObrazok: { variant: Variant; zdroj: ImageMetadata } | null = null;
+    let naKarte = -1;
+    let naObrazku = '';
     for (const { variant, dekor } of variantyModelu(model.ponuky, KLUCE_LEHOT, tabulky, model.nazov)) {
       const vlastny = kridlaDekorov[`../assets/modely/${model.id}--${dekor.id}.webp`]?.default;
       if (vlastny) {
         variant.o = obrazky.push(await obrazok(vlastny)) - 1;
-        prvyVlastnyObrazok ??= { variant, zdroj: vlastny };
+        if (naKarte < 0) [naKarte, naObrazku] = [variant.o, dekor.nazov];
       }
       varianty.push(variant);
     }
-
-    // --- obrázok, s ktorým sa karta ukáže, a dekor na ňom ---
-    const zKatalogu = kridlaModelov[`../assets/katalog/modely/${model.id}.webp`]?.default;
-    let obrazokKarty: ObrazokKridla | null = null;
-    let naObrazku = '';
-    if (prvyVlastnyObrazok) {
-      obrazokKarty = obrazky[prvyVlastnyObrazok.variant.o]!;
-      naObrazku = dekory[prvyVlastnyObrazok.variant.d]!.n;
-    } else if (zKatalogu) {
-      obrazokKarty = await obrazok(zKatalogu);
-      naObrazku = naObrazkoch[model.id]?.dekor ?? '';
-    } else {
-      chybajuceObrazky.push(model.nazov);
-    }
-
-    const zapisane = varianty.map(zapis);
-    const klucSady = JSON.stringify(zapisane);
-    if (!indexSady.has(klucSady)) indexSady.set(klucSady, sady.push(zapisane) - 1);
-
-    const stav = stavKarty(varianty, prazdneFiltre(), dekory, bitySkupin, naObrazku);
-    if (!stav) throw new Error(`Model „${model.nazov}“ nemá žiadny variant.`);
-    // Karta sa ukáže s obrázkom vybraného dekoru, ak ho má.
-    if (stav.vybrany.o >= 0) {
-      obrazokKarty = obrazky[stav.vybrany.o]!;
-      naObrazku = dekory[stav.vybrany.d]!.n;
-    }
+    // Bez vlastných obrázkov po dekoroch ukáže karta krídlo tak, ako je odfotené v katalógu.
+    const zKatalogu = naKarte < 0 && (await kridloZKatalogu(model.id));
+    if (zKatalogu) [naKarte, naObrazku] = [obrazky.push(zKatalogu.obrazok) - 1, zKatalogu.dekor];
+    if (naKarte < 0) chybajuceObrazky.push(model.nazov);
 
     const vchodove = model.druh === 'vstupné';
-    karty.push({
+    const typText = vchodove ? VCHODOVE : (model.typ ?? '');
+    const poradie = zoradene.indexOf(model);
+    return dokonci({
       id: model.id,
       nazov: model.nazov,
-      znacka: model.znacka,
+      doDopytu: model.nazov,
+      popisok: typText ? `${model.znacka} · ${typText}` : model.znacka,
+      popis: typText ? `${model.nazov}, ${typText}` : model.nazov,
+      miniatura: vRodine ? miniaturaTypu(model.id) : '',
       znackaId: slug(model.znacka),
       typ: vchodove ? 'vchodove' : model.typ ? TYP[model.typ]! : '',
-      typText: vchodove ? 'vchodové dvere do bytu' : (model.typ ?? ''),
-      poradie,
+      // Pred vchodovými dverami ostáva miesto pre typy SOFIA.
+      poradie: vchodove ? poradie + typySofia.length : poradie,
       varianty,
-      sada: indexSady.get(klucSady)!,
-      obrazok: obrazokKarty,
+      obrazok: naKarte,
       naObrazku,
-      stav,
     });
   }
 
+  // --- dvere SOFIA: jedna rodina so šiestimi typmi ---
+
+  async function typSofie(typ: (typeof typySofia)[number], poradie: number): Promise<TypHladaca> {
+    const { vCene, vCenePlus, farebneSkupiny: skupinyFarieb } = sofia.vyhladavac;
+    const varianty: Variant[] = [];
+    for (const farba of typ.farby) {
+      const riadok = typ.riadky[farba.riadok]!;
+      const skupiny = skupinyFarieb[farba.nazov];
+      if (!skupiny) throw new Error(`SOFIA: farba „${farba.nazov}“ nemá v sofia.json farebnú skupinu pre filter.`);
+      // Cenník uvádza dodanie len pri bielej a type Plus. Kde ho neuvádza, web lehotu nepíše.
+      const dodanie = riadok.dodanie?.replace(/ od objednania$/, '');
+      varianty.push({
+        d: dekory.push({ n: farba.nazov, v: farba.vzorka.src, f: bity(skupiny), a: 0 }) - 1,
+        s: -doTabulky(stavy.objednavka, dodanie ? pevne(`Na objednávku, ${dodanie}`) : 'Na objednávku'),
+        c: Math.min(...riadok.ceny.map((c) => c.cena)),
+        st: typ.stitok ? tabulky.stitok(typ.stitok) : -1,
+        t: tabulky.text(`komplet: ${typ.id === 'plus' ? vCenePlus : vCene}`),
+        k: 0,
+        o: farba.obrazok ? obrazky.push(await obrazok(farba.obrazok)) - 1 : -1,
+      });
+    }
+    return dokonci({
+      id: `sofia-${typ.id}`,
+      nazov: `SOFIA ${typ.nazov}`,
+      doDopytu: typ.celyNazov,
+      popisok: `SOFIA · ${VCHODOVE}`,
+      popis: `SOFIA ${typ.nazov}`,
+      miniatura: miniaturaTypu(`sofia-${typ.id}`),
+      znackaId: 'sofia',
+      typ: 'vchodove',
+      poradie,
+      varianty,
+      obrazok: typ.detail ? obrazky.push({ ...(await obrazok(typ.detail.obrazok)), detail: true }) - 1 : varianty[0]!.o,
+      naObrazku: typ.detail?.farba ?? typ.farby[0]!.nazov,
+    });
+  }
+
+  // --- karty ---
+
+  const bezStavu: Omit<KartaHladaca, 'stav'>[] = [];
+  for (const { id, nazov, typy } of doRodin(subor.rodiny, zoradene)) {
+    const vRodine = typy.length > 1;
+    bezStavu.push({ id, nazov: vRodine ? nazov : typy[0]!.nazov, slovo: 'Dekor', typy: await Promise.all(typy.map((model) => typModelu(model, vRodine))) });
+  }
+  bezStavu.push({
+    id: 'sofia',
+    nazov: 'SOFIA',
+    slovo: 'Farba',
+    odkaz: { text: 'Všetky typy a ceny', kam: STRANKA_SOFIA },
+    typy: await Promise.all(typySofia.map((typ, i) => typSofie(typ, interierovych + i))),
+  });
+  const karty = bezStavu
+    .map((karta): KartaHladaca => ({ ...karta, stav: stavRodiny(karta.typy, prazdneFiltre(), dekory, bitySkupin)! }))
+    .sort((a, b) => a.stav.poradie - b.stav.poradie);
+
   // Výrobcovia v poradí, v akom ich uvádza zadanie (kapitola 5.2); prípadní noví na konci.
-  const PORADIE_VYROBCOV = ['Defendoor', 'DRE', 'Svet dverí', 'Erkado', 'Invado', 'Porta'];
+  const PORADIE_VYROBCOV = ['Defendoor', 'DRE', 'Svet dverí', 'Erkado', 'Invado', 'Porta', 'SOFIA'];
   const miesto = (znacka: string) => (PORADIE_VYROBCOV.indexOf(znacka) + 1 || PORADIE_VYROBCOV.length + 1);
-  const vyrobcovia = [...new Set(vsetkyModely.map((model) => model.znacka))]
+  const vyrobcovia = [...new Set([...vsetkyModely.map((model) => model.znacka), 'SOFIA'])]
     .sort((a, b) => miesto(a) - miesto(b))
     .map((nazov) => ({ id: slug(nazov), nazov }));
 
-  return { karty, dekory, obrazky, texty, stitky, sady, bitySkupin, vyrobcovia, chybajuceObrazky, chybajuceVzorky: [...chybajuceVzorky] };
+  return { karty, dekory, obrazky, texty, stitky, sady, stavy, bitySkupin, vyrobcovia, chybajuceObrazky, chybajuceVzorky: [...chybajuceVzorky] };
 }
-
-/** Lehoty dodania skladom v poradí, na ktoré sa odvoláva `Variant.s` (1 = prvá). */
-const KLUCE_LEHOT = Object.keys(subor.lehoty.skladom);
-export const lehotySkladom = Object.values(subor.lehoty.skladom);
-export const lehotaObjednavka = subor.lehoty.objednavka;

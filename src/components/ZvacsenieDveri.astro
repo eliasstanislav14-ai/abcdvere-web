@@ -50,6 +50,7 @@ const DALEJ = '<path d="M9 5l7 7-7 7"/>';
           <span class="zv__stav" data-zv-stav></span>
           <span class="zv__stitok" data-zv-stitok hidden></span>
         </p>
+        <div class="zv__typy" data-zv-typy hidden></div>
         <div class="zv__dekory" role="group" aria-label="Dekor" data-zv-dekory></div>
         <dl class="zv__riadky" data-zv-riadky></dl>
         <ul class="zv__poznamky" data-zv-poznamky></ul>
@@ -293,6 +294,10 @@ const DALEJ = '<path d="M9 5l7 7-7 7"/>';
     transform: translateX(62%);
   }
 
+  .zv__dvere[data-siroke] .zv__cenovka {
+    transform: none;
+  }
+
   .zv__cenovka strong {
     margin-block: 0.15rem;
     font-size: 2.5rem;
@@ -352,6 +357,7 @@ const DALEJ = '<path d="M9 5l7 7-7 7"/>';
   /* --- údaje ------------------------------------------------------------------ */
   .zv__text {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: var(--r-4);
     padding: var(--r-5) var(--okraj) var(--r-6);

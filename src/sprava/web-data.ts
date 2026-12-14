@@ -7,7 +7,7 @@
  */
 import { cesta } from '../lib/cesta';
 import { rozbal, slug, type ModelDveri, type Subor } from '../lib/dvere-rozbal';
-import { prazdneFiltre, stavKarty, variantyModelu, type DekorTabulky } from '../lib/hladac-vyber';
+import { jeSkladom, prazdneFiltre, stavKarty, variantyModelu, type DekorTabulky } from '../lib/hladac-vyber';
 import { riadkyPodlaKluca, uprav, type MiestoRiadka, type Uprava, type Upravy } from '../lib/upravy';
 import { upravKatalogy, type UdajeSuborov, type ZoznamKatalogov } from '../lib/katalogy-upravy';
 import { opisZmienSofie, type SuborSofia } from '../lib/sofia-ceny';
@@ -245,7 +245,7 @@ export function kartaZakaznika(model: ModelDveri): KartaZakaznika {
   const naObrazku = vybrany.o >= 0 ? vybrany : prvyVlastny;
   const vCene = texty[vybrany.t]!;
   return {
-    skladom: vybrany.s ? lehoty.skladom[kluceLehot[vybrany.s - 1]!]!.dlhy : `Na objednávku, ${lehoty.objednavka}`,
+    skladom: jeSkladom(vybrany) ? lehoty.skladom[kluceLehot[vybrany.s - 1]!]!.dlhy : `Na objednávku, ${lehoty.objednavka}`,
     dekor: naObrazku ? dekory[naObrazku.d]!.n : (kModelu?.dekor ?? ''),
     obrazok: naObrazku ? obrazky[naObrazku.o]! : (kModelu?.src ?? ''),
     jeSet: vCene.startsWith('set'),
