@@ -1,0 +1,445 @@
+---
+/**
+ * INTERIÉROVÉ DVERE – stránka skupiny na pôvodnej adrese starého webu (ZADANIE.md, kapitoly 5.3 a 7).
+ *
+ * Všetky ceny, počty a lehoty sa počítajú z tých istých údajov ako vyhľadávač /skladom/.
+ */
+import { Image } from 'astro:assets';
+import Fotky from '../../components/skupina/Fotky.astro';
+import Uvod from '../../components/skupina/Uvod.astro';
+import Zaver from '../../components/skupina/Zaver.astro';
+import Zaklad from '../../layouts/Zaklad.astro';
+import { cielRezervacie } from '../../data/navigacia';
+import { montazInterierovych, skupiny } from '../../data/skupiny';
+import { cesta } from '../../lib/cesta';
+import { cenaText, cenyAktualizovane, farebneSkupiny, subor, vetaPodCenami, vsetkyModely } from '../../lib/dvere';
+import { nacitajHladac } from '../../lib/hladac';
+import { jeSkladom } from '../../lib/hladac-vyber';
+import { viazat } from '../../lib/typografia';
+import biela from '../../assets/modely/enzo-pokoj--biela.webp';
+import kasmir from '../../assets/modely/negra-pokoj--kasmir-premium.webp';
+import svetlyDub from '../../assets/modely/kleopatra--dub-sonoma.webp';
+import tmaveDrevo from '../../assets/modely/negra-pokoj--colum-tmavy.webp';
+import cierna from '../../assets/katalog/modely/daglezia-2.webp';
+import zelena from '../../assets/katalog/modely/decorato-12.webp';
+
+const OBRAZKY = { biela, 'kasmir-siva': kasmir, 'svetly-dub': svetlyDub, 'tmave-drevo': tmaveDrevo, cierna, ine: zelena } as const;
+const farby = farebneSkupiny.map(({ id, nazov }) => ({ id, nazov, obrazok: OBRAZKY[id as keyof typeof OBRAZKY] }));
+
+// --- tri cesty k dverám: sety z letákov, skladové dvere z katalógu, objednávka
+const ponuky = vsetkyModely.filter((m) => m.druh !== 'vstupné').flatMap((m) => m.ponuky.map((p) => ({ znacka: m.znacka, cena: p.ceny[0].cena, skladom: p.dostupnost === 'skladom', set: p.vCene.startsWith('set') })));
+const cesty = [
+  { nazov: 'Akciové sety skladom', ake: ponuky.filter((p) => p.skladom && p.set), kedy: 'do 7 pracovných dní', vCene: 'Dvere, zárubňa a kľučka', filter: '?dostupnost=skladom' },
+  { nazov: 'Skladové dvere z katalógu', ake: ponuky.filter((p) => p.skladom && !p.set), kedy: '7 až 10 pracovných dní', vCene: 'Dvere a zárubňa', filter: '?dostupnost=skladom' },
+  { nazov: 'Dvere na objednávku', ake: ponuky.filter((p) => !p.skladom), kedy: subor.lehoty.objednavka, vCene: 'Dvere a zárubňa', filter: '?dostupnost=objednavka' },
+].map(({ ake, ...c }) => ({ ...c, od: Math.min(...ake.map((p) => p.cena)), znacky: [...new Set(ake.map((p) => p.znacka))].join(', ') }));
+const cenaOd = Math.min(...cesty.map((c) => c.od));
+
+// --- prehľad modelov podľa výrobcov
+const { karty } = await nacitajHladac();
+const modely = karty
+  .filter((karta) => karta.typy[0]!.typ !== 'vchodove')
+  .map((karta) => ({
+    id: karta.typy[karta.stav.zvoleny]!.id,
+    nazov: karta.nazov,
+    znacka: karta.typy[0]!.popisok.split(' · ')[0]!,
+    typov: karta.typy.length,
+    od: Math.min(...karta.stav.typy.map((t) => t!.cenaOd)),
+    skladom: karta.typy.some((typ) => typ.varianty.some(jeSkladom)),
+  }));
+// Najprv výrobcovia, ktorých dvere sú všetky skladom, potom ostatní.
+const vsetkoSkladom = (znacka: string) => modely.filter((m) => m.znacka === znacka).every((m) => m.skladom);
+const vyrobcovia = [...new Set(modely.map((m) => m.znacka))]
+  .sort((a, b) => Number(vsetkoSkladom(b)) - Number(vsetkoSkladom(a)))
+  .map((znacka) => ({ znacka, modely: modely.filter((m) => m.znacka === znacka) }));
+const typySlovom = (n: number) => (n === 1 ? '' : n < 5 ? `${n} typy` : `${n} typov`);
+---
+
+<Zaklad
+  titulok="Interiérové dvere Prešov – ceny"
+  popis={`Dvere so zárubňou a kľučkou od ${cenaOd} € s DPH, skladom do 7 pracovných dní. Zameranie aj montáž.`}
+  omrvinka="Interiérové dvere"
+>
+  <Uvod
+    nadpis="Interiérové dvere v Prešove"
+    veta={viazat(`Dvere so zárubňou a kľučkou od ${cenaText(cenaOd)} s DPH, vybrané modely skladom do 7 pracovných dní. Naživo si ich pozriete v showroome na Čapajevovej.`)}
+  >
+    <Fragment slot="tlacidla">
+      <a class="tlacidlo tlacidlo--zlte" href={cesta('skladom/')}>Vybrať dvere</a>
+      <a class="tlacidlo" href={cesta(cielRezervacie)}>Rezervovať návštevu</a>
+    </Fragment>
+    <nav class="farby" aria-labelledby="farby-nadpis">
+        <p class="popisok" id="farby-nadpis">Vyberte si podľa farby</p>
+        <ul>
+          {
+            farby.map(({ id, nazov, obrazok }) => (
+              <li>
+                <a href={cesta(`skladom/?farba=${id}`)}>
+                  <Image src={obrazok} alt="" widths={[110, 200, 320]} sizes="(min-width: 64rem) 8.5rem, 29vw" quality={84} loading="eager" />
+                  <strong>{nazov}</strong>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+  </Uvod>
+
+  <section class="sekcia" aria-labelledby="cesty-nadpis">
+    <div class="sekcia__vnutro">
+      <div class="sekcia__hlava">
+        <h2 class="sekcia__nadpis" id="cesty-nadpis">Za koľko a ako rýchlo</h2>
+      </div>
+      <ul class="cesty">
+        {
+          cesty.map((c, i) => (
+            <li class:list={['cesta', i === 0 && 'cesta--prva']}>
+              <h3>{c.nazov}</h3>
+              <p class="cesta__cena">
+                <span>od</span> <strong>{cenaText(c.od)}</strong>
+              </p>
+              <dl>
+                <div>
+                  <dt>Dodanie</dt>
+                  <dd>{viazat(c.kedy)}</dd>
+                </div>
+                <div>
+                  <dt>V cene</dt>
+                  <dd>{c.vCene}</dd>
+                </div>
+                <div>
+                  <dt>Výrobcovia</dt>
+                  <dd>{c.znacky}</dd>
+                </div>
+              </dl>
+              <a href={cesta(`skladom/${c.filter}`)}>{i === 2 ? 'Dvere na objednávku' : 'Dvere skladom'}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="sekcia sekcia--siva" aria-labelledby="modely-nadpis">
+    <div class="sekcia__vnutro">
+      <div class="sekcia__hlava">
+        <h2 class="sekcia__nadpis" id="modely-nadpis">Modely a ceny</h2>
+        <p class="sekcia__uvod">{viazat('Najnižšia cena za dvere so zárubňou. Po kliknutí uvidíte dekory a presnú cenu.')}</p>
+        <p class="legenda"><span class="znacka-skladom" /> niektorý typ máme skladom</p>
+      </div>
+      <div class="vyrobcovia">
+        {
+          vyrobcovia.map((v) => (
+            <section>
+              <h3>{v.znacka}</h3>
+              <ul>
+                {v.modely.map((m) => (
+                  <li>
+                    <a href={cesta(`skladom/?dvere=${m.id}`)}>
+                      <span class="model__nazov">
+                        {m.nazov}
+                        {m.typov > 1 && <small>{typySlovom(m.typov)}</small>}
+                        {m.skladom && (
+                          <span class="znacka-skladom">
+                            <span class="len-pre-citacky">skladom</span>
+                          </span>
+                        )}
+                      </span>
+                      <span class="model__cena">{`od ${cenaText(m.od)}`}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))
+        }
+      </div>
+      <p class="poznamka">{viazat(`${vetaPodCenami} Aktualizované ${cenyAktualizovane}.`)}</p>
+    </div>
+  </section>
+
+  <section class="sekcia" aria-labelledby="montaz-nadpis">
+    <div class="sekcia__vnutro montaz">
+      <div>
+        <h2 class="sekcia__nadpis" id="montaz-nadpis">Montáž a výmena starých dverí</h2>
+        <p class="montaz__suma"><strong>{cenaText(montazInterierovych)}</strong> <span>bez DPH</span></p>
+        <p>{viazat('Orientačná cena montáže jedného kompletu: dvere, zárubňa a kľučka. Presnú určíme po zameraní.')}</p>
+        <p class="montaz__viac"><a href={cesta(skupiny.montaz.stranka)}>Ako montáž prebieha</a></p>
+      </div>
+      <dl>
+        <div>
+          <dt>Kovová zárubňa</dt>
+          <dd>{viazat('Netreba ju búrať. Obložíme ju, alebo ju po dohode odborne demontujeme.')}</dd>
+        </div>
+        <div>
+          <dt>Zameranie</dt>
+          <dd>{viazat('Prídeme na stavbu, skontrolujeme otvory a všetko presne zameriame.')}</dd>
+        </div>
+        <div>
+          <dt>Kedy montovať</dt>
+          <dd>{viazat('Až po omietkach, maľovaní a položení podláh. Výber a zameranie riešte s predstihom.')}</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <Fotky
+    subory={['interierove-01.jpg', 'interierove-14.jpg', 'interierove-28.jpg', 'interierove-24.jpg']}
+    skupina="interierove"
+    odkaz="Všetky fotky interiérových dverí"
+  />
+
+  <Zaver skupina="interierove" nadpis="Povedzte nám, aké dvere hľadáte" />
+</Zaklad>
+
+<style>
+  /* --- Úvod: vzorkovník dverí od bielej po zelenú --- */
+  .farby .popisok {
+    margin-bottom: var(--r-4);
+    color: var(--kovanie);
+  }
+
+  .farby ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--r-5) var(--r-4);
+  }
+
+  .farby a {
+    display: grid;
+    gap: var(--r-3);
+    text-decoration: none;
+  }
+
+  .farby img {
+    width: 100%;
+    aspect-ratio: 0.43;
+    object-fit: cover;
+    box-shadow: 0 0.9rem 1.1rem -0.7rem rgb(0 0 0 / 0.45);
+    transition: transform 260ms var(--plynulo);
+  }
+
+  .farby strong {
+    font-size: var(--text-maly);
+    font-weight: 700;
+    line-height: 1.25;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-decoration-color: transparent;
+    text-underline-offset: 0.2em;
+  }
+
+  .farby a:is(:hover, :focus-visible) img {
+    transform: translateY(-0.5rem);
+  }
+
+  .farby a:is(:hover, :focus-visible) strong {
+    text-decoration-color: var(--zlta);
+  }
+
+  /* --- Tri cesty ---------------------------------------------------------------- */
+  .cesty {
+    display: grid;
+    gap: var(--r-6);
+  }
+
+  .cesta {
+    display: grid;
+    align-content: start;
+    gap: var(--r-4);
+    padding-top: var(--r-4);
+    border-top: 6px solid var(--cierna);
+  }
+
+  .cesta--prva {
+    border-color: var(--zlta);
+  }
+
+  .cesta h3 {
+    font-size: 1.5rem;
+  }
+
+  .cesta__cena strong {
+    font-size: clamp(3.25rem, 5.5vw, 4.5rem);
+    font-stretch: var(--sirka-uzka);
+    font-weight: var(--vaha-nadpis);
+    line-height: 0.9;
+  }
+
+  .cesta__cena span {
+    font-size: 1.25rem;
+    font-stretch: var(--sirka-siroka);
+    font-weight: 700;
+  }
+
+  dl {
+    display: grid;
+    gap: var(--r-3);
+    margin: 0;
+  }
+
+  dt {
+    color: var(--kovanie);
+    font-size: var(--text-maly);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .cesta > a,
+  .montaz__viac a {
+    padding-block: 0.7rem;
+    justify-self: start;
+    font-weight: 700;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 2px;
+    text-decoration-color: var(--zlta);
+  }
+
+  /* --- Cenník podľa výrobcov ------------------------------------------------------ */
+  .legenda {
+    display: flex;
+    align-items: center;
+    gap: var(--r-2);
+  }
+
+  .znacka-skladom {
+    display: inline-block;
+    flex: none;
+    width: 0.7rem;
+    height: 0.7rem;
+    background: var(--zlta);
+    outline: 1px solid rgb(0 0 0 / 0.25);
+  }
+
+  .vyrobcovia {
+    columns: 17rem;
+    column-gap: clamp(1.75rem, 2.6vw, 2.5rem);
+  }
+
+  .vyrobcovia section {
+    margin-bottom: var(--r-6);
+    break-inside: avoid;
+  }
+
+  .vyrobcovia h3 {
+    padding-bottom: var(--r-2);
+    border-bottom: 2px solid var(--cierna);
+    font-size: 1.5rem;
+    break-after: avoid;
+  }
+
+  .vyrobcovia li {
+    break-inside: avoid;
+    border-bottom: 1px solid #cfd3d8;
+  }
+
+  .vyrobcovia a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--r-3);
+    min-height: 2.75rem;
+    text-decoration: none;
+  }
+
+  .vyrobcovia a:hover .model__nazov {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+
+  .model__nazov {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.6rem;
+    font-weight: 600;
+  }
+
+  .model__nazov small {
+    color: var(--kovanie);
+    font-size: var(--text-maly);
+    font-weight: 420;
+  }
+
+  .model__cena {
+    font-weight: 750;
+    white-space: nowrap;
+  }
+
+  .poznamka {
+    margin-top: var(--r-5);
+    max-width: 46rem;
+    color: #41464b;
+    font-size: var(--text-maly);
+  }
+
+  /* --- Montáž ----------------------------------------------------------------------- */
+  .montaz {
+    display: grid;
+    gap: var(--r-6);
+  }
+
+  .montaz__suma {
+    margin-block: var(--r-5) var(--r-3);
+  }
+
+  .montaz__suma strong {
+    font-size: clamp(3.25rem, 5.5vw, 4.5rem);
+    font-stretch: var(--sirka-uzka);
+    font-weight: var(--vaha-nadpis);
+    line-height: 0.9;
+  }
+
+  .montaz__suma span {
+    font-size: 1.25rem;
+    font-stretch: var(--sirka-siroka);
+    font-weight: 700;
+  }
+
+  .montaz dl div {
+    display: grid;
+    gap: var(--r-1);
+    padding-block: var(--r-4);
+    border-top: 2px solid var(--cierna);
+  }
+
+  .montaz dt {
+    color: var(--cierna);
+    font-size: 1.25rem;
+    font-weight: 750;
+  }
+
+  .montaz dd {
+    font-weight: 420;
+  }
+
+  .montaz__viac {
+    margin-top: var(--r-4);
+  }
+
+  @media (min-width: 48rem) {
+    .farby ul {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .cesty {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(1.5rem, 3vw, 3rem);
+    }
+
+    .montaz {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+      gap: clamp(2rem, 5vw, 5rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .farby a:is(:hover, :focus-visible) img {
+      transform: none;
+    }
+  }
+</style>

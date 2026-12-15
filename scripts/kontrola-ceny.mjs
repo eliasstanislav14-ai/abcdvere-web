@@ -269,7 +269,7 @@ async function cennikSofia(prehliadac, obrazovka, meno) {
   await github(204);
   naInternete(1);
   over(await cakaj(s, 'Je to na webe', 12_000), 'a dobehne');
-  over((await s.locator('a.tlacidlo', { hasText: 'Otvoriť web' }).getAttribute('href')).endsWith('/bezpecnostne-dvere-sofia/'), '„Otvoriť web“ ukáže stránku SOFIA');
+  over((await s.locator('a.tlacidlo', { hasText: 'Otvoriť web' }).getAttribute('href')).endsWith('/bezpecnostne-dvere/'), '„Otvoriť web“ ukáže stránku SOFIA');
   await na(s, '#sofia');
   over((await poleSofie(s, 'cena-od').inputValue()) === '489' && cisty(await s.locator('.cena-riadok .male').first().textContent()) === 'bez zmeny', 'cenník ukazuje zverejnenú cenu');
   over(bezSietovych(chyby).length === 0, 'bez chýb v konzole', bezSietovych(chyby).slice(0, 2));
@@ -425,7 +425,7 @@ async function kruh(prehliadac) {
   over(ZIP(stranka(NOVY_WEB, 'index.html')).includes('179 €'), 'nová cena je aj na hlavnej stránke');
   const uvodNovy = ZIP(stranka(NOVY_WEB, 'index.html'));
   over(uvodNovy.includes('od 489 € s DPH') && !uvodNovy.includes('od 479 €'), 'SOFIA: nová cena „od“ na hlavnej stránke');
-  const sofia = ZIP(stranka(NOVY_WEB, 'bezpecnostne-dvere-sofia/index.html'));
+  const sofia = ZIP(stranka(NOVY_WEB, 'bezpecnostne-dvere/index.html'));
   over(['od 489 €', '624 €', '260 €', 'bez DPH'].every((t) => sofia.includes(t)) && !/479 €|617 €|245 €/.test(sofia), 'SOFIA: nové ceny typov aj montáže na jej stránke', sofia.match(/.{20}(479|617|245) €.{10}/)?.[0]);
   over(!sofia.includes('Cenník platí od'), 'SOFIA: dátum starého cenníka po zmene cien zmizne');
   const dnes = new Intl.DateTimeFormat('sk', { timeZone: 'Europe/Bratislava' }).format(new Date()).replace(/\s/g, ' ');

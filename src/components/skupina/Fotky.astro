@@ -1,0 +1,72 @@
+---
+/**
+ * FOTKY REALIZÁCIÍ NA STRÁNKE SKUPINY – vybrané fotky z galérie a odkaz na všetky ostatné.
+ */
+import { Image } from 'astro:assets';
+import galeria from '../../data/galeria.json';
+import { cesta } from '../../lib/cesta';
+import { fotkyGalerie } from '../../lib/galeria';
+
+interface Props {
+  /** Názvy súborov z galeria.json. */
+  subory: string[];
+  /** Skupina, ktorú odkaz v galérii rovno vyfiltruje. */
+  skupina: 'interierove' | 'vchodove' | 'okna';
+  odkaz: string;
+}
+const { subory, skupina, odkaz } = Astro.props;
+const fotky = subory.map((subor) => {
+  const i = galeria.fotky.findIndex((f) => f.subor === subor);
+  if (i < 0) throw new Error(`Fotka ${subor} nie je v galeria.json.`);
+  return fotkyGalerie[i]!;
+});
+---
+
+<section class="sekcia" aria-labelledby="fotky-nadpis">
+  <div class="sekcia__vnutro">
+    <div class="hlava">
+      <h2 class="sekcia__nadpis" id="fotky-nadpis">U našich zákazníkov</h2>
+      <a href={cesta(`realizacie/?skupina=${skupina}`)}>{odkaz}</a>
+    </div>
+    <ul>
+      {fotky.map((f) => <li><Image src={f.obrazok} alt={f.popis} widths={[240, 360, 560]} sizes="(min-width: 48rem) 22vw, 46vw" quality={80} /></li>)}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .hlava {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--r-3) var(--r-5);
+    margin-bottom: var(--r-5);
+  }
+
+  .hlava a {
+    padding-block: 0.7rem;
+    font-weight: 700;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 2px;
+    text-decoration-color: var(--zlta);
+  }
+
+  ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--r-3);
+  }
+
+  img {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+  }
+
+  @media (min-width: 48rem) {
+    ul {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>

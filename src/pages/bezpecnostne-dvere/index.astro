@@ -1,17 +1,19 @@
 ---
 /**
- * BEZPEČNOSTNÉ DVERE SOFIA – typy, farby a celý cenník (ZADANIE.md, kapitola 5.3).
+ * BEZPEČNOSTNÉ DVERE DO BYTU – stránka skupiny na pôvodnej adrese starého webu.
  *
- * Údaje sú v src/data/sofia.json. Ceny dverí sú s DPH, montáž je bez DPH – pri oboch je to napísané.
+ * Hlavné sú dvere SOFIA s celým cenníkom (ZADANIE.md, kapitola 5.3), pod nimi ostatné vchodové dvere do bytu z dvere.json (Classic 1, Extreme RC3).
+ * Údaje sú v src/data/sofia.json a dvere.json. Ceny dverí sú s DPH, montáž je bez DPH – pri oboch je to napísané.
  * Na web výrobcu sa zo stránky neodkazuje (rozhodnutie majiteľa).
  */
+import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
 import Zaklad from '../../layouts/Zaklad.astro';
+import Fotky from '../../components/skupina/Fotky.astro';
+import Zaver from '../../components/skupina/Zaver.astro';
 import SofiaTyp from '../../components/SofiaTyp.astro';
-import { cielRezervacie } from '../../data/navigacia';
-import { firma } from '../../data/firma';
 import { cesta } from '../../lib/cesta';
-import { cenaText } from '../../lib/dvere';
+import { cenaText, maObrazokKridla, obrazokKridla, vsetkyModely } from '../../lib/dvere';
 import { sofia, STRANKA_SOFIA, typySofia } from '../../lib/sofia';
 import { viazat } from '../../lib/typografia';
 import { celaAdresa, doStranky, udajeDveri } from '../../lib/vyhladavace';
@@ -23,6 +25,18 @@ const rad = typySofia.map((typ) => {
   return { typ, obrazok: farba.obrazok };
 });
 const { montaz } = sofia;
+
+/** Ostatné vchodové dvere do bytu: z letáka a z katalógu. Cena platí pre ponuku skladom. */
+const zKatalogu = import.meta.glob<{ default: ImageMetadata }>('../../assets/katalog/modely/*.webp', { eager: true });
+const dalsie = vsetkyModely
+  .filter((m) => m.druh === 'vstupné')
+  .map((m) => {
+    const ponuka = m.ponuky.find((p) => p.dostupnost === 'skladom') ?? m.ponuky[0]!;
+    const dekory = ponuka.dekory.filter((d) => maObrazokKridla(m.id, d.id)).map((d) => ({ nazov: d.nazov, obrazok: obrazokKridla(m.id, d.id) }));
+    const katalogovy = zKatalogu[`../../assets/katalog/modely/${m.id}.webp`]?.default;
+    return { ...m, ponuka, dekory: dekory.length > 0 || !katalogovy ? dekory : [{ nazov: '', obrazok: katalogovy }] };
+  })
+  .sort((a, b) => a.ponuka.ceny[0].cena - b.ponuka.ceny[0].cena);
 
 /** Celý cenník pre vyhľadávače – tie isté čísla ako v tabuľkách na stránke. */
 const ponuky = typySofia.flatMap((typ) =>
@@ -47,16 +61,16 @@ const udaje = {
 ---
 
 <Zaklad
-  titulok="Bezpečnostné dvere SOFIA – ceny"
-  popis={`Vchodové dvere do bytu od ${sofia.cenaOd} € s DPH. Trieda RC2, zvuková izolácia 34 dB, predaj aj montáž.`}
-  omrvinka={sofia.nazov}
+  titulok="Bezpečnostné dvere Prešov – ceny"
+  popis={`Vchodové dvere do bytu SOFIA od ${sofia.cenaOd} € s DPH. Trieda RC2, zvuková izolácia 34 dB, aj s montážou.`}
+  omrvinka="Bezpečnostné dvere do bytu"
 >
   <script type="application/ld+json" is:inline set:html={doStranky(udaje)} />
   <section class="uvod" aria-labelledby="sofia-h1" data-model={sofia.nazov}>
     <div class="uvod__vnutro">
       <div class="uvod__text">
-        <h1 id="sofia-h1">Bezpečnostné dvere SOFIA</h1>
-        <p class="uvod__veta">{viazat(`Oceľové vchodové dvere do bytu v ${typySofia.length} typoch, od ${cenaText(sofia.cenaOd)} s DPH.`)}</p>
+        <h1 id="sofia-h1">Bezpečnostné dvere do bytu</h1>
+        <p class="uvod__veta">{viazat(`Oceľové dvere SOFIA v ${typySofia.length} typoch, od ${cenaText(sofia.cenaOd)} s DPH.`)}</p>
         <ul class="uvod__prednosti">
           {
             sofia.prednosti.map(({ hodnota, popis }) => (
@@ -88,7 +102,7 @@ const udaje = {
   <section class="sekcia" id="cennik" aria-labelledby="cennik-nadpis">
     <div class="sekcia__vnutro">
       <div class="sekcia__hlava">
-        <h2 class="sekcia__nadpis" id="cennik-nadpis">Typy a ceny</h2>
+        <h2 class="sekcia__nadpis" id="cennik-nadpis">SOFIA: typy a ceny</h2>
         <p class="sekcia__uvod">
           {viazat(`Ceny sú za dvere so zárubňou, s ${sofia.dph} % DPH.${sofia.platnostCennika && ` Cenník platí od ${sofia.platnostCennika}.`}`)}
         </p>
@@ -143,21 +157,58 @@ const udaje = {
     </div>
   </section>
 
-  <section class="sekcia zaver" aria-labelledby="zaver-nadpis" data-model={sofia.nazov}>
-    <div class="sekcia__vnutro zaver__vnutro">
-      <div>
-        <h2 class="sekcia__nadpis" id="zaver-nadpis">Poradíme vám s typom aj farbou</h2>
-        <p class="sekcia__uvod">{viazat('Pošlite nám dopyt, zavolajte alebo príďte do showroomu v Prešove.')}</p>
+  <section class="sekcia sekcia--siva" aria-labelledby="dalsie-nadpis">
+    <div class="sekcia__vnutro">
+      <div class="sekcia__hlava">
+        <h2 class="sekcia__nadpis" id="dalsie-nadpis">Ďalšie dvere do bytu</h2>
+        <p class="sekcia__uvod">Ceny sú s DPH, bez montáže.</p>
       </div>
-      <div class="zaver__tlacidla">
-        <button type="button" class="tlacidlo tlacidlo--zlte do-dopytu" data-pridat data-dekor="">
-          <span data-pridat-text>Pridať do dopytu</span><span class="len-pre-citacky"> – {sofia.nazov}</span>
-        </button>
-        <a class="tlacidlo" href={cesta(cielRezervacie)}>Rezervovať návštevu</a>
-        <a class="tlacidlo" href={firma.telefon.odkaz}>{`Zavolať ${firma.telefon.text}`}</a>
-      </div>
+      <ul class="dalsie">
+        {
+          dalsie.map((m) => (
+            <li data-model={m.nazov}>
+              <ul class="dalsie__obrazky">
+                {m.dekory.map((d) => (
+                  <li>
+                    <Image src={d.obrazok} alt={[m.nazov, d.nazov].filter(Boolean).join(', ')} widths={[120, 240, 360]} sizes="(min-width: 40rem) 9rem, 36vw" quality={84} />
+                    <span>{d.nazov}</span>
+                  </li>
+                ))}
+              </ul>
+              <div class="dalsie__text">
+                <p class="popisok">{m.znacka}</p>
+                <h3>{viazat(m.nazov)}</h3>
+                <p class="dalsie__cena">{cenaText(m.ponuka.ceny[0].cena)}</p>
+                {m.ponuka.poznamka && <p>{viazat(m.ponuka.poznamka)}</p>}
+                <p>{viazat(`V cene: ${m.ponuka.vCene.replace(/^\S+: /, '')}, pre múr ${m.ponuka.ceny[0].mur}.`)}</p>
+                {m.ponuka.dodanie && <p>{viazat(`Dodanie ${m.ponuka.dodanie}.`)}</p>}
+                <p class="dalsie__tlacidla">
+                  <button type="button" class="tlacidlo tlacidlo--cierne do-dopytu" data-pridat data-dekor="">
+                    <span data-pridat-text>Pridať do dopytu</span><span class="len-pre-citacky"> – {m.nazov}</span>
+                  </button>
+                  <a href={cesta(`skladom/?dvere=${m.id}`)}>Všetky farby<span class="len-pre-citacky"> – {m.nazov}</span></a>
+                </p>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
     </div>
   </section>
+
+  <Fotky
+    subory={['vchodove-01.jpg', 'vchodove-03.jpg', 'vchodove-02.jpg', 'vchodove-05.jpg']}
+    skupina="vchodove"
+    odkaz="Všetky fotky dverí do bytu"
+  />
+
+  <Zaver skupina="bezpecnostne" nadpis="Poradíme vám s typom aj farbou">
+    <span data-model={sofia.nazov}>
+      <button type="button" class="tlacidlo tlacidlo--zlte do-dopytu" data-pridat data-dekor="">
+        <span data-pridat-text>Pridať do dopytu</span><span class="len-pre-citacky"> – {sofia.nazov}</span>
+      </button>
+    </span>
+  </Zaver>
 </Zaklad>
 
 <style>
@@ -361,25 +412,86 @@ const udaje = {
     color: var(--kovanie);
   }
 
-  /* --- Záver -------------------------------------------------------------------------- */
-  .zaver {
-    padding-top: 0;
+  /* --- Ďalšie dvere do bytu ----------------------------------------------------------- */
+  .dalsie {
+    display: grid;
+    gap: var(--r-7) clamp(2rem, 4vw, 4rem);
   }
 
-  .zaver__vnutro {
+  .dalsie > li {
     display: grid;
     gap: var(--r-5);
+    align-items: start;
   }
 
-  .zaver__vnutro > div:first-child {
+  .dalsie__obrazky {
+    display: flex;
+    gap: var(--r-4);
+  }
+
+  .dalsie__obrazky li {
     display: grid;
     gap: var(--r-3);
+    width: 9rem;
+    color: #33373b;
+    font-size: var(--text-maly);
   }
 
-  .zaver__tlacidla {
+  .dalsie__obrazky :global(img) {
+    width: 100%;
+    height: auto;
+    box-shadow: 0 0.9rem 1.1rem -0.7rem rgb(0 0 0 / 0.45);
+  }
+
+  .dalsie__text {
+    display: grid;
+    gap: var(--r-2);
+    max-width: 30rem;
+  }
+
+  .dalsie__text .popisok {
+    color: var(--kovanie);
+  }
+
+  .dalsie__text h3 {
+    font-size: 1.75rem;
+  }
+
+  .dalsie__cena {
+    margin-block: var(--r-1);
+    font-size: 3rem;
+    font-stretch: var(--sirka-uzka);
+    font-weight: var(--vaha-nadpis);
+    line-height: 0.95;
+  }
+
+  .dalsie__tlacidla {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--r-3);
+    align-items: center;
+    gap: var(--r-3) var(--r-5);
+    margin-top: var(--r-3);
+  }
+
+  .dalsie__tlacidla a {
+    padding-block: 0.7rem;
+    font-weight: 700;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 2px;
+    text-decoration-color: var(--zlta);
+  }
+
+  @media (min-width: 40rem) {
+    .dalsie > li {
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: clamp(1.5rem, 3vw, 2.5rem);
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .dalsie {
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    }
   }
 
   @media (min-width: 40rem) {

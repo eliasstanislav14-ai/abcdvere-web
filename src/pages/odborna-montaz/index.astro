@@ -1,0 +1,272 @@
+---
+/**
+ * MONTÁŽ A VÝMENA DVERÍ – stránka na pôvodnej adrese starého webu.
+ * Cena montáže interiérových dverí je v src/data/skupiny.ts, SOFIE v sofia.json, postup v spolupraca.ts.
+ */
+import Fotky from '../../components/skupina/Fotky.astro';
+import Uvod from '../../components/skupina/Uvod.astro';
+import Zaver from '../../components/skupina/Zaver.astro';
+import { cielRezervacie } from '../../data/navigacia';
+import { montazInterierovych } from '../../data/skupiny';
+import { kroky } from '../../data/spolupraca';
+import Zaklad from '../../layouts/Zaklad.astro';
+import { cesta } from '../../lib/cesta';
+import { cenaText, subor } from '../../lib/dvere';
+import { sofia } from '../../lib/sofia';
+import { viazat } from '../../lib/typografia';
+---
+
+<Zaklad
+  titulok="Montáž a výmena dverí Prešov"
+  popis={`Montáž interiérových dverí orientačne ${montazInterierovych} € bez DPH. Výmena aj bez búrania kovovej zárubne.`}
+  omrvinka="Montáž a výmena dverí"
+>
+  <Uvod nadpis="Montáž a výmena dverí" veta={viazat('Dvere zameriame, dovezieme a namontujeme. Po dohode odmontujeme aj staré.')} pomer="minmax(0, 0.8fr) minmax(0, 1fr)">
+    <Fragment slot="tlacidla">
+      <a class="tlacidlo tlacidlo--zlte" href={cesta('skladom/#dopyt')} data-otvor-dopyt data-model="Montáž dverí" data-druh="ine">Poslať dopyt</a>
+      <a class="tlacidlo" href={cesta(cielRezervacie)}>Rezervovať návštevu</a>
+    </Fragment>
+    <ul class="ceny">
+      <li>
+        <h2>Interiérové dvere</h2>
+        <p class="suma"><strong>{cenaText(montazInterierovych)}</strong> <span>bez DPH</span></p>
+        <p>{viazat('Orientačne za jeden komplet: dvere, zárubňa a kľučka. Presnú cenu určíme po zameraní.')}</p>
+      </li>
+      <li>
+        <h2>{viazat('Bezpečnostné dvere SOFIA')}</h2>
+        <p class="suma"><strong>{cenaText(sofia.montaz.cenaBezDph)}</strong> <span>bez DPH</span></p>
+        <p>{viazat(`V cene: ${sofia.montaz.zahrna.join(', ')}.`)}</p>
+      </li>
+    </ul>
+  </Uvod>
+
+  <section class="sekcia" aria-labelledby="zarubna-nadpis">
+    <div class="sekcia__vnutro zarubna">
+      <div>
+        <h2 class="sekcia__nadpis" id="zarubna-nadpis">Starú kovovú zárubňu netreba búrať</h2>
+        <p class="sekcia__uvod">{viazat('Obložíme ju novou zárubňou vo farbe dverí. Kov ostane schovaný vnútri, bez hrubého búrania v byte.')}</p>
+        <p>{viazat('Ak chcete kovovú zárubňu preč, po dohode ju odborne demontujeme.')}</p>
+      </div>
+      <!-- Pohľad zhora na roh otvoru: múr, v ňom kovová zárubňa a okolo nej nová obložková. -->
+      <svg viewBox="0 0 560 330" role="img" aria-labelledby="rez-nazov">
+        <title id="rez-nazov">Pohľad zhora: kovová zárubňa ostáva v múre a nová zárubňa ju zakryje</title>
+        <defs>
+          <pattern id="tehla" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="16" height="16" fill="#e1e4e8" />
+            <path d="M0 0V16" stroke="#b9bfc6" stroke-width="3" />
+          </pattern>
+        </defs>
+        <rect x="0" y="90" width="270" height="140" fill="url(#tehla)" stroke="#5b6066" stroke-width="2" />
+        <path d="M205 78H282V108H292V212H282V242H205V232H272V88H205Z" fill="#33383d" />
+        <path d="M178 46H318V274H178V252H296V68H178Z" fill="var(--zlta)" stroke="#000" stroke-width="2" />
+        <rect x="324" y="46" width="230" height="38" fill="#b98a55" stroke="#000" stroke-width="2" />
+        <g font-size="17" font-weight="650" fill="#000">
+          <text x="60" y="166" text-anchor="middle" stroke="#e1e4e8" stroke-width="7" paint-order="stroke">múr</text>
+          <text x="439" y="31" text-anchor="middle">nové dvere</text>
+          <path d="M283 160H350" stroke="#000" stroke-width="2" />
+          <text x="358" y="166">kovová zárubňa</text>
+          <path d="M307 230H350" stroke="#000" stroke-width="2" />
+          <text x="358" y="236">nová zárubňa</text>
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <section class="sekcia sekcia--siva" aria-labelledby="postup-nadpis">
+    <div class="sekcia__vnutro">
+      <div class="sekcia__hlava">
+        <h2 class="sekcia__nadpis" id="postup-nadpis">Ako to prebieha</h2>
+      </div>
+      <ol class="postup">
+        {
+          kroky.map((krok) => (
+            <li>
+              <h3>{viazat(krok.nazov)}</h3>
+              <p>{viazat(krok.popis)}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="sekcia" aria-labelledby="kedy-nadpis">
+    <div class="sekcia__vnutro">
+      <div class="sekcia__hlava">
+        <h2 class="sekcia__nadpis" id="kedy-nadpis">Dvere prídu na rad ako posledné</h2>
+        <p class="sekcia__uvod">{viazat(`Vybrať a zamerať ich však treba skôr. Dvere na objednávku sa vyrábajú ${subor.lehoty.objednavka}.`)}</p>
+      </div>
+      <ol class="poradie">
+        <li>Omietky</li>
+        <li>Maľovanie</li>
+        <li>Podlahy</li>
+        <li>Montáž dverí</li>
+      </ol>
+    </div>
+  </section>
+
+  <Fotky
+    subory={['interierove-03.jpg', 'interierove-06.jpg', 'interierove-11.jpg', 'interierove-05.jpg']}
+    skupina="interierove"
+    odkaz="Všetky fotky interiérových dverí"
+  />
+
+  <Zaver skupina="montaz" nadpis="Dohodneme zameranie u vás doma" dopyt={{ nazov: 'Montáž dverí', druh: 'ine' }} />
+</Zaklad>
+
+<style>
+  /* --- Dve ceny vedľa seba --------------------------------------------------------------- */
+  .ceny {
+    display: grid;
+    gap: var(--r-4);
+  }
+
+  .ceny li {
+    display: grid;
+    align-content: start;
+    gap: var(--r-3);
+    padding: clamp(1.25rem, 2.5vw, 2rem);
+    background: var(--cierna);
+    color: var(--papier);
+  }
+
+  .ceny li:first-child {
+    background: var(--zlta);
+    color: var(--cierna);
+  }
+
+  .ceny h2 {
+    font-size: 1.5rem;
+  }
+
+  .suma strong {
+    font-size: clamp(3.5rem, 6.5vw, 5.5rem);
+    font-stretch: var(--sirka-uzka);
+    font-weight: var(--vaha-nadpis);
+    line-height: 0.9;
+  }
+
+  .suma span {
+    font-size: 1.125rem;
+    font-stretch: var(--sirka-siroka);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  /* --- Kovová zárubňa --------------------------------------------------------------------- */
+  .zarubna {
+    display: grid;
+    gap: var(--r-6);
+    align-items: center;
+  }
+
+  .zarubna > div {
+    display: grid;
+    gap: var(--r-4);
+  }
+
+  .zarubna svg {
+    width: 100%;
+    max-width: 40rem;
+    height: auto;
+  }
+
+  /* --- Postup ------------------------------------------------------------------------------- */
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .postup {
+    display: grid;
+    gap: var(--r-5) var(--r-6);
+    counter-reset: krok;
+  }
+
+  .postup li {
+    display: grid;
+    align-content: start;
+    gap: var(--r-2);
+    padding-top: var(--r-4);
+    border-top: 6px solid var(--cierna);
+    counter-increment: krok;
+  }
+
+  .postup li::before {
+    content: counter(krok);
+    font-size: 3rem;
+    font-stretch: var(--sirka-uzka);
+    font-weight: var(--vaha-nadpis);
+    line-height: 0.9;
+  }
+
+  .postup h3 {
+    font-size: 1.375rem;
+  }
+
+  /* --- Poradie prác: posledné na rade sú dvere ------------------------------------------------ */
+  .poradie {
+    display: grid;
+    gap: var(--r-1);
+  }
+
+  .poradie li {
+    display: flex;
+    align-items: center;
+    min-height: 4rem;
+    padding: var(--r-3) var(--r-5);
+    background: var(--letakova-siva);
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  .poradie li:last-child {
+    background: var(--zlta);
+  }
+
+  @media (min-width: 40rem) {
+    .ceny {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .postup {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 48rem) {
+    .zarubna {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(2rem, 5vw, 5rem);
+    }
+
+    /* Šípky, ktoré na seba nadväzujú. */
+    .poradie {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .poradie li {
+      min-height: 6rem;
+      padding-left: 2.75rem;
+      clip-path: polygon(0 0, calc(100% - 1.5rem) 0, 100% 50%, calc(100% - 1.5rem) 100%, 0 100%, 1.5rem 50%);
+      margin-right: -1rem;
+    }
+
+    .poradie li:first-child {
+      padding-left: 1.5rem;
+      clip-path: polygon(0 0, calc(100% - 1.5rem) 0, 100% 50%, calc(100% - 1.5rem) 100%, 0 100%);
+    }
+
+    .poradie li:last-child {
+      margin-right: 0;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 1.5rem 50%);
+    }
+  }
+
+  @media (min-width: 72rem) {
+    .postup {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>

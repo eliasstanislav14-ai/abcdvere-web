@@ -112,7 +112,7 @@ async function skontrolujRezim(rezim) {
       over(otazky.length === 6 && otazky.every((o) => celyText.includes(cisty(o.name)) && celyText.includes(cisty(o.acceptedAnswer.text))), 'úvod: otázky a odpovede sú v stránke aj v údajoch');
       over(uzol('WebSite').name === firma.nazov, 'úvod: názov webu je celé meno firmy');
     }
-    if (cesta === 'bezpecnostne-dvere-sofia/') {
+    if (cesta === 'bezpecnostne-dvere/') {
       const ceny = SOFIA.typy.flatMap((t) => t.riadky.flatMap((r) => r.ceny.map(([, c]) => c)));
       const { offers } = uzol('Product');
       over(offers.lowPrice === Math.min(...ceny) && offers.highPrice === Math.max(...ceny) && offers.offers.map((o) => o.price).join() === ceny.join() && offers.priceCurrency === 'EUR', 'SOFIA: v údajoch je celý cenník', offers);
@@ -146,7 +146,7 @@ async function skontrolujRezim(rezim) {
     const cielStranky = html(kam);
     return !obsah.includes(`content="0; url=${base}${ciel}"`) || !obsah.includes(`href="${base}${ciel}"`) || (kotva && !cielStranky.includes(`id="${kotva}"`)) || obsah.includes('noindex') === indexovat;
   });
-  over(presmerovania.length === 37 && zle.length === 0, 'všetkých 37 starých adries vedie na existujúce miesto nového webu', zle);
+  over(presmerovania.length === 33 && zle.length === 0, 'všetkých 33 starých adries vedie na existujúce miesto nového webu', zle);
   const zive = await (await prehliadac.newContext()).newPage();
   const mimo = [];
   for (const { stara, ciel } of presmerovania) {
@@ -174,7 +174,7 @@ console.log('\nVzhľad stránky 404 a riadku nad nadpisom');
 for (const [meno, jadro] of [['Chrome', prehliadac], ['Safari', await webkit.launch()]]) {
   for (const sirka of [360, 390, 768, 1440]) {
     const kontext = await jadro.newContext({ viewport: { width: sirka, height: sirka < 700 ? 780 : 900 }, deviceScaleFactor: sirka < 700 ? 2 : 1, locale: 'sk-SK', timezoneId: 'Europe/Bratislava' });
-    for (const [cesta, nazov, koren] of [['nie-je', '404', 'main'], ['katalogy/', 'katalogy', 'main'], ['skladom/', 'skladom', '.omrvinky'], ['realizacie/', 'realizacie', 'main'], ['ochrana-osobnych-udajov/', 'ochrana', 'main'], ['bezpecnostne-dvere-sofia/', 'sofia', '.uvod'], ['', 'paticka', 'footer']]) {
+    for (const [cesta, nazov, koren] of [['nie-je', '404', 'main'], ['katalogy/', 'katalogy', 'main'], ['skladom/', 'skladom', '.omrvinky'], ['realizacie/', 'realizacie', 'main'], ['ochrana-osobnych-udajov/', 'ochrana', 'main'], ['bezpecnostne-dvere/', 'sofia', '.uvod'], ['', 'paticka', 'footer']]) {
       const s = await kontext.newPage();
       const chyby = [];
       s.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && chyby.push(m.text()));

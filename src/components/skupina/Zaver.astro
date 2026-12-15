@@ -1,0 +1,115 @@
+---
+/**
+ * ZÁVER STRÁNKY SKUPINY – čierny pás s tlačidlami a odkazy na ostatné skupiny.
+ * Tlačidlo „Poslať dopyt“ vloží do dopytu rovno to, o čom stránka je (`dopyt`).
+ */
+import { cielRezervacie } from '../../data/navigacia';
+import { firma } from '../../data/firma';
+import { skupiny } from '../../data/skupiny';
+import { cesta } from '../../lib/cesta';
+import type { DruhPolozky } from '../../lib/zoznam-dopytu';
+
+interface Props {
+  skupina: keyof typeof skupiny;
+  nadpis: string;
+  dopyt?: { nazov: string; druh: DruhPolozky };
+}
+const { skupina, nadpis, dopyt } = Astro.props;
+const ostatne = Object.entries(skupiny).filter(([id]) => id !== skupina).map(([, s]) => s);
+---
+
+<section class="zaver" aria-labelledby="zaver-nadpis">
+  <div class="zaver__vnutro">
+    <h2 id="zaver-nadpis">{nadpis}</h2>
+    <p class="zaver__tlacidla">
+      <slot>
+        <a class="tlacidlo tlacidlo--zlte" href={cesta('skladom/#dopyt')} data-otvor-dopyt data-model={dopyt?.nazov} data-druh={dopyt?.druh}>Poslať dopyt</a>
+      </slot>
+      <a class="tlacidlo" href={cesta(cielRezervacie)}>Rezervovať návštevu</a>
+      <a class="tlacidlo" href={firma.telefon.odkaz}>{`Zavolať ${firma.telefon.text}`}</a>
+    </p>
+  </div>
+  <nav class="zaver__dalej" aria-labelledby="dalej-nadpis">
+    <p id="dalej-nadpis">Pozrite si aj</p>
+    <ul>
+      {ostatne.map((s) => <li><a href={cesta(s.stranka)}>{s.nazov}</a></li>)}
+    </ul>
+  </nav>
+</section>
+
+<style>
+  .zaver {
+    background: var(--cierna);
+    color: var(--papier);
+  }
+
+  .zaver__vnutro,
+  .zaver__dalej {
+    max-width: var(--sirka-obsahu);
+    margin-inline: auto;
+    padding-inline: var(--okraj);
+  }
+
+  .zaver__vnutro {
+    display: grid;
+    gap: var(--r-5);
+    padding-block: clamp(2.5rem, 5vw, 4rem) var(--r-6);
+  }
+
+  h2 {
+    font-size: var(--nadpis-2);
+  }
+
+  .zaver__tlacidla {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--r-3);
+  }
+
+  .zaver__dalej {
+    display: grid;
+    gap: 0 var(--r-5);
+    padding-bottom: clamp(1.5rem, 3vw, 2.5rem);
+  }
+
+  .zaver__dalej p {
+    color: #b9bec4;
+    line-height: 2.75rem;
+  }
+
+  .zaver__dalej ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--r-5);
+  }
+
+  .zaver__dalej a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 650;
+    text-underline-offset: 0.25em;
+    text-decoration-color: var(--zlta);
+  }
+
+  .zaver :global(.tlacidlo--zlte:hover) {
+    border-color: var(--zlta);
+  }
+
+  .zaver :global(:focus-visible) {
+    outline-color: var(--papier);
+  }
+
+  @media (min-width: 72rem) {
+    .zaver__vnutro {
+      grid-template-columns: 1fr auto;
+      align-items: center;
+    }
+  }
+
+  @media (min-width: 48rem) {
+    .zaver__dalej {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+  }
+</style>

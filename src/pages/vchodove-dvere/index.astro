@@ -1,0 +1,284 @@
+---
+/**
+ * VCHODOVÉ DVERE DO DOMU – stránka skupiny. Údaje sú v src/data/skupiny.ts, z katalógu oceľových
+ * dverí Erkado a z katalógu panelov Despiro. Erkado uvádza ceny bez DPH, preto na stránke nie sú.
+ */
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+import Uvod from '../../components/skupina/Uvod.astro';
+import Zaver from '../../components/skupina/Zaver.astro';
+import { cielRezervacie } from '../../data/navigacia';
+import { skupiny, vchodove } from '../../data/skupiny';
+import galeria from '../../data/galeria.json';
+import Zaklad from '../../layouts/Zaklad.astro';
+import { cesta } from '../../lib/cesta';
+import { fotkyGalerie } from '../../lib/galeria';
+import { viazat } from '../../lib/typografia';
+import despiro from '../../assets/skupiny/panely-despiro.webp';
+
+const obrazky = import.meta.glob<{ default: ImageMetadata }>('../../assets/skupiny/dvere-*.webp', { eager: true });
+const modely = vchodove.modely.map((m) => ({ ...m, obrazok: obrazky[`../../assets/skupiny/dvere-${m.obrazok}.webp`]!.default }));
+const fotky = ['okna-02.jpg', 'okna-04.jpg'].map((subor) => fotkyGalerie[galeria.fotky.findIndex((f) => f.subor === subor)]!);
+const katalogy = cesta('katalogy/#skupina-vchodove-a-okna');
+---
+
+<Zaklad
+  titulok="Vchodové dvere do domu Prešov"
+  popis="Oceľové vchodové dvere Erkado v triede RC2, plastové a hliníkové dvere s panelmi Despiro. Aj s montážou."
+  omrvinka="Vchodové dvere do domu"
+>
+  <Uvod
+    nadpis="Vchodové dvere do domu"
+    veta={viazat('Zateplené oceľové dvere Erkado, plastové a hliníkové dvere s panelmi Despiro.')}
+    pomer="minmax(0, 0.5fr) minmax(0, 1fr)"
+  >
+    <Fragment slot="tlacidla">
+      <a class="tlacidlo tlacidlo--zlte" href={katalogy}>Katalógy s modelmi</a>
+      <a class="tlacidlo" href={cesta(cielRezervacie)}>Rezervovať návštevu</a>
+    </Fragment>
+    <ul class="rad" aria-label="Ukážky oceľových dverí Erkado">
+      {
+        modely.map((m) => (
+          <li>
+            <Image src={m.obrazok} alt="" widths={[140, 260, 400]} sizes="(min-width: 72rem) 9rem, (min-width: 40rem) 15vw, 29vw" quality={84} loading="eager" />
+            <strong>{m.nazov}</strong>
+            <span>{m.farba}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </Uvod>
+
+  <section class="sekcia" aria-labelledby="konstrukcie-nadpis">
+    <div class="sekcia__vnutro">
+      <div class="sekcia__hlava">
+        <h2 class="sekcia__nadpis" id="konstrukcie-nadpis">Erkado: vyberte si zateplenie</h2>
+        <p class="sekcia__uvod">{viazat('Vzory sa vyrábajú v rôznych hrúbkach. Čím je číslo Ud nižšie, tým menej tepla cez dvere unikne.')}</p>
+      </div>
+      <ul class="konstrukcie">
+        {
+          vchodove.konstrukcie.map((k) => (
+            <li>
+              <span class="rez" style={`--hrubka: ${k.hrubka}`} aria-hidden="true" />
+              <div>
+                <h3>{k.nazov}</h3>
+                <p class="konstrukcie__ud">
+                  <span>Ud</span> <strong>{k.ud}</strong> <span>W/(m²K)</span>
+                </p>
+                <dl>
+                  <div>
+                    <dt>Hrúbka krídla</dt>
+                    <dd>{viazat(`${k.hrubka} mm`)}</dd>
+                  </div>
+                  <div>
+                    <dt>Zárubňa</dt>
+                    <dd>{k.zarubna}</dd>
+                  </div>
+                </dl>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="poznamka">
+        {viazat('Krídlo je z pozinkovaného plechu s výplňou z polyuretánovej peny. Všetky štyri sú v bezpečnostnej triede RC2, zasklené dvere k tomu potrebujú príplatkové zasklenie. Ud platí pre plné dvere 1230 × 2180 mm s hliníkovou zárubňou.')}
+      </p>
+    </div>
+  </section>
+
+  <section class="sekcia sekcia--siva" aria-labelledby="despiro-nadpis">
+    <div class="sekcia__vnutro despiro">
+      <Image src={despiro} alt="Troje čiernych vchodových dverí s panelmi Despiro: so štvorcovými sklami, s vodorovnými drážkami a so sklami do oblúka" widths={[400, 800]} sizes="(min-width: 64rem) 46vw, 92vw" quality={84} />
+      <div>
+        <h2 class="sekcia__nadpis" id="despiro-nadpis">Plastové a hliníkové dvere s panelmi Despiro</h2>
+        <p class="sekcia__uvod">{viazat(`Na výber je ${vchodove.vzorovDespiro} vzorov, hladké aj so sklom. Farba podľa vzorkovníka RAL, pri niektorých vzoroch aj štruktúra dreva.`)}</p>
+        <p><a href={cesta(skupiny.okna.stranka)}>Pozrieť aj plastové okná</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sekcia" aria-labelledby="cena-nadpis">
+    <div class="sekcia__vnutro cena">
+      <div class="cena__text">
+        <h2 class="sekcia__nadpis" id="cena-nadpis">Cena podľa rozmeru a skla</h2>
+        <p class="sekcia__uvod">{viazat('Napíšte nám model, rozmer a farbu. Pripravíme vám nezáväznú orientačnú kalkuláciu, presnú cenu dostanete po zameraní.')}</p>
+        <p>{viazat('Ceny jednotlivých modelov Erkado nájdete aj v katalógu. Pozor, sú v ňom uvedené bez DPH.')}</p>
+        <p><a href={katalogy}>Otvoriť katalógy vchodových dverí</a></p>
+      </div>
+      <ul>
+        {fotky.map((f) => <li><Image src={f.obrazok} alt={f.popis} widths={[240, 360, 560]} sizes="(min-width: 48rem) 22vw, 46vw" quality={80} /></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <Zaver skupina="vchodove" nadpis="Vyberieme s vami dvere k vášmu domu" dopyt={{ nazov: 'Vchodové dvere do domu', druh: 'vchodove' }} />
+</Zaklad>
+
+<style>
+  .rad {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--r-5) var(--r-4);
+  }
+
+  .rad li {
+    display: grid;
+    align-content: start;
+  }
+
+  .rad img {
+    width: 100%;
+    height: auto;
+    margin-bottom: var(--r-3);
+    box-shadow: 0 0.9rem 1.1rem -0.7rem rgb(0 0 0 / 0.45);
+  }
+
+  .rad strong {
+    font-weight: 750;
+    line-height: 1.25;
+  }
+
+  .rad span {
+    color: #41464b;
+    font-size: var(--text-maly);
+    line-height: 1.35;
+  }
+
+  /* --- Konštrukcie: rez krídlom v skutočnej hrúbke (1 mm = 1 px) ------------------- */
+  .konstrukcie {
+    display: grid;
+    gap: var(--r-6) var(--r-5);
+  }
+
+  .konstrukcie > li {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    gap: var(--r-5);
+  }
+
+  .rez {
+    display: block;
+    width: calc(var(--hrubka) / 16 * 1rem);
+    min-height: 11rem;
+    border-inline: 4px solid #33383d;
+    background:
+      radial-gradient(circle at 30% 30%, rgb(255 255 255 / 0.75) 0 1.5px, transparent 2px) 0 0 / 9px 11px,
+      radial-gradient(circle at 70% 60%, rgb(150 110 0 / 0.22) 0 1.5px, transparent 2px) 3px 4px / 12px 9px,
+      #ffe9a0;
+  }
+
+  h3 {
+    font-size: 1.375rem;
+  }
+
+  .konstrukcie__ud {
+    margin-block: var(--r-2) var(--r-3);
+    white-space: nowrap;
+  }
+
+  .konstrukcie__ud strong {
+    font-size: 3.25rem;
+    font-stretch: var(--sirka-uzka);
+    font-weight: var(--vaha-nadpis);
+    line-height: 0.9;
+  }
+
+  .konstrukcie__ud span {
+    font-weight: 650;
+  }
+
+  dl {
+    display: grid;
+    gap: var(--r-2);
+    margin: 0;
+  }
+
+  dt {
+    color: var(--kovanie);
+    font-size: var(--text-maly);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .poznamka {
+    max-width: 52rem;
+    margin-top: var(--r-6);
+    color: #41464b;
+  }
+
+  /* --- Despiro a cena ------------------------------------------------------------------ */
+  .despiro,
+  .cena {
+    display: grid;
+    gap: var(--r-6);
+    align-items: center;
+  }
+
+  .despiro > div,
+  .cena__text {
+    display: grid;
+    gap: var(--r-4);
+  }
+
+  .despiro > :global(img) {
+    width: 100%;
+    height: auto;
+    background: var(--papier);
+  }
+
+  .despiro a,
+  .cena__text a {
+    padding-block: 0.7rem;
+    font-weight: 700;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 2px;
+    text-decoration-color: var(--zlta);
+  }
+
+  .cena ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--r-3);
+  }
+
+  .cena li img {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+  }
+
+  @media (min-width: 40rem) {
+    .rad {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: clamp(0.75rem, 1.6vw, 1.5rem);
+    }
+
+    .konstrukcie {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 48rem) {
+    .cena {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: clamp(2rem, 5vw, 5rem);
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .despiro {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: clamp(2rem, 5vw, 5rem);
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .konstrukcie {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>

@@ -1,0 +1,274 @@
+---
+/**
+ * POSUVNÉ DVERE – stránka skupiny na pôvodnej adrese starého webu.
+ * Ceny sú v src/data/skupiny.ts, sú z Akciového katalógu a z katalógu Erkado, všetky s DPH.
+ */
+import { Image } from 'astro:assets';
+import PosuvneUkazka from '../../components/skupina/PosuvneUkazka.astro';
+import Uvod from '../../components/skupina/Uvod.astro';
+import Zaver from '../../components/skupina/Zaver.astro';
+import { cielRezervacie } from '../../data/navigacia';
+import { posuvne } from '../../data/skupiny';
+import galeria from '../../data/galeria.json';
+import Zaklad from '../../layouts/Zaklad.astro';
+import { cesta } from '../../lib/cesta';
+import { fotkyGalerie } from '../../lib/galeria';
+import { viazat } from '../../lib/typografia';
+
+const fotky = ['interierove-16.jpg', 'interierove-09.jpg'].map((subor) => fotkyGalerie[galeria.fotky.findIndex((f) => f.subor === subor)]!);
+/** 100 → „100 €“, 167.16 → „167,16 €“ */
+const suma = (cena: number) => `${Number.isInteger(cena) ? cena : cena.toFixed(2).replace('.', ',')} €`;
+---
+
+<Zaklad
+  titulok="Posuvné interiérové dvere Prešov"
+  popis="Posuvné dvere na stenu aj do puzdra v stene, s cenami systémov Erkado a Svet dverí. Zameranie a montáž."
+  omrvinka="Posuvné dvere"
+>
+  <Uvod
+    nadpis="Posuvné interiérové dvere"
+    veta={viazat('Pri otváraní nezaberú miesto v izbe. Posúvajú sa po stene, alebo sa schovajú do puzdra v nej.')}
+    pomer="minmax(0, 1fr) minmax(0, 1fr)"
+  >
+    <Fragment slot="tlacidla">
+      <a class="tlacidlo tlacidlo--zlte" href="#cennik">Pozrieť ceny</a>
+      <a class="tlacidlo" href={cesta(cielRezervacie)}>Rezervovať návštevu</a>
+    </Fragment>
+    <ul class="fotky">
+      {fotky.map((f) => <li><Image src={f.obrazok} alt={f.popis} widths={[320, 480, 720]} sizes="(min-width: 72rem) 24vw, 46vw" quality={80} loading="eager" /></li>)}
+    </ul>
+  </Uvod>
+
+  <section class="sekcia" aria-labelledby="sposoby-nadpis">
+    <div class="sekcia__vnutro">
+      <div class="sekcia__hlava">
+        <h2 class="sekcia__nadpis" id="sposoby-nadpis">Na stenu, alebo do puzdra?</h2>
+      </div>
+      <div class="sposoby">
+        <section>
+          <h3>Na stenu</h3>
+          <PosuvneUkazka typ="stena" nazov="dvere posuvné na stenu" />
+          <p>{viazat('Krídlo visí na koľajnici pred múrom. Dá sa namontovať aj v hotovom byte.')}</p>
+          <dl>
+            <div>
+              <dt>Šírka dverí</dt>
+              <dd>{viazat('60 až 100 cm, aj dve krídla')}</dd>
+            </div>
+            <div>
+              <dt>Miesto vedľa otvoru</dt>
+              <dd>{viazat('voľná stena široká ako krídlo')}</dd>
+            </div>
+            <div>
+              <dt>Cena systému bez krídla</dt>
+              <dd>{`od ${suma(posuvne.nastenneOd)} s DPH`}</dd>
+            </div>
+          </dl>
+        </section>
+        <section>
+          <h3>Do puzdra v stene</h3>
+          <PosuvneUkazka typ="puzdro" nazov="dvere posuvné do puzdra" />
+          <p>{viazat('Krídlo sa schová do kovovej kazety. Tá sa vkladá do priečky ešte pri stavbe.')}</p>
+          <dl>
+            <div>
+              <dt>Šírka dverí</dt>
+              <dd>{viazat('60 až 100 cm, aj dve krídla')}</dd>
+            </div>
+            <div>
+              <dt>Hrúbka priečky</dt>
+              <dd>{viazat('100 alebo 125 mm')}</dd>
+            </div>
+            <div>
+              <dt>Cena kazety bez krídla</dt>
+              <dd>{`od ${suma(posuvne.kazetaOd)} s DPH`}</dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <section class="sekcia sekcia--siva" id="cennik" aria-labelledby="cennik-nadpis">
+    <div class="sekcia__vnutro">
+      <div class="sekcia__hlava">
+        <h2 class="sekcia__nadpis" id="cennik-nadpis">Koľko to stojí</h2>
+        <p class="sekcia__uvod">{viazat('Cena sa skladá z krídla a zo systému, na ktorom jazdí. Všetky ceny sú s DPH, bez montáže.')}</p>
+      </div>
+      <div class="ceny">
+        {
+          posuvne.cenniky.map((c) => (
+            <section>
+              <h3>{c.nazov}</h3>
+              <p class="ceny__zdroj">{viazat(c.zdroj)}</p>
+              <ul>
+                {c.riadky.map(([nazov, cena, od]) => (
+                  <li>
+                    <span>{viazat(nazov)}</span>
+                    <strong>{`${od ? 'od ' : ''}${suma(cena)}`}</strong>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))
+        }
+        <section class="priklad">
+          <h3>Príklad celej zostavy</h3>
+          <p class="ceny__zdroj">{viazat(posuvne.priklad.nazov)}</p>
+          <ul>
+            {
+              posuvne.priklad.riadky.map(([nazov, cena]) => (
+                <li>
+                  <span>{viazat(nazov)}</span>
+                  <strong>{suma(cena)}</strong>
+                </li>
+              ))
+            }
+          </ul>
+          <p class="priklad__spolu"><span>Spolu s DPH</span> <strong>{suma(posuvne.priklad.spolu)}</strong></p>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <Zaver skupina="posuvne" nadpis="Napíšte nám šírku otvoru, poradíme vám" dopyt={{ nazov: 'Posuvné dvere', druh: 'ine' }} />
+</Zaklad>
+
+<style>
+  .fotky {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--r-3);
+  }
+
+  .fotky img {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+  }
+
+  /* --- Dva spôsoby ---------------------------------------------------------------- */
+  .sposoby {
+    display: grid;
+    gap: var(--r-7);
+  }
+
+  .sposoby > section {
+    display: grid;
+    align-content: start;
+    gap: var(--r-4);
+  }
+
+  .sposoby h3 {
+    font-size: 1.75rem;
+  }
+
+  .sposoby p {
+    max-width: 34rem;
+    font-size: var(--text-velky);
+  }
+
+  dl {
+    margin: 0;
+  }
+
+  dl div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--r-4);
+    padding-block: var(--r-2);
+    border-top: 1px solid var(--ciara);
+  }
+
+  dt {
+    color: #45494e;
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 650;
+  }
+
+  /* --- Cenník ---------------------------------------------------------------------- */
+  .ceny {
+    display: grid;
+    gap: var(--r-6);
+  }
+
+  .ceny h3 {
+    font-size: 1.5rem;
+  }
+
+  .ceny__zdroj {
+    margin-block: var(--r-1) var(--r-3);
+    color: #41464b;
+    font-size: var(--text-maly);
+  }
+
+  .ceny ul {
+    border-top: 2px solid currentColor;
+  }
+
+  .ceny li,
+  .priklad__spolu {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--r-4);
+    padding-block: var(--r-3);
+  }
+
+  .ceny li {
+    border-bottom: 1px solid #cfd3d8;
+  }
+
+  .ceny li strong,
+  .priklad__spolu strong {
+    font-weight: 750;
+    white-space: nowrap;
+  }
+
+  .priklad {
+    align-self: start;
+    padding: clamp(1.25rem, 2.5vw, 2rem);
+    background: var(--cierna);
+    color: var(--papier);
+  }
+
+  .priklad .ceny__zdroj {
+    color: #d5d8dc;
+  }
+
+  .priklad li {
+    border-color: rgb(255 255 255 / 0.24);
+  }
+
+  .priklad__spolu {
+    padding-bottom: 0;
+    font-weight: 700;
+  }
+
+  .priklad__spolu strong {
+    color: var(--zlta);
+    font-size: 2.25rem;
+    font-stretch: var(--sirka-uzka);
+    font-weight: var(--vaha-nadpis);
+    line-height: 1;
+  }
+
+  @media (min-width: 48rem) {
+    .sposoby {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(2rem, 4vw, 4rem);
+    }
+
+    .ceny {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--r-6) clamp(2rem, 4vw, 4rem);
+    }
+  }
+
+  @media (min-width: 72rem) {
+    .ceny {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+</style>

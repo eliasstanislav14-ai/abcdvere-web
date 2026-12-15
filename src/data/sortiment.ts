@@ -1,11 +1,15 @@
 /**
  * ČO PREDÁVAME (ZADANIE.md, kapitola 5.3). Texty sú prevzaté zo zadania.
  */
+import { skupiny } from './skupiny';
+
 export interface PolozkaSortimentu {
   nazov: string;
   popis: string;
   /** Pri položke je tlačidlo „Poslať dopyt“ s predvyplneným názvom. */
   dopyt?: string;
+  /** Stránka tejto skupiny – názov je potom odkaz. */
+  stranka?: string;
 }
 
 export const hlavnySortiment: PolozkaSortimentu[] = [
@@ -28,6 +32,7 @@ export const hlavnySortiment: PolozkaSortimentu[] = [
   {
     nazov: 'Posuvné systémy',
     popis: 'Na stenu aj do puzdra.',
+    stranka: skupiny.posuvne.stranka,
   },
   {
     nazov: 'Zárubne, kľučky a kovanie',
@@ -40,14 +45,17 @@ export const doplnkovySortiment: PolozkaSortimentu[] = [
     nazov: 'Vchodové dvere do bytov',
     popis: 'Bezpečnostné dvere SOFIA a akciové dvere Classic 1.',
     dopyt: 'Bezpečnostné dvere SOFIA',
+    stranka: skupiny.bezpecnostne.stranka,
   },
   {
     nazov: 'Exteriérové vchodové dvere',
     popis: 'Oceľové Erkado, plastové a hliníkové s panelmi Despiro.',
+    stranka: skupiny.vchodove.stranka,
   },
   {
     nazov: 'Plastové okná a dvere',
     popis: 'Profily Gealan a Salamander.',
+    stranka: skupiny.okna.stranka,
   },
   {
     nazov: 'Podlahy',
@@ -55,11 +63,11 @@ export const doplnkovySortiment: PolozkaSortimentu[] = [
   },
 ];
 
-export const sluzby: string[] = [
-  'Poradenstvo v showroome',
-  'Zameranie na stavbe',
-  'Doprava',
-  'Odborná montáž',
-  'Demontáž starých dverí',
-  'Obloženie pôvodnej kovovej zárubne bez búrania',
+export const sluzby: { nazov: string; stranka?: string }[] = [
+  { nazov: 'Poradenstvo v showroome' },
+  { nazov: 'Zameranie na stavbe' },
+  { nazov: 'Doprava' },
+  { nazov: 'Odborná montáž', stranka: skupiny.montaz.stranka },
+  { nazov: 'Demontáž starých dverí' },
+  { nazov: 'Obloženie pôvodnej kovovej zárubne bez búrania' },
 ];

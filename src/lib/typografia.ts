@@ -23,6 +23,6 @@ export function viazat(text: string, { cisloSoSlovom = true }: MoznostiViazania 
     // predložka pred číslom: „do 7“
     .replace(/(?<=^|[\s(„])(do|od|na|za|po|pri|pre|nad|pod) (?=\d)/gi, `$1${PEVNA_MEDZERA}`);
   if (!cisloSoSlovom) return vysledok;
-  // číslo pred slovom: „7 pracovných“
-  return vysledok.replace(/(\d) (?=\p{L})/gu, `$1${PEVNA_MEDZERA}`);
+  // číslo pred slovom a percentom: „7 pracovných“, „50 %“
+  return vysledok.replace(/(\d) (?=[\p{L}%])/gu, `$1${PEVNA_MEDZERA}`);
 }

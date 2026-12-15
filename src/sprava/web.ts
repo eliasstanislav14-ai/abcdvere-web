@@ -274,7 +274,7 @@ export const obrazovkaZverejnit = () =>
 function kamSaPozriet(zmeny: Zmena[]): string {
   const vsetky = (patri: (kluc: string) => boolean) => zmeny.length > 0 && zmeny.every((z) => patri(z.kluc));
   if (vsetky(jeKatalogova)) return 'katalogy/';
-  if (vsetky(jeSofia)) return 'bezpecnostne-dvere-sofia/';
+  if (vsetky(jeSofia)) return 'bezpecnostne-dvere/';
   // Zmena jediného modelu: vyhľadávač sa otvorí rovno na ňom, aj keď je to jeden z typov (Laurencia 3).
   const [model, ...dalsie] = new Set(zmeny.flatMap((z) => z.modely));
   return model && dalsie.length === 0 ? `skladom/?dvere=${model}` : 'skladom/';

@@ -1,0 +1,168 @@
+---
+/**
+ * UKÁŽKA POSUVNÝCH DVERÍ – kliknutím sa otvoria a zavrú. Na stenu krídlo prejde pred múr,
+ * do puzdra sa schová dovnútra. Keď ich človek prvý raz uvidí, otvoria sa samé.
+ */
+import { getImage } from 'astro:assets';
+import dub from '../../assets/dekory/dub-wotan.webp';
+
+interface Props {
+  typ: 'stena' | 'puzdro';
+  nazov: string;
+}
+const { typ, nazov } = Astro.props;
+const drevo = await getImage({ src: dub, width: 420, format: 'webp', quality: 80 });
+---
+
+<button type="button" class:list={['ukazka', `ukazka--${typ}`]} data-posuvne="zavrete" style={`--drevo: url("${drevo.src}")`}>
+  <span class="ukazka__izba" aria-hidden="true">
+    <span class="otvor"></span>
+    <span class="kridlo"><span class="uchyt"></span></span>
+    {typ === 'stena' ? <span class="lista"></span> : <span class="mur"><span class="puzdro"></span></span>}
+    <span class="podlaha"></span>
+  </span>
+  <span class="ukazka__napis"><span data-napis>Otvoriť</span><span class="len-pre-citacky"> – {nazov}</span></span>
+</button>
+
+<style>
+  .ukazka {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  .ukazka__izba {
+    --sirka: 25%;
+    --vlavo: 21%;
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: linear-gradient(180deg, #d3d8dd, #e6e9ec 70%);
+  }
+
+  .otvor,
+  .kridlo,
+  .mur,
+  .lista,
+  .podlaha {
+    position: absolute;
+  }
+
+  /* Svetlo z vedľajšej izby – rovnaké ako za pootvorenými dverami na úvode. */
+  .otvor {
+    left: calc(var(--vlavo) + 1%);
+    bottom: 9%;
+    width: calc(var(--sirka) - 2%);
+    height: 72%;
+    background: linear-gradient(160deg, var(--svetlo), #ffe27a 60%, var(--zlta));
+    box-shadow: inset 0.5rem 0 0.8rem -0.4rem rgb(0 0 0 / 0.35);
+  }
+
+  .kridlo {
+    left: var(--vlavo);
+    bottom: 8.4%;
+    width: var(--sirka);
+    height: 74%;
+    background: var(--drevo) center / cover;
+    box-shadow: 0.2rem 0.3rem 0.8rem rgb(0 0 0 / 0.4);
+    transition: transform 900ms cubic-bezier(0.5, 0, 0.15, 1);
+  }
+
+  .uchyt {
+    position: absolute;
+    left: 8%;
+    top: 47%;
+    width: 5.5%;
+    min-width: 0.3rem;
+    height: 13%;
+    border-radius: var(--pilulka);
+    background: #111;
+  }
+
+  .ukazka[data-posuvne='otvorene'] .kridlo {
+    transform: translateX(98%);
+  }
+
+  .lista {
+    left: calc(var(--vlavo) - 1%);
+    top: 14.4%;
+    width: calc(var(--sirka) * 2 + 2%);
+    height: 5%;
+    background: var(--drevo) center / cover;
+    box-shadow: 0 0.2rem 0.4rem rgb(0 0 0 / 0.35);
+  }
+
+  /* Múr nad puzdrom prekrýva krídlo, čiarkovane je naznačené miesto, kam sa schová. */
+  .mur {
+    left: calc(var(--vlavo) + var(--sirka) - 1%);
+    top: 0;
+    bottom: 0;
+    right: 0;
+    background: linear-gradient(180deg, #d3d8dd, #e6e9ec 70%);
+  }
+
+  .puzdro {
+    position: absolute;
+    left: 0;
+    bottom: 8.4%;
+    width: calc(100% * 25 / 55);
+    height: 74%;
+    border: 2px dashed rgb(0 0 0 / 0.45);
+    border-left: 0;
+  }
+
+  .podlaha {
+    inset: auto 0 0;
+    height: 8.6%;
+    background: linear-gradient(180deg, #7d6a55, #94806a);
+  }
+
+  .ukazka__napis {
+    position: absolute;
+    right: var(--r-3);
+    top: var(--r-3);
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0 1rem;
+    border-radius: var(--pilulka);
+    background: var(--cierna);
+    color: var(--papier);
+    font-size: var(--text-maly);
+    font-weight: 700;
+  }
+
+  .ukazka:hover .ukazka__napis {
+    background: var(--zlta);
+    color: var(--cierna);
+  }
+</style>
+
+<script>
+  const prepni = (dvere: HTMLElement, otvorit = dvere.dataset.posuvne !== 'otvorene') => {
+    dvere.dataset.posuvne = otvorit ? 'otvorene' : 'zavrete';
+    dvere.querySelector('[data-napis]')!.textContent = otvorit ? 'Zavrieť' : 'Otvoriť';
+  };
+  const prvyRaz = new IntersectionObserver(
+    (zaznamy) => {
+      for (const { isIntersecting, target } of zaznamy) {
+        if (!isIntersecting) continue;
+        prvyRaz.unobserve(target);
+        setTimeout(() => prepni(target as HTMLElement, true), 500);
+      }
+    },
+    { threshold: 0.7 },
+  );
+  for (const dvere of document.querySelectorAll<HTMLElement>('[data-posuvne]')) {
+    dvere.addEventListener('click', () => {
+      prvyRaz.unobserve(dvere);
+      prepni(dvere);
+    });
+    prvyRaz.observe(dvere);
+  }
+</script>

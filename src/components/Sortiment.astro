@@ -4,7 +4,9 @@
  *
  * Veľký blok: interiérové dvere. Menší, zreteľne druhoradý blok: doplnkový
  * sortiment. Pod nimi služby. Texty sú v src/data/sortiment.ts.
+ * Skupiny, ktoré majú vlastnú stránku, sú odkazy (adresy sú v src/data/skupiny.ts).
  */
+import { skupiny } from '../data/skupiny';
 import { doplnkovySortiment, hlavnySortiment, sluzby } from '../data/sortiment';
 import { cesta } from '../lib/cesta';
 import { viazat } from '../lib/typografia';
@@ -23,12 +25,13 @@ import { viazat } from '../lib/typografia';
           {
             hlavnySortiment.map((polozka) => (
               <li>
-                <strong>{polozka.nazov}</strong>
+                <strong>{polozka.stranka ? <a href={cesta(polozka.stranka)}>{polozka.nazov}</a> : polozka.nazov}</strong>
                 {polozka.popis && <span>{viazat(polozka.popis)}</span>}
               </li>
             ))
           }
         </ul>
+        <a class="tlacidlo tlacidlo--zlte" href={cesta(skupiny.interierove.stranka)}>Interiérové dvere a ceny</a>
       </div>
 
       <div class="sortiment__vedla">
@@ -38,7 +41,7 @@ import { viazat } from '../lib/typografia';
             {
               doplnkovySortiment.map((polozka) => (
                 <li>
-                  <strong>{polozka.nazov}</strong>
+                  <strong>{polozka.stranka ? <a href={cesta(polozka.stranka)}>{polozka.nazov}</a> : polozka.nazov}</strong>
                   <span>{viazat(polozka.popis)}</span>
                   {polozka.dopyt && (
                     <a href={cesta('skladom/#dopyt')} data-otvor-dopyt data-model={polozka.dopyt} data-druh="vchodove">
@@ -54,7 +57,7 @@ import { viazat } from '../lib/typografia';
         <div class="sortiment__sluzby">
           <h3 class="popisok">Služby</h3>
           <ul>
-            {sluzby.map((sluzba) => <li>{viazat(sluzba)}</li>)}
+            {sluzby.map((sluzba) => <li>{sluzba.stranka ? <a href={cesta(sluzba.stranka)}>{sluzba.nazov}</a> : viazat(sluzba.nazov)}</li>)}
           </ul>
         </div>
       </div>
@@ -100,8 +103,20 @@ import { viazat } from '../lib/typografia';
     line-height: 1.2;
   }
 
-  .sortiment__hlavny span {
+  .sortiment__hlavny li span {
     color: #d5d8dc;
+  }
+
+  .sortiment__hlavny > .tlacidlo {
+    margin-top: var(--r-5);
+  }
+
+  .sortiment__hlavny > .tlacidlo:hover {
+    border-color: var(--zlta);
+  }
+
+  .sortiment__hlavny :focus-visible {
+    outline-color: var(--papier);
   }
 
   /* --- Vedľajší stĺpec: doplnkový sortiment a služby --------------------------- */
@@ -132,7 +147,20 @@ import { viazat } from '../lib/typografia';
     color: #33373b;
   }
 
-  .sortiment__doplnkovy a {
+  .sortiment strong a,
+  .sortiment__sluzby a {
+    padding-block: 0.35rem;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 2px;
+    text-decoration-color: var(--zlta);
+  }
+
+  .sortiment strong a:hover,
+  .sortiment__sluzby a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .sortiment__doplnkovy li > a {
     justify-self: start;
     font-weight: 700;
     text-underline-offset: 0.2em;
@@ -140,7 +168,7 @@ import { viazat } from '../lib/typografia';
     text-decoration-color: var(--zlta);
   }
 
-  .sortiment__doplnkovy a:hover {
+  .sortiment__doplnkovy li > a:hover {
     text-decoration-color: currentColor;
   }
 

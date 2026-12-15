@@ -17,7 +17,7 @@ import { spustServer } from './lib/server-dist.mjs';
 
 const KOREN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CIEL = path.join(KOREN, 'test-vystupy', 'snimky');
-const STRANKA = 'bezpecnostne-dvere-sofia/';
+const STRANKA = 'bezpecnostne-dvere/';
 const SOFIA = JSON.parse(readFileSync(path.join(KOREN, 'src/data/sofia.json'), 'utf8'));
 const cisty = (text) => (text ?? '').replace(/[\s ⁠]+/g, ' ').trim();
 

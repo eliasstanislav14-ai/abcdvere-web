@@ -3,7 +3,7 @@
  *
  * Ceny, farby a texty sú v src/data/sofia.json, k nim sa pridajú ceny, ktoré majiteľ zverejnil
  * v správe webu (sofia-ceny.ts). Obrázky vyrába scripts/kroky/sofia.mjs.
- * Používa to blok na hlavnej stránke (SofiaBlok.astro) a stránka /bezpecnostne-dvere-sofia/.
+ * Používa to blok na hlavnej stránke (SofiaBlok.astro) a stránka /bezpecnostne-dvere/.
  */
 import type { ImageMetadata } from 'astro';
 import { getImage } from 'astro:assets';
@@ -104,7 +104,7 @@ export const naHlavnej = udaje.naHlavnej.map((dvere) => {
 });
 
 /** Kam vedú odkazy na typy a ceny. */
-export const STRANKA_SOFIA = 'bezpecnostne-dvere-sofia/';
+export const STRANKA_SOFIA = 'bezpecnostne-dvere/';
 
 /** Cenník a obrázky typov pre správu webu (sprava/dvere.json). */
 export async function sofiaPreSpravu(): Promise<{ subor: SuborSofia; obrazky: Record<string, string> }> {
