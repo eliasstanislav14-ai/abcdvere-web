@@ -23,7 +23,7 @@ function typModelu(model) {
   return { plné: 'plne', presklené: 'presklene' }[model.typ] ?? '';
 }
 
-/** Všetky typy na webe: modely dverí a šesť typov SOFIA. */
+/** Všetky typy na webe: modely dverí a typy SOFIA. */
 export const TYPY = [
   ...MODELY.map((model) => {
     const pravidlo = DVERE.rodiny.kolekcie.find((r) => r.znacka === model.znacka && r.kolekcia === model.kolekcia);
@@ -106,7 +106,7 @@ export function kartyPriFiltri(filtre = {}) {
   return karty;
 }
 
-/** „43 dverí v 171 typoch“ – text nad výsledkami. */
+/** „43 dverí v 170 typoch“ – text nad výsledkami. */
 export function textPoctu(karty) {
   const typov = [...karty.values()].reduce((spolu, karta) => spolu + karta.typy.length, 0);
   const slovo = karty.size >= 1 && karty.size <= 4 ? 'dvere' : 'dverí';

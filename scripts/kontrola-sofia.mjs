@@ -103,6 +103,11 @@ async function obsah(prehliadac) {
   over(text.includes(`${SOFIA.montaz.cenaBezDph} € bez DPH`), 'pri montáži je výslovne „bez DPH“');
   over(text.includes('s 23 % DPH'), 'pri cenách dverí je „s DPH“');
   over(!/635|301|\b724\b|priemern/i.test(text), 'priemerná cena ani súčet s montážou na webe nie sú', text.match(/.{20}(635|301|724|priemern).{20}/i)?.[0]);
+  over(text.includes('Biele dvere a všetky dvere typu Plus dodávame do 14 pracovných dní od objednania, dvere v ostatných farbách do 7 dní.') && !/povieme pri objednávke/i.test(text), 'dodacie lehoty sú podľa majiteľa', text.match(/Kedy dvere dostanete.{160}/i)?.[0]);
+  const lehoty = await s.$$eval('[data-typ-sofia]', (typy) => typy.map((t) => `${t.id}: ${t.querySelector('.typ__ceny .typ__poznamka')?.textContent.replace(/[\s⁠]+/g, ' ').trim()}`));
+  const DREVO = 'Dekor dreva do 7 dní. Biela do 14 pracovných dní od objednania.';
+  over(JSON.stringify(lehoty) === JSON.stringify(['gray: Dodanie do 7 dní.', `modern: ${DREVO}`, `style: ${DREVO}`, 'prestige: Dodanie do 7 dní.', 'plus: Dodanie do 14 pracovných dní od objednania.']), 'lehota je aj pri každom type', lehoty);
+  over((await s.locator('.uvod__rad li').count()) === SOFIA.typy.length && text.includes(`v ${SOFIA.typy.length} typoch`), 'v úvode sú všetky typy');
   const odkazy = await s.$$eval('main a', (a) => a.map((e) => e.href).filter((h) => /sofia\.sk/.test(h)));
   over(odkazy.length === 0 && !/DOPLNIŤ/.test(text), 'žiadny odkaz na výrobcu ani zástupný text', odkazy);
   await kontext.close();

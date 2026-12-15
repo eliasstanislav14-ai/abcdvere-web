@@ -6,7 +6,7 @@
  *     stlmený, ale dá sa zvoliť; adresa stránky, dopyt, okno so zväčšením, klávesnica.
  *  3. Rad typov na 360, 390, 768 a 1440 px v Chrome aj v jadre Safari.
  *  4. Hlavná stránka: typy na karte Laurencia 1 a striedanie dverí SOFIA.
- *  5. Celý web: nikde nie je priemerná cena SOFIA.
+ *  5. Celý web: nikde nie je priemerná cena SOFIA ani typ Retro, ktorý sa už nepredáva.
  *
  * Očakávané hodnoty počíta scripts/lib/typy-webu.mjs priamo z cenníkov.
  * Web je zostavený bez databázy, nič sa neodosiela.
@@ -346,6 +346,8 @@ function priemernaCena() {
   const subory = readdirSync(DIST, { recursive: true }).filter((f) => /\.(html|js|json|css|xml|txt|webmanifest)$/.test(f));
   const zle = subory.filter((f) => /priemern/i.test(readFileSync(path.join(DIST, f), 'utf8')) || (/\.(html|json)$/.test(f) && /635(\s|&nbsp;| )*€/.test(readFileSync(path.join(DIST, f), 'utf8'))));
   over(subory.length > 10 && zle.length === 0, `priemerná cena nie je v žiadnom z ${subory.length} súborov webu ani správy`, zle);
+  const retro = [...subory.filter((f) => /\bretro\b/i.test(readFileSync(path.join(DIST, f), 'utf8'))), ...readdirSync(DIST, { recursive: true }).filter((f) => /retro/i.test(f))];
+  over(retro.length === 0, 'typ Retro nie je v žiadnom súbore webu ani správy, ani medzi obrázkami', retro);
 }
 
 const chrome = await chromium.launch({ channel: 'chrome' });

@@ -392,6 +392,8 @@ async function porovnajSofiu() {
       }
     }
   }
+  // Retro sa už nepredáva (majiteľ 15. 12. 2026), v cenníku ostáva len ako záznam.
+  for (const z of [...vCenniku]) if (z.startsWith('retro|')) vCenniku.delete(z);
   // Prestige v tabuľke nie je; majiteľ napísal, že stojí ako Style.
   const cenyStyle = [...vCenniku].filter((z) => z.startsWith('style|') && z.includes('|Dub Artist|')).map((z) => z.split('|'));
   for (const [, zarubna, , cena] of cenyStyle) for (const farba of ['Light', 'Dark']) vCenniku.add(['prestige', zarubna, farba, cena].join('|'));

@@ -256,7 +256,7 @@ async function kontrolaHladaca() {
   let stav = await stavHladaca(stranka);
 
   sedi(stav, {}, 'bez filtra je vidno všetko a ceny sedia s cenníkmi');
-  over(stav.text === '43 dverí v 171 typoch', 'nad výsledkami je počet dverí aj typov', stav.text);
+  over(stav.text === '43 dverí v 170 typoch', 'nad výsledkami je počet dverí aj typov', stav.text);
   over(stav.zrusitVidno && stav.zrusitVypnute === true, 'tlačidlo „Zrušiť filtre“ je vidno aj bez filtra (nedá sa stlačiť)');
 
   // Poradie: najprv skladom, potom na objednávku, vchodové dvere až na konci.
@@ -285,7 +285,7 @@ async function kontrolaHladaca() {
 
   // Texty pásov.
   // Lehota podľa cenníka: akciové sety z letákov „do 7 pracovných dní“, skladové dvere z katalógu „7 až 10“,
-  // SOFIA v základnej farbe „Na objednávku“ bez lehoty (cenník ju neuvádza).
+  // SOFIA v základnej farbe „Na objednávku, do 7 dní“.
   const ocakavanyPas = (karta) => typPodlaNazvu.get(karta.model).varianty.filter((v) => v.skladom === karta.skladom && v.dekor === karta.dekor).flatMap((v) => v.pas);
   const zlePasy = stav.karty.filter((k) => !ocakavanyPas(k).includes(k.stav));
   const pasy = new Set(stav.karty.map((k) => k.stav));

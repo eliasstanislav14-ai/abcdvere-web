@@ -125,7 +125,7 @@ const cenySofie = (upravy) => new Map(polozky.map((p) => [p.kluc, cenyPolozky(p,
 const otazkySofie = (kluc, upravy, stare = {}) => [...podozriveSofia(polozky, zo(kluc), cenySofie(stare), cenySofie(upravy))].map(([k, o]) => `${k}: ${o.nadpis} ${o.text}`);
 const noveSofia = { [KLUC_OD]: { ceny: { 'ceny.0': [479, 489] } }, [STYLE_BIELA]: { ceny: { 'ceny.1': [628, 640] } }, [KLUC_MONTAZ]: { ceny: { 'ceny.0': [245, 260] } } };
 const sofiaPo = upravSofiu(SOFIA, noveSofia);
-over('SOFIA: každá položka má vlastný kľúč, ktorý databáza prijme', [new Set(polozky.map((p) => p.kluc)).size, polozky.every((p) => /^riadok:[a-z0-9-]{1,160}$/.test(p.kluc) && p.ceny.every((c) => /^ceny\.[0-9]$/.test(c.kluc)))], [11, true]);
+over('SOFIA: každá položka má vlastný kľúč, ktorý databáza prijme', [new Set(polozky.map((p) => p.kluc)).size, polozky.every((p) => /^riadok:[a-z0-9-]{1,160}$/.test(p.kluc) && p.ceny.every((c) => /^ceny\.[0-9]$/.test(c.kluc)))], [9, true]);
 over('SOFIA: kľúče sa neprekrývajú s ostatnými dverami', polozky.some((p) => miesta.has(p.kluc)), false);
 over('SOFIA: majiteľ mení každú cenu z cenníka', polozky.flatMap((p) => p.ceny.map((c) => c.cena)), [SOFIA.cenaOd, ...SOFIA.typy.flatMap((t) => t.riadky.flatMap((r) => r.ceny.map((c) => c[1]))), SOFIA.montaz.cenaBezDph]);
 over('SOFIA: nové ceny sa použijú', [sofiaPo.sofia.cenaOd, sofiaPo.sofia.typy.find((t) => t.id === 'style').riadky[1].ceny, sofiaPo.sofia.montaz.cenaBezDph, sofiaPo.zmenene, sofiaPo.neplatne], [489, [['100 mm', 576], ['170 mm', 640]], 260, true, []]);
