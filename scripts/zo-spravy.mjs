@@ -2,7 +2,7 @@
  * ČO MAJITEĽ ZVEREJNIL V SPRÁVE – doplnok zostavenia webu (zapája sa v astro.config.mjs).
  *
  * Pred zostavením:
- *   1. načíta z databázy posledné zverejnenie (ceny, katalógy, letáky),
+ *   1. načíta z databázy posledné zverejnenie (ceny, katalógy, letáky) a otváracie hodiny,
  *   2. stiahne nové PDF, obálky a letáky zo zamknutého úložiska, PDF zmenší a všetko znova skontroluje,
  *   3. keď sa zmenili letáky, spojí ich do nového PDF.
  * Po zostavení vymení PDF v priečinku katalogy/ – čo už na webe nie je, sa tam ani nedá stiahnuť.
@@ -53,18 +53,28 @@ async function spolahlivo(co, praca) {
 }
 const konecna = (text) => Object.assign(new Error(text), { konecna: true });
 
+async function zavolaj(funkcia) {
+  const odpoved = await fetch(`${zazemie.adresa.replace(/\/$/, '')}/rest/v1/rpc/${funkcia}`, {
+    method: 'POST',
+    headers: { apikey: zazemie.verejnyKluc, 'Content-Type': 'application/json' },
+    body: '{}',
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (!odpoved.ok) throw new Error(`databáza odpovedala ${odpoved.status}`);
+  return odpoved.json();
+}
+
+/** Bežné otváracie hodiny zo správy webu; null = platia tie z firma.ts. */
+async function otvaracieHodiny() {
+  if (skuska.ceny || !zazemie.adresa || !zazemie.verejnyKluc) return null;
+  return spolahlivo('Otváracie hodiny sa nepodarilo načítať', async () => (await zavolaj('verejne_hodiny'))?.hodiny ?? null);
+}
+
 async function zverejnene() {
   if (skuska.ceny) return skuska.ceny;
   if (!zazemie.adresa || !zazemie.verejnyKluc) return { cislo: 0, kedy: null, upravy: {} };
   return spolahlivo('Zverejnené ceny sa nepodarilo načítať', async () => {
-    const odpoved = await fetch(`${zazemie.adresa.replace(/\/$/, '')}/rest/v1/rpc/verejne_ceny`, {
-      method: 'POST',
-      headers: { apikey: zazemie.verejnyKluc, 'Content-Type': 'application/json' },
-      body: '{}',
-      signal: AbortSignal.timeout(20_000),
-    });
-    if (!odpoved.ok) throw new Error(`databáza odpovedala ${odpoved.status}`);
-    const { vysledok, cislo, kedy, upravy } = await odpoved.json();
+    const { vysledok, cislo, kedy, upravy } = await zavolaj('verejne_ceny');
     if (vysledok !== 'ok' || !Number.isInteger(cislo) || typeof upravy !== 'object' || upravy === null) throw new Error('nečakaná odpoveď databázy');
     return { cislo, kedy, upravy };
   });
@@ -159,7 +169,7 @@ async function uprac(potrebne) {
 }
 
 async function priprav() {
-  const [stav, zoznam, udaje] = await Promise.all([zverejnene(), json('src/data/katalogy.json'), json('src/data/katalogy-subory.json')]);
+  const [stav, hodiny, zoznam, udaje] = await Promise.all([zverejnene(), otvaracieHodiny(), json('src/data/katalogy.json'), json('src/data/katalogy-subory.json')]);
   const { skupiny, letaky, neplatne } = upravKatalogy(zoznam, udaje, stav.upravy);
   for (const kluc of neplatne) console.warn(`Úprava „${kluc}“ sa nepoužila – taký katalóg už na webe nie je.`);
 
@@ -195,15 +205,16 @@ async function priprav() {
   const nahradene = [...zoznam.skupiny.flatMap((s) => s.katalogy.map((k) => k.subor)), zoznam.letaky.subor].filter((subor) => !ostavaju.has(subor));
 
   if (process.env.CI) await uprac(new Set([...obrazky.values(), ...pdf.values()]));
-  return { stav, obrazky, pdf, udajePdf, nahradene, letakyPdf: letakyPdf && { strany: letakyPdf.strany, bajty: letakyPdf.bajty } };
+  return { stav, hodiny, obrazky, pdf, udajePdf, nahradene, letakyPdf: letakyPdf && { strany: letakyPdf.strany, bajty: letakyPdf.bajty } };
 }
 
 /** Modul pre stránky: zverejnené úpravy a obrázky, ktoré prešli kontrolou. */
-function modul({ stav, obrazky, udajePdf, letakyPdf }) {
+function modul({ stav, hodiny, obrazky, udajePdf, letakyPdf }) {
   const zoznam = [...obrazky];
   return [
     ...zoznam.map(([, subor], i) => `import o${i} from ${JSON.stringify(subor.replaceAll('\\', '/'))};`),
     `export const zverejnene = ${JSON.stringify(stav)};`,
+    `export const hodiny = ${JSON.stringify(hodiny)};`,
     `export const obrazky = { ${zoznam.map(([cesta], i) => `${JSON.stringify(cesta)}: o${i}`).join(', ')} };`,
     `export const udajePdf = ${JSON.stringify(udajePdf)};`,
     `export const letakyPdf = ${JSON.stringify(letakyPdf)};`,

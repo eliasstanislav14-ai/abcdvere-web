@@ -6,8 +6,9 @@
  * údaje, ktorým uplynula lehota. Keď sa zázemie neozve ani na štvrtýkrát, skončí chybou
  * a GitHub pošle e-mail správcovi repozitára.
  *
- * Potom pozrie, či sú na webe posledné zverejnené ceny. Keď nie (zostavenie po zverejnení
- * sa nepodarilo spustiť), povie GitHubu, aby web zostavil (výstup „zostavit=ano“).
+ * Potom pozrie, či sú na webe posledné zverejnené ceny, otváracie hodiny zo správy a platná adresa
+ * showroomu. Keď nie, povie GitHubu, aby web zostavil (výstup „zostavit=ano“). Návštevník vidí
+ * hodiny a adresu správne aj predtým, vyhľadávače a AI nástroje však čítajú len hotovú stránku.
  *
  * Kým v src/data/firma.ts nie je adresa zázemia, nerobí nič.
  * Skúška:  ABC_ZAZEMIE='{"adresa":"…","verejnyKluc":"…"}' ABC_WEB='http://…/' node scripts/denna-kontrola.mjs
@@ -15,6 +16,7 @@
 import { appendFileSync } from 'node:fs';
 import { nasadenie } from '../nasadenie.config.mjs';
 import { firma } from '../src/data/firma.ts';
+import { fazaShowroomu } from '../src/lib/showroom.ts';
 
 const POKUSY = 4;
 const PAUZA_MS = Number(process.env.ABC_PAUZA_MS ?? 20_000);
@@ -22,7 +24,7 @@ const { adresa, verejnyKluc } = process.env.ABC_ZAZEMIE ? JSON.parse(process.env
 
 const WEB = process.env.ABC_WEB ?? `${nasadenie.site}${nasadenie.base.replace(/\/?$/, '/')}`;
 
-async function zavolaj(funkcia) {
+async function zavolaj(funkcia, sVysledkom = true) {
   const odpoved = await fetch(`${adresa.replace(/\/$/, '')}/rest/v1/rpc/${funkcia}`, {
     method: 'POST',
     headers: { apikey: verejnyKluc, 'Content-Type': 'application/json' },
@@ -31,18 +33,27 @@ async function zavolaj(funkcia) {
   });
   if (!odpoved.ok) throw new Error(`zázemie odpovedalo ${odpoved.status}`);
   const obsah = await odpoved.json();
-  if (obsah.vysledok !== 'ok') throw new Error(`nečakaná odpoveď: ${obsah.vysledok}`);
+  if (sVysledkom && obsah.vysledok !== 'ok') throw new Error(`nečakaná odpoveď: ${obsah.vysledok}`);
   return obsah;
 }
 
-/** Sú na webe posledné zverejnené ceny? */
-async function porovnajCeny() {
+const otvorene = (hodiny) => JSON.stringify(Object.entries(hodiny ?? {}).map(([den, h]) => [den, h && h.od, h && h.do]).sort());
+
+/** Sú na webe posledné zverejnené ceny, hodiny a adresa? */
+async function porovnajWeb() {
   const { cislo } = await zavolaj('verejne_ceny');
+  const { hodiny } = await zavolaj('verejne_hodiny', false);
   const odpoved = await fetch(`${WEB}sprava/verzia.json?${Date.now()}`, { signal: AbortSignal.timeout(30_000) });
   if (!odpoved.ok) throw new Error(`web odpovedal ${odpoved.status}`);
-  const naWebe = (await odpoved.json()).cislo;
-  if (naWebe >= cislo) return console.log(`Ceny na webe sú aktuálne (zverejnenie č. ${cislo}).`);
-  console.log(`Na webe je zverejnenie č. ${naWebe}, v databáze už č. ${cislo} – web sa zostaví znova.`);
+  const web = await odpoved.json();
+  const { prestahovane } = fazaShowroomu(new Date(), firma.datumStahovania, firma.casovePasmo);
+  const stare = [
+    web.cislo < cislo && `zverejnenie č. ${web.cislo}, v databáze už č. ${cislo}`,
+    hodiny && web.hodiny && otvorene(web.hodiny) !== otvorene(hodiny) && 'staré otváracie hodiny',
+    web.prestahovane === !prestahovane && 'stará adresa showroomu',
+  ].filter(Boolean);
+  if (stare.length === 0) return console.log(`Web je aktuálny (zverejnenie č. ${cislo}).`);
+  console.log(`Na webe je ${stare.join(', ')} – web sa zostaví znova.`);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'zostavit=ano\n');
 }
 
@@ -53,7 +64,7 @@ if (!adresa || !verejnyKluc) {
     try {
       await zavolaj('denna_kontrola');
       console.log('Zázemie je v poriadku.');
-      await porovnajCeny();
+      await porovnajWeb();
       break;
     } catch (chyba) {
       console.log(`Pokus ${pokus} z ${POKUSY}: ${chyba.message}`);

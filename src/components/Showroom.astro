@@ -14,6 +14,7 @@ import { firma } from '../data/firma';
 import { cielRezervacie } from '../data/navigacia';
 import { fotkyShowroomu, parkovanieText, textyPasu } from '../data/showroom';
 import { riadkyHodin } from '../lib/hodiny-web';
+import { tyzdenneHodiny } from '../lib/hodiny-zostavenia';
 import { datumSlovom, stavShowroomu, type FazaShowroomu } from '../lib/showroom';
 import { viazat } from '../lib/typografia';
 
@@ -26,7 +27,7 @@ const adresy = [
   { plati: 'po', nadpis: 'Showroom', adresa: firma.adresa.nova, skryty: !prestahovane },
 ] as const;
 
-const hodiny = riadkyHodin(firma.otvaracieHodiny).filter((riadok) => riadok.otvorene);
+const hodiny = riadkyHodin(tyzdenneHodiny).filter((riadok) => riadok.otvorene);
 
 const suboryFotiek = import.meta.glob<{ default: ImageMetadata }>('../assets/showroom/*', { eager: true });
 const fotky = fotkyShowroomu.flatMap((fotka) => {

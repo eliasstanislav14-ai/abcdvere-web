@@ -11,6 +11,7 @@ import logo from '../assets/logo/abc-dvere-cierne.svg';
 import { firma } from '../data/firma';
 import { cielRezervacie, hlavneMenu } from '../data/navigacia';
 import { cesta } from '../lib/cesta';
+import { tyzdenneHodiny } from '../lib/hodiny-zostavenia';
 import { strucneHodiny } from '../lib/otvorene';
 import Ikona from './Ikona.astro';
 ---
@@ -20,13 +21,13 @@ import Ikona from './Ikona.astro';
     <p
       class="stav"
       data-stav
-      data-hodiny={JSON.stringify(firma.otvaracieHodiny)}
+      data-hodiny={JSON.stringify(tyzdenneHodiny)}
       data-sviatky={JSON.stringify(firma.sviatky)}
       data-pasmo={firma.casovePasmo}
     >
       <span class="stav__bodka" aria-hidden="true"></span>
       <span class="stav__text">
-        <span class="stav__hlavne" data-stav-hlavne>{strucneHodiny(firma.otvaracieHodiny)}</span>{' '}
+        <span class="stav__hlavne" data-stav-hlavne>{strucneHodiny(tyzdenneHodiny)}</span>{' '}
         <span class="stav__dodatok" data-stav-dodatok></span>
       </span>
     </p>
