@@ -74,6 +74,8 @@ const nakres = nakresParkovania.subor ? subory[`../assets/showroom/${nakresParko
 }
 
 <script>
+  import styly from 'leaflet/dist/leaflet.css?url';
+
   /**
    * Mapa sa zostaví, keď je k nej návštevník blízko (alebo hneď, ak je viditeľná).
    * Na dotykovom displeji sa mapa jedným prstom neťahá – prst posúva stránku;
@@ -82,10 +84,22 @@ const nakres = nakresParkovania.subor ? subory[`../assets/showroom/${nakresParko
    */
   const plochy = [...document.querySelectorAll<HTMLElement>('[data-mapa]')];
 
+  /** Štýly mapy sa načítajú až s ňou, aby nezdržiavali prvé zobrazenie stránky. */
+  let nacitanieStylov: Promise<unknown> | undefined;
+  const nacitajStyly = () =>
+    (nacitanieStylov ??= new Promise((hotovo) => {
+      const odkaz = document.createElement('link');
+      odkaz.rel = 'stylesheet';
+      odkaz.href = styly;
+      odkaz.onload = odkaz.onerror = hotovo;
+      // Pred štýly webu, aby vlastný vzhľad mapy mal prednosť.
+      document.head.prepend(odkaz);
+    }));
+
   async function zostav(plocha: HTMLElement) {
     if (plocha.dataset.zostavena !== undefined) return;
     plocha.dataset.zostavena = '';
-    const [{ default: L }] = await Promise.all([import('leaflet'), import('leaflet/dist/leaflet.css')]);
+    const [{ default: L }] = await Promise.all([import('leaflet'), nacitajStyly()]);
     const bezPohybu = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const poloha = L.latLng(Number(plocha.dataset.sirka), Number(plocha.dataset.dlzka));
 

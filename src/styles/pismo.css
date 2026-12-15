@@ -1,0 +1,28 @@
+/*
+ * PÍSMO ARCHIVO – uložené priamo na webe, žiadne volania na Google Fonts.
+ *
+ * Bežné znaky sú v dvoch malých súboroch (vyrába ich scripts/zmensi-pismo.mjs, ktorý vypíše aj
+ * zoznam znakov nižšie). Celé písmo si prehliadač stiahne, len keď je na stránke iný znak.
+ * Malé súbory musia byť až za ním – pri zhode platí posledné pravidlo.
+ */
+@import '@fontsource-variable/archivo/wdth.css';
+
+@font-face {
+  font-family: 'Archivo Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url('../assets/pismo/archivo-latin.woff2') format('woff2-variations');
+  unicode-range: U+0020-007E, U+00A0, U+00A7, U+00A9, U+00AE, U+00B0, U+00B2-00B3, U+00B7, U+00C1, U+00C4, U+00C9, U+00CB, U+00CD, U+00D3-00D4, U+00D6-00D7, U+00DA, U+00DC-00DD, U+00DF, U+00E1, U+00E4, U+00E9, U+00EB, U+00ED, U+00F3-00F4, U+00F6-00F7, U+00FA, U+00FC-00FD, U+2011, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+20AC, U+2122, U+2212;
+}
+
+@font-face {
+  font-family: 'Archivo Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url('../assets/pismo/archivo-latin-ext.woff2') format('woff2-variations');
+  unicode-range: U+0102-0107, U+010C-0111, U+0118-011B, U+0139-013A, U+013D-013E, U+0141-0144, U+0147-0148, U+0150-0151, U+0154-0155, U+0158-015B, U+015E-0165, U+016E-0171, U+0179-017E;
+}

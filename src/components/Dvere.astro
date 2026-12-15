@@ -31,7 +31,7 @@ interface Props {
 }
 
 const { nazov, slovo, dovetok, ikona, ciel, dekor, obrazok, poradie } = Astro.props;
-const sirky = obrazok ? [160, obrazok.width] : [];
+const sirky = obrazok ? [160, 240, 320, obrazok.width].filter((s, i, vsetky) => s <= obrazok.width && vsetky.indexOf(s) === i) : [];
 const velkosti = '(min-width: 64rem) 14rem, 23vw';
 // Na dreve je písmo biele a drevo pod ním jemne stmavené.
 const naDreve = dekor === 'dub-wotan' || dekor === 'colum-tmavy';
