@@ -128,7 +128,7 @@ async function vymena(prehliadac, obrazovka, meno) {
   over(await cakaj(s, 'Nič sa nezmenilo'), 'bez zmeny sa nič neukladá');
 
   // Skutočný katalóg s 35 MB; spomalené, aby bolo vidno priebeh.
-  ulozisko.kusMs = 400;
+  ulozisko.kusMs = 1500;
   await vyber(s, VELKY);
   over(await cakaj(s, 'Nahráva sa', 40_000), 'po kontrole sa začne nahrávať');
   await percent(s, 25);
