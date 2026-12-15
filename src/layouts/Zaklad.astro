@@ -124,15 +124,21 @@ const naUvode = adresaStranky.href === celaAdresa('');
   .omrvinky {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0 var(--r-2);
     max-width: var(--sirka-obsahu);
     margin-inline: auto;
-    padding: var(--r-3) var(--okraj);
+    padding: 0.125rem var(--okraj);
     color: var(--kovanie);
     font-size: var(--text-maly);
   }
 
   .omrvinky a {
+    /* Dosť veľké na prst, text ostáva na mieste. */
+    display: inline-flex;
+    align-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
     text-underline-offset: 0.2em;
     text-decoration-color: var(--ciara);
   }
