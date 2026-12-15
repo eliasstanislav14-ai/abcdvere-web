@@ -2,6 +2,7 @@
 /**
  * ÚVODNÁ OBRAZOVKA – text a štyri dvere ako štyri tlačidlá
  * (ZADANIE.md, kapitoly 3.4 a 5.1). Texty a ciele dverí sú v src/data/uvod.ts.
+ * S vlastným nadpisom ju používa aj stránka 404.
  */
 import type { ImageMetadata } from 'astro';
 import Dvere from './Dvere.astro';
@@ -11,6 +12,13 @@ import { viazat } from '../lib/typografia';
 import dubWotan from '../assets/dekory/dub-wotan.webp';
 import kasmir from '../assets/dekory/kasmir.webp';
 import columTmavy from '../assets/dekory/colum-tmavy.webp';
+
+interface Props {
+  nadpis?: { prvaVeta: string; zvyraznene: string };
+  podnadpis?: string;
+}
+
+const { nadpis = uvod.nadpis, podnadpis = uvod.podnadpis } = Astro.props;
 
 const obrazky: Record<Dekor, ImageMetadata | undefined> = {
   'zlty-lak': undefined,
@@ -24,12 +32,12 @@ const obrazky: Record<Dekor, ImageMetadata | undefined> = {
   <div class="uvod__vnutro">
     <div class="uvod__text">
       <h1 id="uvod-nadpis">
-        <span class="uvod__veta">{viazat(uvod.nadpis.prvaVeta)}</span>{' '}
+        <span class="uvod__veta">{viazat(nadpis.prvaVeta)}</span>{' '}
         <span class="uvod__veta"
-          ><span class="zvyraznovac">{viazat(uvod.nadpis.zvyraznene, { cisloSoSlovom: false })}</span></span
+          ><span class="zvyraznovac">{viazat(nadpis.zvyraznene, { cisloSoSlovom: false })}</span></span
         >
       </h1>
-      <p class="uvod__podnadpis">{viazat(uvod.podnadpis)}</p>
+      <p class="uvod__podnadpis">{viazat(podnadpis)}</p>
       {
         riadkyOShowroome().map((riadok) => (
           <p class="uvod__riadok" data-plati={riadok.plati} hidden={riadok.skryty}>

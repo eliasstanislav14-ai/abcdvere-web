@@ -1,0 +1,14 @@
+---
+/**
+ * STRÁNKA 404 – ukáže ju GitHub Pages na každej adrese, ktorá na webe nie je.
+ */
+import Zaklad from '../layouts/Zaklad.astro';
+import Uvod from '../components/Uvod.astro';
+---
+
+<Zaklad titulok="Stránka sa nenašla" popis="Stránka, ktorú hľadáte, na webe nie je." indexovat={false}>
+  <Uvod
+    nadpis={{ prvaVeta: 'Tieto dvere nikam nevedú.', zvyraznene: 'Skúste jedny z týchto.' }}
+    podnadpis="Stránka, ktorú hľadáte, tu nie je."
+  />
+</Zaklad>

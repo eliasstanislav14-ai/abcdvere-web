@@ -1,0 +1,38 @@
+---
+/**
+ * PRESMEROVANIE ZO STARÉHO WEBU – zoznam adries je v src/data/presmerovania.ts.
+ */
+import { firma } from '../../data/firma';
+import { presmerovania } from '../../data/presmerovania';
+import { cesta } from '../../lib/cesta';
+import { nasadenie } from '../../../nasadenie.config.mjs';
+
+export function getStaticPaths() {
+  const stranky = Object.keys(import.meta.glob('../*/index.astro')).map((subor) => subor.split('/')[1]!);
+  const dvojite = presmerovania.filter(({ stara }) => stranky.includes(stara));
+  if (dvojite.length > 0) throw new Error(`Na adrese už je stránka, vymažte ju z presmerovaní: ${dvojite.map(({ stara }) => stara).join(', ')}`);
+  return presmerovania.map(({ stara, ciel }) => ({ params: { stara }, props: { ciel } }));
+}
+
+const ciel = cesta(Astro.props.ciel);
+---
+
+<!doctype html>
+<html lang="sk">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{`Stránka sa presťahovala | ${firma.nazov}`}</title>
+    <meta http-equiv="refresh" content={`0; url=${ciel}`} />
+    {
+      nasadenie.indexovat ? (
+        <link rel="canonical" href={new URL(ciel.split('#')[0]!, Astro.site)} />
+      ) : (
+        <meta name="robots" content="noindex, nofollow" />
+      )
+    }
+  </head>
+  <body>
+    <p>Stránka sa presťahovala. <a href={ciel}>Pokračovať na web {firma.nazov}</a></p>
+  </body>
+</html>
