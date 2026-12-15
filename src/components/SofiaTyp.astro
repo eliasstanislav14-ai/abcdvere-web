@@ -20,31 +20,29 @@ const SIZES = '(min-width: 48rem) 9.5rem, 8rem';
 
 const farby = await Promise.all(
   typ.farby.map(async (farba) => {
-    const obrazok = farba.obrazok && (await getImage({ src: farba.obrazok, widths: [160, 320, 480], format: 'webp', quality: 84 }));
+    const obrazok = await getImage({ src: farba.obrazok, widths: [160, 320, 480], format: 'webp', quality: 84 });
     const vzorka = await getImage({ src: farba.vzorka, width: 96, format: 'webp' });
-    return { ...farba, src: obrazok?.src ?? '', srcset: obrazok?.srcSet.attribute ?? '', vzorkaSrc: vzorka.src };
+    return { ...farba, src: obrazok.src, srcset: obrazok.srcSet.attribute, vzorkaSrc: vzorka.src };
   }),
 );
 const prva = farby[0]!;
-const detail = typ.detail && (await getImage({ src: typ.detail.obrazok, widths: [260, typ.detail.obrazok.width], format: 'webp', quality: 86 }));
-const obrazok = detail ?? { src: prva.src, srcSet: { attribute: prva.srcset } };
 const dodania = [...new Set(typ.riadky.filter((r) => r.dodanie).map((r) => r.dodanie!))];
-/** „Biela do 14 pracovných dní od objednania.“ */
+/** „Dekor dreva do 7 dní. Biela do 14 pracovných dní od objednania.“ */
 const vetaDodania = dodania
   .map((dodanie) => `${typ.riadky.length > 1 ? typ.riadky.find((r) => r.dodanie === dodanie)!.skupina : 'Dodanie'} ${dodanie}.`)
   .join(' ');
 ---
 
 <article class="typ" id={typ.id} aria-labelledby={`typ-${typ.id}`} data-model={typ.celyNazov} data-typ-sofia>
-  <div class:list={['typ__stena', typ.detail && 'typ__stena--detail']}>
+  <div class="typ__stena">
     <div class="typ__kridlo" data-kridlo>
       <img
-        src={obrazok.src}
-        srcset={obrazok.srcSet.attribute}
-        sizes={typ.detail ? '(min-width: 48rem) 15rem, 40vw' : SIZES}
-        width={typ.detail ? typ.detail.obrazok.width : prva.obrazok!.width}
-        height={typ.detail ? typ.detail.obrazok.height : prva.obrazok!.height}
-        alt={typ.detail ? `Detail dverí SOFIA ${typ.nazov} vo farbe ${typ.detail.farba}` : `Dvere SOFIA ${typ.nazov} vo farbe ${prva.nazov}`}
+        src={prva.src}
+        srcset={prva.srcset}
+        sizes={SIZES}
+        width={prva.obrazok.width}
+        height={prva.obrazok.height}
+        alt={`Dvere SOFIA ${typ.nazov} vo farbe ${prva.nazov}`}
         loading="lazy"
         decoding="async"
       />
@@ -73,7 +71,6 @@ const vetaDodania = dodania
       }
     </div>
     <p class="typ__farba" aria-live="polite">Farba: <strong data-nazov-farby>{prva.nazov}</strong></p>
-    {typ.detail && <p class="typ__poznamka">{`Na obrázku je detail dverí vo farbe ${typ.detail.farba}.`}</p>}
   </div>
 
   <div class="typ__ceny">
@@ -140,21 +137,6 @@ const vetaDodania = dodania
     width: 100%;
     height: 100%;
     object-fit: cover;
-  }
-
-  /* Detail namiesto celých dverí vyplní celú stenu – je to záber zblízka, nie dvere. */
-  .typ__stena--detail {
-    align-items: stretch;
-    justify-items: stretch;
-    padding: 0;
-  }
-
-  .typ__stena--detail .typ__kridlo {
-    width: auto;
-    height: 100%;
-    min-height: 17rem;
-    aspect-ratio: auto;
-    box-shadow: none;
   }
 
   .typ__kridlo :global(img.prichadza) {
@@ -343,8 +325,7 @@ const vetaDodania = dodania
     function vymenDvere(vzorka: HTMLButtonElement) {
       const { src = '', srcset = '', farba = '' } = vzorka.dataset;
       const stary = kridlo.querySelector<HTMLImageElement>('img:last-of-type');
-      // Typ, ktorý má len detail, sa neprezlieka – pod vzorkami je napísané, čo je na obrázku.
-      if (!src || !stary) return;
+      if (!stary) return;
       const novy = stary.cloneNode() as HTMLImageElement;
       Object.assign(novy, { src, srcset, loading: 'eager', alt: stary.alt.replace(/vo farbe .*/, `vo farbe ${farba}`) });
       novy.className = 'prichadza';

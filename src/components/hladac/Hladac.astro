@@ -37,7 +37,7 @@ const skupinyFiltrov = [
 /** Tabuľky pre skript v prehliadači – varianty sa na ne odvolávajú číslom. */
 const udajePreSkript = JSON.stringify({
   dekory: hladac.dekory,
-  obrazky: hladac.obrazky.map((o) => [o.src, o.srcset, o.sirka, o.vyska, o.detail ? 1 : 0]),
+  obrazky: hladac.obrazky.map((o) => [o.src, o.srcset, o.sirka, o.vyska]),
   texty: hladac.texty,
   stitky: hladac.stitky,
   sady: hladac.sady,
@@ -68,7 +68,7 @@ const karty = hladac.karty.map((karta) => {
     pas: textStavu(vybrany, hladac.stavy),
     ...popisCeny(hladac.texty[vybrany.t]!, vybrany),
     stitok: vybrany.st >= 0 ? hladac.stitky[vybrany.st] : '',
-    poznamka: poznamkaObrazka(typ.naObrazku, dekor.n, obrazok?.detail),
+    poznamka: poznamkaObrazka(typ.naObrazku, dekor.n),
     vzorky: vzorky.slice(0, viditelne.pocitac).map((v, i) => ({ dekor: hladac.dekory[v.d]!, lenPocitac: i >= viditelne.mobil })),
     dalsiePocitac: vzorky.length - viditelne.pocitac,
     dalsieMobil: vzorky.length - viditelne.mobil,
@@ -648,12 +648,6 @@ const typov = karty.reduce((spolu, karta) => spolu + karta.typy.length, 0);
     height: 100%;
   }
 
-  /* Detail namiesto celých dverí (SOFIA Retro) vyplní krídlo tak, aby bolo vidno kazetu. */
-  .hladac .karta__kridlo img[data-detail] {
-    object-fit: cover;
-    object-position: 12% 50%;
-  }
-
   /* Model bez obrázka: prázdne krídlo (nemalo by sa stať – stráži to kontrolný skript). */
   .hladac .karta__kridlo--chyba {
     aspect-ratio: 0.43;
@@ -1216,8 +1210,8 @@ const typov = karty.reduce((spolu, karta) => spolu + karta.typy.length, 0);
 
   interface Udaje {
     dekory: DekorTabulky[];
-    /** Adresa, varianty šírok, šírka, výška, 1 = len detail dverí. */
-    obrazky: [string, string, number, number, number][];
+    /** Adresa, varianty šírok, šírka, výška. */
+    obrazky: [string, string, number, number][];
     texty: string[];
     stitky: string[];
     sady: VariantZapis[][];
@@ -1309,14 +1303,10 @@ const typov = karty.reduce((spolu, karta) => spolu + karta.typy.length, 0);
 
     // ---------- karta ----------
 
-    /** Detail (SOFIA Retro) má na karte tvar celých dverí, ako ostatné typy SOFIA. */
-    const TVAR_DVERI = '632 / 1368';
-
     const pole = (karta: Karta, nazov: string) => karta.prvok.querySelector<HTMLElement>(`[data-pole="${nazov}"]`);
     const nastavText = (karta: Karta, nazov: string, text: string) => {
       for (const prvok of karta.prvok.querySelectorAll<HTMLElement>(`[data-pole="${nazov}"]`)) if (prvok.textContent !== text) prvok.textContent = text;
     };
-    const jeDetail = (karta: Karta) => udaje.obrazky[karta.typ.obrazok]?.[4] === 1;
     /** Dekor, s ktorým sa typ ukáže bez filtrov – pri ilustračnom obrázku, na ktorom dekor nepoznáme. */
     const vychodiskovyDekor = (typ: Typ) => udaje.dekory[stavKarty(typ.varianty, prazdneFiltre(), udaje.dekory, udaje.bitySkupin, typ.naObrazku)!.vybrany.d]!.n;
 
@@ -1385,7 +1375,7 @@ const typov = karty.reduce((spolu, karta) => spolu + karta.typy.length, 0);
       const kridlo = karta.prvok.querySelector<HTMLElement>('[data-kridlo]');
       const zaznam = udaje.obrazky[poradie];
       if (!kridlo || !zaznam) return;
-      const [src, srcset, sirka, vyska, detail] = zaznam;
+      const [src, srcset, sirka, vyska] = zaznam;
       const stare = [...kridlo.querySelectorAll('img')];
       const alt = karta.naObrazku ? `${karta.typ.nazov}, ${karta.slovo.toLowerCase()} ${karta.naObrazku}` : karta.typ.nazov;
       if (stare.at(-1)?.getAttribute('src') === src) {
@@ -1394,7 +1384,6 @@ const typov = karty.reduce((spolu, karta) => spolu + karta.typy.length, 0);
       }
       const novy = document.createElement('img');
       novy.alt = alt;
-      if (detail) novy.dataset.detail = '';
       if (!plynulo) novy.loading = 'lazy';
       novy.sizes = stare[0]?.sizes ?? '';
       novy.srcset = srcset;
@@ -1404,7 +1393,7 @@ const typov = karty.reduce((spolu, karta) => spolu + karta.typy.length, 0);
       novy.decoding = 'async';
       const dokonci = () => {
         novy.classList.remove('prichadza', 'je-tu');
-        kridlo.style.aspectRatio = detail ? TVAR_DVERI : `${sirka} / ${vyska}`;
+        kridlo.style.aspectRatio = `${sirka} / ${vyska}`;
         for (const obrazok of stare) obrazok.remove();
       };
       if (!plynulo || bezPohybu.matches) {
@@ -1515,7 +1504,7 @@ const typov = karty.reduce((spolu, karta) => spolu + karta.typy.length, 0);
       nastavText(karta, 'dekor', dekor.n);
       const poznamka = pole(karta, 'na-obrazku');
       if (poznamka) {
-        const veta = poznamkaObrazka(karta.naObrazku, dekor.n, jeDetail(karta));
+        const veta = poznamkaObrazka(karta.naObrazku, dekor.n);
         poznamka.hidden = !veta;
         poznamka.textContent = veta;
       }
@@ -1628,7 +1617,7 @@ const typov = karty.reduce((spolu, karta) => spolu + karta.typy.length, 0);
             ],
             poznamky: [
               pole(karta, 'poznamka-typu')?.hidden === false ? pole(karta, 'poznamka-typu')!.textContent! : '',
-              poznamkaObrazka(karta.naObrazku, dekor.n, jeDetail(karta)),
+              poznamkaObrazka(karta.naObrazku, dekor.n),
               dekor.a === 1 ? 'Nevidno odtlačky prstov' : '',
             ].filter(Boolean),
           };

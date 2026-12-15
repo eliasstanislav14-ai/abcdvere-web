@@ -43,8 +43,6 @@ export interface ObrazokKridla {
   srcset: string;
   sirka: number;
   vyska: number;
-  /** Nie sú to celé dvere, len ich detail (SOFIA Retro). */
-  detail?: boolean;
 }
 
 async function obrazok(zdroj: ImageMetadata): Promise<ObrazokKridla> {
@@ -245,7 +243,7 @@ export async function nacitajHladac(): Promise<Hladac> {
     });
   }
 
-  // --- dvere SOFIA: jedna rodina so šiestimi typmi ---
+  // --- dvere SOFIA: jedna rodina so všetkými typmi ---
 
   async function typSofie(typ: (typeof typySofia)[number], poradie: number): Promise<TypHladaca> {
     const { vCene, vCenePlus, farebneSkupiny: skupinyFarieb } = sofia.vyhladavac;
@@ -254,7 +252,6 @@ export async function nacitajHladac(): Promise<Hladac> {
       const riadok = typ.riadky[farba.riadok]!;
       const skupiny = skupinyFarieb[farba.nazov];
       if (!skupiny) throw new Error(`SOFIA: farba „${farba.nazov}“ nemá v sofia.json farebnú skupinu pre filter.`);
-      // Cenník uvádza dodanie len pri bielej a type Plus. Kde ho neuvádza, web lehotu nepíše.
       const dodanie = riadok.dodanie?.replace(/ od objednania$/, '');
       varianty.push({
         d: dekory.push({ n: farba.nazov, v: farba.vzorka.src, f: bity(skupiny), a: 0 }) - 1,
@@ -263,7 +260,7 @@ export async function nacitajHladac(): Promise<Hladac> {
         st: typ.stitok ? tabulky.stitok(typ.stitok) : -1,
         t: tabulky.text(`komplet: ${typ.id === 'plus' ? vCenePlus : vCene}`),
         k: 0,
-        o: farba.obrazok ? obrazky.push(await obrazok(farba.obrazok)) - 1 : -1,
+        o: obrazky.push(await obrazok(farba.obrazok)) - 1,
       });
     }
     return dokonci({
@@ -277,8 +274,8 @@ export async function nacitajHladac(): Promise<Hladac> {
       typ: 'vchodove',
       poradie,
       varianty,
-      obrazok: typ.detail ? obrazky.push({ ...(await obrazok(typ.detail.obrazok)), detail: true }) - 1 : varianty[0]!.o,
-      naObrazku: typ.detail?.farba ?? typ.farby[0]!.nazov,
+      obrazok: varianty[0]!.o,
+      naObrazku: typ.farby[0]!.nazov,
     });
   }
 

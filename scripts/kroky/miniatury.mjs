@@ -3,7 +3,7 @@
  *
  * Z obrázkov, ktoré už na webe sú, vyrobí do src/assets/typy/ sivé obrysy 96 × 220 px:
  *   <model>.webp        každý model, ktorý patrí do rodiny (src/data/dvere.json, „rodiny“)
- *   sofia-<typ>.webp    šesť typov dverí SOFIA
+ *   sofia-<typ>.webp    typy dverí SOFIA
  *
  * Všetky krídla majú rovnaký odtieň, aby bolo vidno tvar a sklo, nie farbu. Sklo je zosvetlené
  * a tenké pásy o bod hrubšie – inak by sa na malej miniatúre stratili.
@@ -88,14 +88,12 @@ async function miniatura(zdroj, znacka, ciel) {
   await sharp(hotovy, { raw: { width: SIRKA, height: VYSKA, channels: 1 } }).webp({ quality: 86 }).toFile(path.join(CIEL, ciel));
 }
 
-/** SOFIA nemá sklo – stačí sivý obrys s rovnakým jasom. Retro má len obrázok detailu, použije sa pás s kazetou. */
-const SOFIA = { gray: 'gray--seda', retro: 'retro--detail', modern: 'modern--dub-zlaty', style: 'style--dub-artist', prestige: 'prestige--light', plus: 'plus--dub-bardolino' };
+/** SOFIA nemá sklo – stačí sivý obrys s rovnakým jasom. */
+const SOFIA = { gray: 'gray--seda', modern: 'modern--dub-zlaty', style: 'style--dub-artist', prestige: 'prestige--light', plus: 'plus--dub-bardolino' };
 async function miniaturaSofie(typ, subor) {
   const zdroj = path.join(ASSETS, 'sofia', `${subor}.webp`);
   const dvere = sharp(zdroj);
-  const detail = subor.endsWith('--detail');
-  if (detail) dvere.extract({ left: 40, top: 0, width: 211, height: (await sharp(zdroj).metadata()).height });
-  const male = await dvere.resize(SIRKA, VYSKA, { fit: detail ? 'cover' : 'fill' }).greyscale().sharpen({ sigma: 1.2, m1: 1.5, m2: 3 }).png().toBuffer();
+  const male = await dvere.resize(SIRKA, VYSKA, { fit: 'fill' }).greyscale().sharpen({ sigma: 1.2, m1: 1.5, m2: 3 }).png().toBuffer();
   const [kanal] = (await sharp(male).stats()).channels;
   const zisk = Math.min(2.6, 34 / Math.max(6, kanal.stdev));
   await sharp(male).linear(zisk, 158 - kanal.mean * zisk).webp({ quality: 88 }).toFile(path.join(CIEL, `sofia-${typ}.webp`));

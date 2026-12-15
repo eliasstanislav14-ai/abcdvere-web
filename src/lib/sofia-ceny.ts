@@ -23,7 +23,6 @@ export interface SuborTypSofie {
   nazov: string;
   stitok?: string;
   popis: string;
-  detail?: string;
   riadky: SuborRiadokSofie[];
 }
 /** Časť súboru src/data/sofia.json, v ktorej sú ceny. */

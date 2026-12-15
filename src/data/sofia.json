@@ -1,5 +1,5 @@
 {
-  "_poznamka": "BEZPEČNOSTNÉ DVERE SOFIA – cenník od majiteľa (podklady/sofia/, platný od 1. 3. 2025, ceny s 23 % DPH) a parametre z oficiálneho webu výrobcu (stiahnuté 14. 12. 2026, zdroje v podklady/ZDROJE-OBRAZKOV.md). Každý typ má riadky s cenami zapísané rovnako ako v dvere.json: farby a dvojice [šírka zárubne, cena]; „skupina“ je popis riadka v tabuľke. „dodanie“ je vyplnené len tam, kde ho cenník uvádza. „naHlavnej“ = dvere, ktoré sa striedajú v bloku na hlavnej stránke; prvé sú aj v úvode stránky SOFIA. „cenaOd“ je cena na hlavnej stránke tak, ako ju určil majiteľ, nepočíta sa. „vyhladavac“: čo je v cene jednou vetou a do ktorej farebnej skupiny filtra farba patrí podľa toho, ako vyzerá (rovnako ako dekory v dvere.json). Ceny mení majiteľ v správe webu, jeho zmeny sú v databáze a pridajú sa k tomuto súboru (src/lib/sofia-ceny.ts). „detail“: namiesto celých dverí je len obrázok detailu (Retro – výrobca celé dvere na webe nemá).",
+  "_poznamka": "BEZPEČNOSTNÉ DVERE SOFIA – cenník od majiteľa (podklady/sofia/, platný od 1. 3. 2025, ceny s 23 % DPH) a parametre z oficiálneho webu výrobcu (stiahnuté 14. 12. 2026, zdroje v podklady/ZDROJE-OBRAZKOV.md). Každý typ má riadky s cenami zapísané rovnako ako v dvere.json: farby a dvojice [šírka zárubne, cena]; „skupina“ je popis riadka v tabuľke. „dodanie“: biela a typ Plus podľa cenníka, ostatné farby 7 dní (majiteľ 15. 12. 2026). Typ Retro z cenníka sa už nepredáva, preto tu nie je. „naHlavnej“ = dvere, ktoré sa striedajú v bloku na hlavnej stránke; prvé sú aj v úvode stránky SOFIA. „cenaOd“ je cena na hlavnej stránke tak, ako ju určil majiteľ, nepočíta sa. „vyhladavac“: čo je v cene jednou vetou a do ktorej farebnej skupiny filtra farba patrí podľa toho, ako vyzerá (rovnako ako dekory v dvere.json). Ceny mení majiteľ v správe webu, jeho zmeny sú v databáze a pridajú sa k tomuto súboru (src/lib/sofia-ceny.ts).",
   "nazov": "Bezpečnostné dvere SOFIA",
   "platnostCennika": "2025-03-01",
   "dph": 23,
@@ -18,24 +18,14 @@
       "id": "gray",
       "nazov": "Gray",
       "popis": "Hladké sivé dvere bez vzoru.",
-      "riadky": [{ "skupina": "Šedá", "farby": ["Šedá (RAL 7031)"], "ceny": [["100 mm", 479], ["170 mm", 536]] }]
-    },
-    {
-      "id": "retro",
-      "nazov": "Retro",
-      "popis": "Klasický vzhľad s vystúpenými kazetami.",
-      "detail": "Dub zlatý",
-      "riadky": [
-        { "skupina": "Dekor dreva", "farby": ["Dub zlatý", "Dub tmavý"], "ceny": [["100 mm", 479], ["160 mm", 536]] },
-        { "skupina": "Biela", "farby": ["Biela"], "ceny": [["100 mm", 550], ["160 mm", 607]], "dodanie": "do 14 pracovných dní od objednania" }
-      ]
+      "riadky": [{ "skupina": "Šedá", "farby": ["Šedá (RAL 7031)"], "ceny": [["100 mm", 479], ["170 mm", 536]], "dodanie": "do 7 dní" }]
     },
     {
       "id": "modern",
       "nazov": "Modern",
       "popis": "Tenké vodorovné drážky na krídle.",
       "riadky": [
-        { "skupina": "Dekor dreva", "farby": ["Dub zlatý", "Dub tmavý"], "ceny": [["100 mm", 495], ["170 mm", 557]] },
+        { "skupina": "Dekor dreva", "farby": ["Dub zlatý", "Dub tmavý"], "ceny": [["100 mm", 495], ["170 mm", 557]], "dodanie": "do 7 dní" },
         { "skupina": "Biela", "farby": ["Biela"], "ceny": [["100 mm", 566], ["170 mm", 617]], "dodanie": "do 14 pracovných dní od objednania" }
       ]
     },
@@ -44,7 +34,7 @@
       "nazov": "Style",
       "popis": "Hladké dvere, zárubňa v rovnakom dekore ako krídlo.",
       "riadky": [
-        { "skupina": "Dekor dreva", "farby": ["Dub Artist", "Orech hnedý", "Jelša matná", "Orech tmavý"], "ceny": [["100 mm", 505], ["170 mm", 567]] },
+        { "skupina": "Dekor dreva", "farby": ["Dub Artist", "Orech hnedý", "Jelša matná", "Orech tmavý"], "ceny": [["100 mm", 505], ["170 mm", 567]], "dodanie": "do 7 dní" },
         { "skupina": "Biela", "farby": ["Biela"], "ceny": [["100 mm", 576], ["170 mm", 628]], "dodanie": "do 14 pracovných dní od objednania" }
       ]
     },
@@ -53,7 +43,7 @@
       "nazov": "Prestige",
       "stitok": "Nová kolekcia",
       "popis": "Hladké jednofarebné dvere v svetlom alebo tmavom odtieni.",
-      "riadky": [{ "skupina": "Light aj Dark", "farby": ["Light", "Dark"], "ceny": [["100 mm", 505], ["170 mm", 567]] }]
+      "riadky": [{ "skupina": "Light aj Dark", "farby": ["Light", "Dark"], "ceny": [["100 mm", 505], ["170 mm", 567]], "dodanie": "do 7 dní" }]
     },
     {
       "id": "plus",
@@ -114,7 +104,7 @@
     { "nazov": "Uzamykanie", "hodnota": "10-bodové, zvnútra aj bez kľúča" },
     { "nazov": "Rozmer dverí", "hodnota": "930 × 2020 mm, priechod 800 mm" },
     { "nazov": "Krídlo", "hodnota": "oceľ 0,8 mm, hrúbka 70 mm, vnútri minerálna vlna" },
-    { "nazov": "Zárubňa", "hodnota": "oceľ 1,4 mm, šírka 100 alebo 170 mm (Retro 160 mm)" },
+    { "nazov": "Zárubňa", "hodnota": "oceľ 1,4 mm, šírka 100 alebo 170 mm" },
     { "nazov": "Pánty", "hodnota": "3 nerezové, s ochranou proti zosadeniu" }
   ],
 

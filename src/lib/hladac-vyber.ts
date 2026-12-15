@@ -308,7 +308,7 @@ export const popisCeny = (text: string, { k }: Variant) => ({
 
 /** 1 dvere, 4 dvere, 5 dverí */
 export const slovoDveri = (pocet: number) => (pocet >= 1 && pocet <= 4 ? 'dvere' : 'dverí');
-/** „43 dverí v 171 typoch“; keď má každá karta jeden typ, len „3 dvere“. */
+/** „43 dverí v 170 typoch“; keď má každá karta jeden typ, len „3 dvere“. */
 export const slovoPoctu = (pocet: number, typov: number) => `${slovoDveri(pocet)}${typov > pocet ? ` v ${typov} typoch` : ''}`;
 
 /**
@@ -316,8 +316,7 @@ export const slovoPoctu = (pocet: number, typov: number) => `${slovoDveri(pocet)
  * Katalóg fotí každý model len v jednom dekore a pri niektorých neuvádza v akom –
  * vtedy to povieme otvorene, aby obrázok nikoho nezmýlil.
  */
-export function poznamkaObrazka(naObrazku: string, zvolenyDekor: string, jeDetail = false): string {
-  if (jeDetail) return `Na obrázku je detail dverí, farba ${naObrazku}.`;
+export function poznamkaObrazka(naObrazku: string, zvolenyDekor: string): string {
   if (naObrazku === zvolenyDekor) return '';
   return naObrazku ? `Na obrázku je dekor ${naObrazku}.` : 'Obrázok je ilustračný, dekor na ňom sa môže líšiť.';
 }

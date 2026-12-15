@@ -19,7 +19,7 @@ import { viazat } from '../../lib/typografia';
 const UKAZKA: Record<string, string> = { modern: 'Dub tmavý', style: 'Dub Artist', prestige: 'Light', plus: 'Dub Bardolino' };
 const rad = typySofia.map((typ) => {
   const farba = typ.farby.find((f) => f.nazov === UKAZKA[typ.id]) ?? typ.farby[0]!;
-  return { typ, obrazok: farba.obrazok ?? typ.detail!.obrazok };
+  return { typ, obrazok: farba.obrazok };
 });
 const { montaz } = sofia;
 ---
@@ -32,7 +32,7 @@ const { montaz } = sofia;
     <div class="uvod__vnutro">
       <div class="uvod__text">
         <h1 id="sofia-h1">Bezpečnostné dvere SOFIA</h1>
-        <p class="uvod__veta">{viazat(`Oceľové vchodové dvere do bytu v šiestich typoch, od ${cenaText(sofia.cenaOd)} s DPH.`)}</p>
+        <p class="uvod__veta">{viazat(`Oceľové vchodové dvere do bytu v ${typySofia.length} typoch, od ${cenaText(sofia.cenaOd)} s DPH.`)}</p>
         <ul class="uvod__prednosti">
           {
             sofia.prednosti.map(({ hodnota, popis }) => (
@@ -114,7 +114,7 @@ const { montaz } = sofia;
       </div>
       <div class="montaz__obsah">
         <p class="popisok">Kedy dvere dostanete</p>
-        <p>{viazat('Biele dvere a všetky dvere typu Plus dodávame do 14 pracovných dní od objednania. Pri ostatných farbách vám termín povieme pri objednávke.')}</p>
+        <p>{viazat('Biele dvere a všetky dvere typu Plus dodávame do 14 pracovných dní od objednania, dvere v ostatných farbách do 7 dní.')}</p>
       </div>
     </div>
   </section>
@@ -137,7 +137,7 @@ const { montaz } = sofia;
 </Zaklad>
 
 <style>
-  /* --- Úvod: šesť typov vedľa seba pri oceľovej stene -------------------------- */
+  /* --- Úvod: typy vedľa seba pri oceľovej stene ------------------------------- */
   .uvod {
     background:
       radial-gradient(60rem 30rem at 70% 20%, rgb(255 255 255 / 0.13), transparent 70%),
@@ -193,7 +193,8 @@ const { montaz } = sofia;
 
   .uvod__rad {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     gap: clamp(0.5rem, 1.4vw, 1.25rem);
     align-items: end;
   }

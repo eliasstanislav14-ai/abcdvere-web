@@ -245,8 +245,6 @@ export function pripravZvacsenie(zoznam: () => PolozkaOkna[]) {
     const vyska = javisko.clientHeight - parseFloat(styl.paddingTop) - parseFloat(styl.paddingBottom);
     const { sirka: s, vyska: v } = udaje.obrazok;
     if (sirka <= 0 || vyska <= 0 || !s || !v) return;
-    // Vedľa širokého obrázka (detail dverí) nie je miesto, cenovka musí ostať v ňom.
-    dvere.toggleAttribute('data-siroke', s / v > 0.7);
     const pomer = Math.min(1, sirka / s, vyska / v);
     const w = Math.floor(s * pomer);
     const h = Math.floor(v * pomer);
@@ -275,9 +273,6 @@ export function pripravZvacsenie(zoznam: () => PolozkaOkna[]) {
     if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) return null;
     return r;
   };
-
-  /** Detail (SOFIA Retro) má v okne iný tvar než krídlo na karte – prelet by ho roztiahol. */
-  const rovnakyTvar = (a: DOMRect, b: DOMRect) => Math.abs(a.width / a.height / (b.width / b.height) - 1) < 0.2;
 
   /** Kópia krídla preletí medzi kartou a oknom (smer podľa `doOkna`). */
   async function prelet(z: DOMRect, cielovy: DOMRect, zdroj: string, doOkna: boolean, trvanie: number) {
@@ -329,7 +324,7 @@ export function pripravZvacsenie(zoznam: () => PolozkaOkna[]) {
     if (!pohyb()) return;
     animujPozadie(0, 1, 250);
     panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
-    if (!zKarty || !udaje || !rovnakyTvar(zKarty, kridlo.getBoundingClientRect())) return;
+    if (!zKarty || !udaje) return;
     dvere.style.visibility = 'hidden';
     void prelet(zKarty, kridlo.getBoundingClientRect(), udaje.nahlad || udaje.obrazok.src, true, TRVANIE_OTVORENIA).then((letiaci) => {
       dvere.style.visibility = '';
@@ -420,11 +415,11 @@ export function pripravZvacsenie(zoznam: () => PolozkaOkna[]) {
     const naKarte = polozka?.kridlo() ?? null;
     if (naKarte && !viditelny(naKarte)) naKarte.scrollIntoView({ block: 'center', behavior: 'instant' });
     const doKarty = viditelny(naKarte);
-    const zOkna = kridlo.getBoundingClientRect();
-    if (!pohyb() || !doKarty || !udaje || !rovnakyTvar(doKarty, zOkna)) {
+    if (!pohyb() || !doKarty || !udaje) {
       dokonciZatvorenie();
       return;
     }
+    const zOkna = kridlo.getBoundingClientRect();
     const zdroj = kridlo.querySelector<HTMLImageElement>('img:last-child')?.currentSrc || udaje.nahlad;
     dvere.style.visibility = 'hidden';
     panel.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' });

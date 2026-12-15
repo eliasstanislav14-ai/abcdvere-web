@@ -5,7 +5,6 @@
  * adresy sú v `_zdroje.json`) vyrobí do src/assets/sofia/:
  *   <typ>--<farba>.webp          celé dvere so zárubňou, 632 × 1368 px
  *   vzorky/<typ>--<farba>.webp   vzorka povrchu vyrezaná z krídla, 120 × 120 px
- *   retro--detail.webp           detail dverí Retro – celé dvere Retro výrobca na webe nemá
  *
  * Dvere sa nezrkadlia (je na nich nálepka výrobcu) a nič sa na nich nedokresľuje.
  *
@@ -50,9 +49,4 @@ for (const nazov of DVERE) {
   await webp(sharp(subor).extract(VZORKA).resize(120, 120), `vzorky/${nazov}.webp`);
 }
 
-// Retro: jediný obrázok na webe výrobcu je detail v dekore dub zlatý (1024 × 484 px).
-const retro = path.join(ZDROJ, 'retro--dub-zlaty.jpg');
-await webp(sharp(retro).extract({ left: 44, top: 0, width: 520, height: 484 }), 'retro--detail.webp');
-await webp(sharp(retro).extract({ left: 400, top: 270, width: 190, height: 190 }).resize(120, 120), 'vzorky/retro--dub-zlaty.webp');
-
-console.log(`Hotovo: ${DVERE.length} dverí, detail Retro a ${DVERE.length + 1} vzoriek v src/assets/sofia/.`);
+console.log(`Hotovo: ${DVERE.length} dverí a ${DVERE.length} vzoriek v src/assets/sofia/.`);
