@@ -9,6 +9,17 @@ napríklad vetou „vyšiel nový Akciový katalóg, sprav postup z návodu“.
 
 ---
 
+## Keď bude web na abcdvere.com (pre majiteľa)
+
+Aby vás ľudia aj Google našli a nikto si vás neplietol s inou firmou:
+
+1. V profile firmy na Google zmeňte odkaz na web na **https://abcdvere.com**.
+2. Všade uvádzajte rovnaký názov, adresu a telefón: **ABC DVERE s. r. o., Čapajevova 9, Prešov, 0918 729 707.**
+   Platí to pre web, Google, Facebook, Instagram aj katalógy firiem. Po presťahovaní adresu zmeňte všade naraz.
+3. Spokojných zákazníkov poproste o recenziu na Google.
+
+---
+
 ## Dovolenka a iné otváracie hodiny (pre majiteľa)
 
 Dovolenku, dni okolo sviatkov a výnimočné hodiny si budete nastavovať sami v administrácii webu.
