@@ -24,6 +24,7 @@
     "kontrola-katalogy": "node scripts/kontrola-katalogy.mjs",
     "kontrola-sofia": "node scripts/kontrola-sofia.mjs",
     "kontrola-rodiny": "node scripts/kontrola-rodiny.mjs",
+    "kontrola-vyhladavace": "node scripts/kontrola-vyhladavace.mjs",
     "skuska-databazy": "node scripts/zazemie/skuska-databazy.mjs",
     "skuska-upozorneni": "node scripts/zazemie/skuska-upozorneni.mjs"
   },

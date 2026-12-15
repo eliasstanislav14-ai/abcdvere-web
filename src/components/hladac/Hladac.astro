@@ -15,6 +15,7 @@ import { CENOVE_PASMA, DOSTUPNOSTI, TYPY, cenovka, jeSkladom, pocetViditelnych, 
 import { cesta } from '../../lib/cesta';
 import { sofia } from '../../lib/sofia';
 import { viazat } from '../../lib/typografia';
+import { doStranky, udajeDveri } from '../../lib/vyhladavace';
 import RadTypov from '../RadTypov.astro';
 import ZvacsenieDveri from '../ZvacsenieDveri.astro';
 
@@ -76,13 +77,39 @@ const karty = hladac.karty.map((karta) => {
   };
 });
 
+/** Dvere skladom s cenami pre vyhľadávače – z tých istých variantov ako karty na stránke. */
+const skladomPreVyhladavace = hladac.karty
+  .flatMap((karta) => karta.typy)
+  .map((typ) => ({ typ, varianty: typ.varianty.filter(jeSkladom) }))
+  .filter(({ varianty }) => varianty.length > 0)
+  .map(({ typ, varianty }, i) => {
+    const vchodove = typ.typ === 'vchodove';
+    return {
+      '@type': 'ListItem',
+      position: i + 1,
+      item: udajeDveri({
+        nazov: `${vchodove ? 'Vchodové dvere do bytu' : 'Interiérové dvere'} ${typ.nazov}`,
+        znacka: typ.popisok.split(' · ')[0]!,
+        popis: `${popisCeny(hladac.texty[varianty[0]!.t]!, varianty[0]!).vCene}. Dekory skladom: ${[...new Set(varianty.map((v) => hladac.dekory[v.d]!.n))].join(', ')}. ${textStavu(varianty[0]!, hladac.stavy).dlhy.replaceAll('\u00a0', ' ')}.`,
+        ciel: `skladom/?dvere=${typ.id}`,
+        obrazok: typ.obrazok >= 0 ? hladac.obrazky[typ.obrazok]!.src : undefined,
+        ceny: varianty.map((v) => v.c),
+        skladom: true,
+      }),
+    };
+  });
+
 const pocet = karty.length;
 const typov = karty.reduce((spolu, karta) => spolu + karta.typy.length, 0);
 ---
 
+<script
+  type="application/ld+json"
+  is:inline
+  set:html={doStranky({ '@type': 'ItemList', name: 'Dvere skladom', numberOfItems: skladomPreVyhladavace.length, itemListElement: skladomPreVyhladavace })}
+/>
 <div class="hladac" data-hladac>
   <div class="hladac__hlava">
-    <p class="popisok">Dvere skladom a na objednávku</p>
     <h1>Nájdite si dvere</h1>
     <p class="hladac__uvod">
       {
@@ -193,7 +220,7 @@ const typov = karty.reduce((spolu, karta) => spolu + karta.typy.length, 0);
             <div class="karta__text">
               <p class="popisok" data-pole="popisok">{karta.typ.popisok}</p>
               <h2 id={`k-${karta.id}`} data-pole="nazov">{karta.typ.nazov}</h2>
-              {karta.typy.length > 1 && <RadTypov nazov={karta.nazov} typy={karta.typy} zvoleny={karta.typ.id} />}
+              {karta.typy.length > 1 && <RadTypov nazov={karta.nazov} typy={karta.typy.map((typ, i) => ({ ...typ, cenaOd: karta.stav.typy[i]!.cenaOd }))} zvoleny={karta.typ.id} />}
               <p class="karta__vcene" data-pole="vcene">{karta.vCene}</p>
               <div class="karta__dekory" role="group" aria-label={`${karta.slovo} modelu ${karta.typ.nazov}`} data-dekory>
                 {karta.vzorky.map(({ dekor, lenPocitac }, j) => (
@@ -288,17 +315,13 @@ const typov = karty.reduce((spolu, karta) => spolu + karta.typy.length, 0);
     gap: var(--r-4);
     max-width: var(--sirka-obsahu);
     margin-inline: auto;
-    padding: var(--r-5) var(--okraj) var(--r-7);
+    padding: var(--r-3) var(--okraj) var(--r-7);
   }
 
   .hladac__hlava {
     display: grid;
     gap: var(--r-2);
     max-width: 46rem;
-  }
-
-  .hladac__hlava .popisok {
-    color: var(--kovanie);
   }
 
   .hladac__hlava h1 {

@@ -2,11 +2,10 @@
 /**
  * ZÁKLAD STRÁNKY – hlavička, obsah, pätička. Používa ho každá stránka webu.
  */
-// Písmo Archivo je uložené priamo na webe (žiadne volania na Google Fonts).
-import '@fontsource-variable/archivo/wdth.css';
+import '../styles/pismo.css';
 import '../styles/zaklad.css';
-import pismoZakladne from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
-import pismoDiakritika from '@fontsource-variable/archivo/files/archivo-latin-ext-wdth-normal.woff2?url';
+import pismoZakladne from '../assets/pismo/archivo-latin.woff2?url';
+import pismoDiakritika from '../assets/pismo/archivo-latin-ext.woff2?url';
 import Hlavicka from '../components/Hlavicka.astro';
 import Paticka from '../components/Paticka.astro';
 import DopytOkno from '../components/DopytOkno.astro';
@@ -15,15 +14,26 @@ import { firma } from '../data/firma';
 import { nasadenie } from '../../nasadenie.config.mjs';
 import { cesta } from '../lib/cesta';
 import { zazemie } from '../lib/nastavenia';
+import { celaAdresa, doStranky, obrazokZdielania, popisStranky, titulokStranky, udajeCesty, udajeFirmy, udajeWebu } from '../lib/vyhladavace';
 
 interface Props {
+  /** Bez názvu firmy – ten, adresu a telefón doplní src/lib/vyhladavace.ts. Najviac asi 30 znakov. */
   titulok: string;
-  popis?: string;
+  /** Najviac asi 100 znakov. */
+  popis: string;
+  /** Názov stránky v riadku „Úvod / …“ nad nadpisom. Úvodná stránka ho nemá. */
+  omrvinka?: string;
+  /** `false` = stránka do vyhľadávačov nepatrí ani na ostrej doméne (404). */
+  indexovat?: boolean;
   /** Dopytový formulár má stránka dole v sekcii – bočné okno si ho požičia odtiaľ. */
   dopytNaStranke?: boolean;
 }
 
-const { titulok, popis, dopytNaStranke = false } = Astro.props;
+const { omrvinka, indexovat = true, dopytNaStranke = false } = Astro.props;
+const titulok = titulokStranky(Astro.props.titulok);
+const popis = popisStranky(Astro.props.popis);
+const adresaStranky = new URL(Astro.url.pathname, Astro.site);
+const naUvode = adresaStranky.href === celaAdresa('');
 ---
 
 <!doctype html>
@@ -32,8 +42,30 @@ const { titulok, popis, dopytNaStranke = false } = Astro.props;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{titulok}</title>
-    {popis && <meta name="description" content={popis} />}
-    {!nasadenie.indexovat && <meta name="robots" content="noindex, nofollow" />}
+    <meta name="description" content={popis} />
+    {
+      nasadenie.indexovat && indexovat ? (
+        <link rel="canonical" href={adresaStranky} />
+      ) : (
+        <meta name="robots" content="noindex, nofollow" />
+      )
+    }
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={firma.nazov} />
+    <meta property="og:locale" content="sk_SK" />
+    <meta property="og:title" content={titulok} />
+    <meta property="og:description" content={popis} />
+    <meta property="og:url" content={adresaStranky} />
+    <meta property="og:image" content={obrazokZdielania} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`${firma.nazov} – interiérové a bezpečnostné dvere v Prešove`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script
+      type="application/ld+json"
+      is:inline
+      set:html={doStranky(udajeFirmy, ...(naUvode ? [udajeWebu] : []), ...(omrvinka ? [udajeCesty(omrvinka, adresaStranky)] : []))}
+    />
     <link rel="preload" as="font" type="font/woff2" href={pismoZakladne} crossorigin />
     <link rel="preload" as="font" type="font/woff2" href={pismoDiakritika} crossorigin />
     <link rel="icon" type="image/png" sizes="32x32" href={cesta('ikona-32.png')} />
@@ -45,6 +77,15 @@ const { titulok, popis, dopytNaStranke = false } = Astro.props;
     <OznamPas />
     <Hlavicka />
     <main id="obsah" tabindex="-1">
+      {
+        omrvinka && (
+          <nav class="omrvinky" aria-label="Kde sa nachádzate">
+            <a href={cesta()}>Úvod</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{omrvinka}</span>
+          </nav>
+        )
+      }
       <slot />
     </main>
     <Paticka />
@@ -78,5 +119,26 @@ const { titulok, popis, dopytNaStranke = false } = Astro.props;
 <style>
   main:focus {
     outline: none;
+  }
+
+  .omrvinky {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--r-2);
+    max-width: var(--sirka-obsahu);
+    margin-inline: auto;
+    padding: var(--r-3) var(--okraj);
+    color: var(--kovanie);
+    font-size: var(--text-maly);
+  }
+
+  .omrvinky a {
+    text-underline-offset: 0.2em;
+    text-decoration-color: var(--ciara);
+  }
+
+  .omrvinky a:hover {
+    color: var(--cierna);
+    text-decoration-color: currentColor;
   }
 </style>

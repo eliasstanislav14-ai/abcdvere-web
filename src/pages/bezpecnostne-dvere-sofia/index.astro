@@ -12,8 +12,9 @@ import { cielRezervacie } from '../../data/navigacia';
 import { firma } from '../../data/firma';
 import { cesta } from '../../lib/cesta';
 import { cenaText } from '../../lib/dvere';
-import { sofia, typySofia } from '../../lib/sofia';
+import { sofia, STRANKA_SOFIA, typySofia } from '../../lib/sofia';
 import { viazat } from '../../lib/typografia';
+import { celaAdresa, doStranky, udajeDveri } from '../../lib/vyhladavace';
 
 /** Ktorá farba zastupuje typ v úvodnom rade – aby vedľa seba nestáli samé tmavé. */
 const UKAZKA: Record<string, string> = { modern: 'Dub tmavý', style: 'Dub Artist', prestige: 'Light', plus: 'Dub Bardolino' };
@@ -22,12 +23,35 @@ const rad = typySofia.map((typ) => {
   return { typ, obrazok: farba.obrazok };
 });
 const { montaz } = sofia;
+
+/** Celý cenník pre vyhľadávače – tie isté čísla ako v tabuľkách na stránke. */
+const ponuky = typySofia.flatMap((typ) =>
+  typ.riadky.flatMap((riadok) => riadok.ceny.map(({ zarubna, cena }) => ({ nazov: `${typ.celyNazov}, ${riadok.skupina.toLowerCase()}, zárubňa ${zarubna}`, cena, ciel: `${STRANKA_SOFIA}#${typ.id}` }))),
+);
+const dvere = udajeDveri({
+  nazov: sofia.nazov,
+  znacka: 'SOFIA',
+  popis: `Oceľové vchodové dvere do bytu so zárubňou. ${sofia.parametre.map(({ nazov, hodnota }) => `${nazov}: ${hodnota}`).join('. ')}.`,
+  ciel: STRANKA_SOFIA,
+  ceny: ponuky.map(({ cena }) => cena),
+  skladom: false,
+});
+const udaje = {
+  ...dvere,
+  image: rad.map(({ obrazok }) => new URL(obrazok.src, Astro.site).href),
+  offers: {
+    ...dvere.offers,
+    offers: ponuky.map(({ nazov, cena, ciel }) => ({ '@type': 'Offer', name: nazov, price: cena, priceCurrency: 'EUR', url: celaAdresa(ciel) })),
+  },
+};
 ---
 
 <Zaklad
-  titulok="Bezpečnostné dvere SOFIA do bytu – typy a ceny | ABC DVERE Prešov"
-  popis={`Bezpečnostné dvere SOFIA do bytu od ${sofia.cenaOd} € s DPH. Trieda RC2, zvuková izolácia 34 dB, 10-bodové uzamykanie. Predaj a montáž v Prešove.`}
+  titulok="Bezpečnostné dvere SOFIA – ceny"
+  popis={`Vchodové dvere do bytu od ${sofia.cenaOd} € s DPH. Trieda RC2, zvuková izolácia 34 dB, predaj aj montáž.`}
+  omrvinka={sofia.nazov}
 >
+  <script type="application/ld+json" is:inline set:html={doStranky(udaje)} />
   <section class="uvod" aria-labelledby="sofia-h1" data-model={sofia.nazov}>
     <div class="uvod__vnutro">
       <div class="uvod__text">

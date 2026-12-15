@@ -47,7 +47,9 @@ export async function spustServer(DIST, ZAKLAD, { ostra = false } = {}) {
       }
       if (existsSync(subor) && (await stat(subor)).isDirectory()) subor = path.join(subor, 'index.html');
       if (!existsSync(subor)) {
-        odpoved.writeHead(404).end('nenájdené');
+        // Ako na GitHub Pages: na neznámej adrese sa ukáže stránka 404.
+        const nenajdene = path.join(DIST, '404.html');
+        odpoved.writeHead(404, { 'content-type': TYPY['.html'] }).end(existsSync(nenajdene) ? await readFile(nenajdene) : 'nenájdené');
         return;
       }
       const hlavicky = { 'content-type': TYPY[path.extname(subor).toLowerCase()] ?? 'application/octet-stream' };

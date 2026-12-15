@@ -10,11 +10,13 @@
 interface Props {
   /** Názov rodiny pre čítačky: „Laurencia“. */
   nazov: string;
-  typy: { id: string; popis: string; miniatura: string }[];
+  /** `cenaOd` je najnižšia cena typu – je v názve tlačidla, aby ju poznali aj čítačky a vyhľadávače. */
+  typy: { id: string; popis: string; cenaOd: number; miniatura: string }[];
   zvoleny: string;
 }
 
-const { nazov, typy, zvoleny } = Astro.props;
+const { nazov, zvoleny } = Astro.props;
+const typy = Astro.props.typy.map((typ) => ({ ...typ, popis: `${typ.popis}, od ${typ.cenaOd} € s DPH` }));
 ---
 
 <div class="typy" data-typy>

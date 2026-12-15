@@ -130,7 +130,12 @@ const preSkript = { typy, najviac: NAJVIAC_VZORIEK };
       typy.length > 1 && (
         <RadTypov
           nazov={model.nazov.replace(/ \S+$/, '')}
-          typy={typy.map(({ id, nazov, skladom }) => ({ id, popis: `${nazov}, ${skladom ? 'skladom' : 'na objednávku'}`, miniatura: miniaturaTypu(id) }))}
+          typy={typy.map(({ id, nazov, skladom, dekory }) => ({
+            id,
+            popis: `${nazov}, ${skladom ? 'skladom' : 'na objednávku'}`,
+            cenaOd: Math.min(...dekory.map((d) => Number.parseInt(d.cena, 10))),
+            miniatura: miniaturaTypu(id),
+          }))}
           zvoleny={typ.id}
         />
       )

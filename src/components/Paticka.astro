@@ -10,6 +10,7 @@ import logo from '../assets/logo/abc-dvere-zlte.svg';
 import { firma } from '../data/firma';
 import { cesta } from '../lib/cesta';
 import { riadkyHodin } from '../lib/hodiny-web';
+import { tyzdenneHodiny } from '../lib/hodiny-zostavenia';
 import { stavShowroomu } from '../lib/showroom';
 import { viazat } from '../lib/typografia';
 
@@ -23,7 +24,7 @@ const adresy = [
   { plati: 'po', adresa: firma.adresa.nova },
 ] as const;
 
-const hodiny = riadkyHodin(firma.otvaracieHodiny);
+const hodiny = riadkyHodin(tyzdenneHodiny);
 ---
 
 <footer class="paticka">
@@ -32,7 +33,7 @@ const hodiny = riadkyHodin(firma.otvaracieHodiny);
       <a href={cesta()} aria-label={`${firma.znacka} – úvodná stránka`}>
         <Image src={logo} alt="" loading="lazy" />
       </a>
-      <p>{viazat(`Dvere v Prešove predávame od roku ${rokVzniku}.`)}</p>
+      <p>{viazat(`${firma.nazov} – dvere v Prešove predávame od roku ${rokVzniku}.`)}</p>
     </div>
 
     <div class="paticka__stlpce">
@@ -42,6 +43,8 @@ const hodiny = riadkyHodin(firma.otvaracieHodiny);
           /* Obe adresy sú v stránke; ktorá sa ukáže, určí dátum sťahovania (aj v prehliadači). */
           adresy.map(({ plati, adresa }) => (
             <address data-plati={plati} hidden={(plati === 'po') !== prestahovane}>
+              {firma.nazov}
+              <br />
               {adresa.ulica}
               <br />
               {`${adresa.psc} ${adresa.mesto}`}

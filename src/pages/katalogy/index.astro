@@ -17,12 +17,12 @@ const ostatne = dalsie.filter((skupina) => skupina.katalogy.length > 0);
 ---
 
 <Zaklad
-  titulok="Katalógy a akciové letáky na stiahnutie | ABC DVERE"
-  popis="Akciové letáky ABC DVERE a katalógy interiérových dverí, vchodových dverí a okien na stiahnutie vo formáte PDF."
+  titulok="Katalógy a akciové letáky"
+  popis="Akciové letáky a katalógy interiérových dverí, vchodových dverí a okien na stiahnutie v PDF."
+  omrvinka="Katalógy a letáky"
   dopytNaStranke
 >
   <div class="uvod-stranky">
-    <p class="popisok">Katalógy a letáky</p>
     <h1>Katalógy na stiahnutie</h1>
     <p class="uvod-stranky__text">
       {viazat('Akciové letáky a katalógy výrobcov vo formáte PDF. Keď si vyberiete, pošlite nám dopyt alebo príďte do showroomu.')}
@@ -45,7 +45,7 @@ const ostatne = dalsie.filter((skupina) => skupina.katalogy.length > 0);
                 <p>{viazat(letaky.popis)}</p>
               </div>
               <ul class="letaky__zoznam">
-                {letaky.obrazky.map((letak) => (
+                {letaky.obrazky.map((letak, i) => (
                   <li>
                     <a href={letak.obrazok.src} aria-label={`Zväčšiť leták ${letak.nazov}`}>
                       <Image
@@ -54,6 +54,8 @@ const ostatne = dalsie.filter((skupina) => skupina.katalogy.length > 0);
                         widths={[240, 360, 480, 720]}
                         sizes="(min-width: 64rem) 19rem, (min-width: 40rem) 23vw, 46vw"
                         quality={82}
+                        loading="eager"
+                        fetchpriority={i === 0 ? 'high' : 'auto'}
                       />
                     </a>
                   </li>
@@ -112,11 +114,7 @@ const ostatne = dalsie.filter((skupina) => skupina.katalogy.length > 0);
     gap: var(--r-2);
     max-width: var(--sirka-obsahu);
     margin-inline: auto;
-    padding: var(--r-5) var(--okraj) 0;
-  }
-
-  .uvod-stranky .popisok {
-    color: var(--kovanie);
+    padding: var(--r-3) var(--okraj) 0;
   }
 
   .uvod-stranky h1 {

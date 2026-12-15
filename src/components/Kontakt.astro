@@ -7,6 +7,7 @@
  */
 import { firma } from '../data/firma';
 import { riadkyHodin } from '../lib/hodiny-web';
+import { tyzdenneHodiny } from '../lib/hodiny-zostavenia';
 import { jeZazemie } from '../lib/nastavenia';
 import { odkazNavigacie, stavShowroomu } from '../lib/showroom';
 import { viazat } from '../lib/typografia';
@@ -20,7 +21,7 @@ const adresy = [
   { plati: 'po', adresa: firma.adresa.nova, skryty: !prestahovane },
 ] as const;
 
-const hodiny = riadkyHodin(firma.otvaracieHodiny);
+const hodiny = riadkyHodin(tyzdenneHodiny);
 
 const uvod = jeZazemie
   ? 'Vyberte si deň a čas návštevy showroomu. Termín máte hneď potvrdený.'
@@ -55,6 +56,8 @@ const uvod = jeZazemie
           adresy.map(({ plati, adresa, skryty }) => (
             <div class="kontakt__adresa" data-plati={plati} hidden={skryty}>
               <address>
+                {firma.nazov}
+                <br />
                 {adresa.ulica}
                 <br />
                 {`${adresa.psc} ${adresa.mesto}`}
