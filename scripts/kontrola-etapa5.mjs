@@ -71,7 +71,7 @@ async function kym(podmienka) {
 
 /** Vráti databázu do počiatočného stavu. */
 async function vycisti({ kapacita = 2 } = {}) {
-  await db('truncate public.rezervacie, public.dopyty, public.vynimky, public.blokovania, public.mimoriadne, interne.pokusy restart identity');
+  await db('truncate public.rezervacie, public.dopyty, public.vynimky, public.blokovania, public.mimoriadne, interne.pokusy, interne.emaily restart identity');
   await db(
     `update public.nastavenia set kapacita = $1, rezervacie_zapnute = true, pozastavene = null, dlzka_min = 45, predstih_min = 180, dni_dopredu = 21,
      obnovene = $2::timestamptz - interval '1 day', posledna_kontrola = $2 where id`,

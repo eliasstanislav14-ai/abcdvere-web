@@ -26,6 +26,12 @@ create schema auth;
 create schema net;
 create table net.volania (id bigint generated always as identity, url text, body jsonb, headers jsonb, kedy timestamptz default now());
 create table net._http_response (id bigint, status_code int, content_type text, headers jsonb, content text, timed_out bool, error_msg text, created timestamptz default now());
+-- Namiesto časovača (pg_cron): úlohy sa len zapíšu, nič sa samo nespúšťa.
+create schema cron;
+create table cron.job (jobname text primary key, schedule text, command text);
+create table cron.job_run_details (start_time timestamptz);
+create function cron.schedule(text, text, text) returns bigint language sql as $$
+  insert into cron.job values ($1, $2, $3) on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command returning 1::bigint $$;
 -- Namiesto trezoru (Vault): kľúče sú len vymyslené.
 create schema vault;
 create table vault.decrypted_secrets (name text, decrypted_secret text);

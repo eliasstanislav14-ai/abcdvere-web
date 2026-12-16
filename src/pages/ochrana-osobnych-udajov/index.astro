@@ -4,9 +4,12 @@
  *
  * Text odsúhlasil majiteľ 12. 12. 2026. Doby uchovávania stráži databáza
  * (supabase/migrations, funkcia denna_kontrola).
+ *
+ * Časti o e-mailoch (posielameEmaily) sa ukážu, až keď sa e-maily naozaj posielajú.
  */
 import Zaklad from '../../layouts/Zaklad.astro';
 import { firma } from '../../data/firma';
+import { posielameEmaily } from '../../lib/nastavenia';
 ---
 
 <Zaklad
@@ -57,6 +60,13 @@ import { firma } from '../../data/firma';
         </dd>
       </div>
     </dl>
+    {
+      posielameEmaily && (
+        <p>
+          O rezervácii a dopyte nám príde e-mail s tým, čo ste vyplnili. Tieto e-maily mažeme najneskôr v rovnakých lehotách.
+        </p>
+      )
+    }
     <p>
       Právnym základom je váš súhlas a príprava zmluvy na vašu žiadosť (článok 6 ods. 1 písm. a) a b) nariadenia GDPR), pri
       ochrane pred zneužitím náš oprávnený záujem (písm. f). Údaje zadávate dobrovoľne; bez nich vám však termín
@@ -66,6 +76,18 @@ import { firma } from '../../data/firma';
     <h2>Kto nám s tým pomáha</h2>
     <ul>
       <li><strong>Supabase</strong> – databáza, v ktorej sú rezervácie a dopyty uložené. Server je v Nemecku (Frankfurt nad Mohanom), teda v Európskej únii.</li>
+      {
+        posielameEmaily && (
+          <>
+            <li>
+              <strong>Resend</strong> – odosiela e-maily o rezerváciách a dopytoch. Je to americká firma: e-maily odchádzajú z
+              Írska a ich kópie ostávajú 30 dní na serveroch v USA. Prenos chránia štandardné zmluvné doložky schválené
+              Európskou komisiou.
+            </li>
+            <li><strong>Google (Gmail)</strong> – naša e-mailová schránka {firma.email}.</li>
+          </>
+        )
+      }
       <li><strong>GitHub</strong> – servery, z ktorých sa web načítava. Pri otvorení stránky vidia adresu vášho pripojenia ako pri každom webe.</li>
       <li><strong>OpenStreetMap</strong> – mapa na hlavnej stránke. Keď sa k nej dostanete, načíta sa z ich servera, ktorý pri tom vidí adresu vášho pripojenia. Cookies neukladá.</li>
       <li><strong>Google</strong> – len keď kliknete na „Navigovať“ alebo na recenzie; otvorí sa stránka Google.</li>

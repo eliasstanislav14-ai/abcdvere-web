@@ -30,7 +30,7 @@ export interface Hodnotenie {
 }
 
 interface Skuska {
-  zazemie?: { adresa: string; verejnyKluc: string };
+  zazemie?: { adresa: string; verejnyKluc: string; emaily?: boolean };
   hodnotenie?: Hodnotenie;
 }
 
@@ -38,8 +38,10 @@ const prostredie = (globalThis as unknown as { process?: { env: Record<string, s
 const skuska: Skuska = prostredie.ABC_SKUSKA ? (JSON.parse(prostredie.ABC_SKUSKA) as Skuska) : {};
 
 /** Adresa a verejný kľúč zázemia (prázdne = zázemie ešte neexistuje). */
-export const zazemie: { adresa: string; verejnyKluc: string } = skuska.zazemie ?? firma.zazemie;
+export const zazemie: { adresa: string; verejnyKluc: string; emaily?: boolean } = skuska.zazemie ?? firma.zazemie;
 export const jeZazemie = zazemie.adresa !== '' && zazemie.verejnyKluc !== '';
+/** Posielajú sa zákazníkom a majiteľovi e-maily? */
+export const posielameEmaily = jeZazemie && zazemie.emaily === true;
 
 /** Hodnotenie z Google a texty recenzií. */
 export const hodnotenie: Hodnotenie = skuska.hodnotenie ?? {

@@ -26,7 +26,8 @@
     "kontrola-rodiny": "node scripts/kontrola-rodiny.mjs",
     "kontrola-vyhladavace": "node scripts/kontrola-vyhladavace.mjs",
     "skuska-databazy": "node scripts/zazemie/skuska-databazy.mjs",
-    "skuska-upozorneni": "node scripts/zazemie/skuska-upozorneni.mjs"
+    "skuska-upozorneni": "node scripts/zazemie/skuska-upozorneni.mjs",
+    "skuska-emailov": "node scripts/zazemie/skuska-emailov.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",

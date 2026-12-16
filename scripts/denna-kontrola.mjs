@@ -10,6 +10,9 @@
  * showroomu. Keď nie, povie GitHubu, aby web zostavil (výstup „zostavit=ano“). Návštevník vidí
  * hodiny a adresu správne aj predtým, vyhľadávače a AI nástroje však čítajú len hotovú stránku.
  *
+ * Keď niektoré e-maily viac ako hodinu nevedia odísť (napr. neplatí kľúč služby Resend), skončí
+ * tiež chybou, ale až nakoniec – web sa aj tak porovná.
+ *
  * Kým v src/data/firma.ts nie je adresa zázemia, nerobí nič.
  * Skúška:  ABC_ZAZEMIE='{"adresa":"…","verejnyKluc":"…"}' ABC_WEB='http://…/' node scripts/denna-kontrola.mjs
  */
@@ -62,9 +65,13 @@ if (!adresa || !verejnyKluc) {
 } else {
   for (let pokus = 1; ; pokus++) {
     try {
-      await zavolaj('denna_kontrola');
+      const { emaily_viaznu: viaznu = 0 } = await zavolaj('denna_kontrola');
       console.log('Zázemie je v poriadku.');
       await porovnajWeb();
+      if (viaznu > 0) {
+        console.error(`E-maily, ktoré nevedia odísť: ${viaznu}. Dôvod je v Supabase (Edge Functions → emaily → Logs).`);
+        process.exitCode = 1;
+      }
       break;
     } catch (chyba) {
       console.log(`Pokus ${pokus} z ${POKUSY}: ${chyba.message}`);

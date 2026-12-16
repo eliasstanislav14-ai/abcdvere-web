@@ -4,6 +4,10 @@
  * Zdroj údajov: ZADANIE.md (kapitoly 5.4, 5.7 a 6). Nič tu nie je vymyslené.
  * Prázdna hodnota ('') znamená „zatiaľ nemáme“ – web sa podľa toho sám zariadi
  * (napr. bez dátumu sťahovania ostáva režim „pripravujeme“).
+ *
+ * Názov, telefón, adresy a dátum sťahovania má odpísané aj odosielanie e-mailov
+ * (supabase/functions/emaily/index.ts). Keď sa tu zmenia, treba ich zmeniť aj tam a funkciu
+ * vložiť do Supabase znova; `npm run skuska-emailov` na rozdiel upozorní.
  */
 
 export interface Adresa {
@@ -116,6 +120,11 @@ export const firma = {
     adresa: 'https://cwevwbljgzxdyrvynawk.supabase.co',
     /** Verejný („publishable“) kľúč. Nie je tajný, do stránky patrí. Tajný kľúč sem NIKDY nepatrí. */
     verejnyKluc: 'sb_publishable_wxECMiwFg-9IELbyfJnirQ_SfS7Mr4K',
+    /**
+     * Posielajú sa už zákazníkom e-maily? Zapína sa naraz s e-mailmi v databáze: pri rezervácii
+     * pribudne „pošleme vám potvrdenie“ a v ochrane osobných údajov služba, ktorá ich odosiela.
+     */
+    emaily: false,
   },
 
   // --- Vizualizácia (kapitola 6.5) -----------------------------------------

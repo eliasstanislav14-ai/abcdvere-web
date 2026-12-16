@@ -39,7 +39,7 @@ const terminy = async (teraz = TERAZ) => db.rpc('volne_terminy', undefined, { te
 const casy = async (den, teraz = TERAZ) => (await terminy(teraz)).dni?.[den] ?? [];
 const pocet = async (tabulka, kde = 'true') => Number((await db.pool.query(`select count(*) from ${tabulka} where ${kde}`)).rows[0].count);
 async function vycisti() {
-  await db.pool.query(`truncate public.rezervacie, public.dopyty, public.vynimky, public.blokovania, public.mimoriadne, interne.pokusy;
+  await db.pool.query(`truncate public.rezervacie, public.dopyty, public.vynimky, public.blokovania, public.mimoriadne, interne.pokusy, interne.emaily;
     update public.nastavenia set kapacita = 2, dlzka_min = 45, predstih_min = 180, dni_dopredu = 21, rezervacie_zapnute = true,
       pozastavene = null, obnovene = '2026-01-01', strop_za_hodinu = 10;
     update public.hodiny set cas_od = case when den = 1 then '10:00'::time else '9:00' end, cas_do = '15:00' where den <= 5;

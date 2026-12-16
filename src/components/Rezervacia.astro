@@ -8,6 +8,7 @@
  * a ponúkne „Zavolajte mi späť“.
  */
 import { firma, type Adresa } from '../data/firma';
+import { posielameEmaily } from '../lib/nastavenia';
 import { odkazNavigacie } from '../lib/showroom';
 import { viazat } from '../lib/typografia';
 import OchranaUdajov from './OchranaUdajov.astro';
@@ -93,7 +94,7 @@ const miesta = { pred: miesto(firma.adresa.sucasna), po: miesto(firma.adresa.nov
         <p class="pole__chyba" id="rez-telefon-chyba" data-chyba="telefon" hidden></p>
       </div>
       <div class="pole pole--siroke">
-        <label for="rez-email">E-mail <span class="pole__nepovinne">(nepovinné)</span></label>
+        <label for="rez-email">E-mail <span class="pole__nepovinne">{posielameEmaily ? '(nepovinné, pošleme vám potvrdenie)' : '(nepovinné)'}</span></label>
         <input id="rez-email" name="email" type="email" maxlength="120" autocomplete="email" aria-describedby="rez-email-chyba" />
         <p class="pole__chyba" id="rez-email-chyba" data-chyba="email" hidden></p>
       </div>
