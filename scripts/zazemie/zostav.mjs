@@ -16,7 +16,7 @@ export function zostavSoZazemim(ceny = { cislo: 0, kedy: null, upravy: {} }) {
     cwd: KOREN,
     shell: true,
     encoding: 'utf8',
-    env: { ...process.env, ABC_SKUSKA: JSON.stringify({ zazemie: { adresa: `http://127.0.0.1:${PORT}`, verejnyKluc: VEREJNY_KLUC }, ceny }) },
+    env: { ...process.env, ABC_SKUSKA: JSON.stringify({ zazemie: { adresa: `http://127.0.0.1:${PORT}`, verejnyKluc: VEREJNY_KLUC }, ceny }), ABC_REZIM: 'github' },
   });
   if (vysledok.status !== 0) throw new Error(`Skúšobné zostavenie zlyhalo:\n${vysledok.stdout}\n${vysledok.stderr}`);
 }
@@ -30,7 +30,7 @@ export function zostavZDatabazy(kam) {
     const beh = spawn(`npx astro build --outDir "${path.relative(KOREN, kam).replaceAll('\\', '/')}"`, {
       cwd: KOREN,
       shell: true,
-      env: { ...process.env, ABC_SKUSKA: JSON.stringify({ zazemie: { adresa: `http://127.0.0.1:${PORT}`, verejnyKluc: VEREJNY_KLUC } }) },
+      env: { ...process.env, ABC_SKUSKA: JSON.stringify({ zazemie: { adresa: `http://127.0.0.1:${PORT}`, verejnyKluc: VEREJNY_KLUC } }), ABC_REZIM: 'github' },
     });
     let vystup = '';
     beh.stdout.on('data', (d) => (vystup += d));

@@ -124,7 +124,7 @@ export const firma = {
      * Posielajú sa už zákazníkom e-maily? Zapína sa naraz s e-mailmi v databáze: pri rezervácii
      * pribudne „pošleme vám potvrdenie“ a v ochrane osobných údajov služba, ktorá ich odosiela.
      */
-    emaily: false,
+    emaily: true,
   },
 
   // --- Vizualizácia (kapitola 6.5) -----------------------------------------

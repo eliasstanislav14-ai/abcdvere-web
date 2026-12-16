@@ -13,7 +13,7 @@
  *
  * Skúšobné zostavenie pre doménu v počítači:  ABC_REZIM=domena npx astro build --outDir …
  */
-export const REZIM = process.env.ABC_REZIM ?? 'github';
+export const REZIM = process.env.ABC_REZIM ?? 'domena';
 
 const rezimy = {
   github: {

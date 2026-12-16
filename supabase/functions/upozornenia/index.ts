@@ -44,7 +44,7 @@ interface Davka {
 }
 
 /** Kto upozornenia posiela – doručovacia služba to chce vedieť pre prípad ťažkostí. */
-const ODOSIELATEL = 'https://eliasstanislav14-ai.github.io/abcdvere-web/';
+const ODOSIELATEL = 'https://abcdvere.com/';
 /** Ako dlho má služba čakať na vypnutý telefón. Staršie upozornenie už nepomôže. */
 const PLATNOST_S = 12 * 3600;
 /** Pauzy pred ďalším pokusom, keď služba práve neodpovedá. */

@@ -641,7 +641,7 @@ async function bezTextovRecenzii() {
   delete skuska.hodnotenie._poznamka;
   const vysledok = spawnSync('npx astro build --outDir test-vystupy/dist-skuska', {
     cwd: KOREN,
-    env: { ...process.env, ABC_SKUSKA: JSON.stringify(skuska) },
+    env: { ...process.env, ABC_SKUSKA: JSON.stringify(skuska), ABC_REZIM: 'github' },
     shell: true,
     encoding: 'utf8',
   });
