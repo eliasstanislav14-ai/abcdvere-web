@@ -36,7 +36,8 @@ export const posuvne = {
         ['Posuvné krídlo Larisa', 100],
         ['Posuvné krídlo Larisa s čiernou hranou', 108],
         ['Posuvné krídlo Kavala alebo Patras', 170],
-        ['Nástenný posuvný systém', 175],
+        // Čo je v cene, potvrdil majiteľ 16. 12. 2026.
+        ['Nástenný posuvný systém', 175, undefined, 's krycou garnižou a vodiacim profilom, bez\u00a0zárubne'],
       ],
     },
     {
@@ -51,7 +52,7 @@ export const posuvne = {
         ['Opláštenie kazety na dve krídla', 238.13, 'od'],
       ],
     },
-  ] as { nazov: string; zdroj: string; riadky: [nazov: string, cena: number, od?: 'od'][] }[],
+  ] as { nazov: string; zdroj: string; riadky: [nazov: string, cena: number, od?: 'od', vCene?: string][] }[],
   /** Príklad výpočtu priamo z katalógu Erkado, s. 198. */
   priklad: {
     nazov: 'Erkado Magnolia 1, šírka 80 cm, posuvné na stenu',
@@ -98,5 +99,30 @@ export const okna = {
     { znacka: 'Salamander', nazov: 'bluEvolution 82', obrazok: 'bluevolution-82', uw: '0,77', hlbka: '82 mm', komory: '6', tesnenia: '3', sklo: '53 mm', naCo: 'Pre úsporné stavby' },
     { znacka: 'Gealan', nazov: 'S 8000', obrazok: 'gealan-s8000', uw: 'od 0,80', hlbka: '74 mm', komory: '5 v ráme, 6 v krídle', tesnenia: '', sklo: '48 mm', naCo: 'Pre moderné stavby' },
     { znacka: 'Salamander', nazov: 'Streamline 76', obrazok: 'streamline-76', uw: '0,97', hlbka: '76 mm', komory: '5', tesnenia: '2', sklo: '49 mm', naCo: 'Aj s rámom na rekonštrukciu' },
+  ],
+  /**
+   * Profily na požiadanie – majiteľ 16. 12. 2026. Zdroj názvov: ekookna-slovensko.sk, plastové a hliníkové okná
+   * podľa výrobcu (16. 12. 2026). Len názvy, bez odkazu a bez textov; varianty toho istého radu sú spojené.
+   */
+  naPoziadanie: [
+    {
+      material: 'Plastové',
+      znacky: [
+        { znacka: 'Aluplast', profily: ['Ideal 4000', 'Ideal 5000', 'Ideal 7000', 'Ideal 8000', 'Ideal 70', 'Ideal Neo', 'Ideal Neo View', 'Energeto 8000', 'Energeto Neo', 'Nordline'] },
+        { znacka: 'EkoSun', profily: ['EkoSun 6', 'EkoSun 7', 'EkoSun 70'] },
+        { znacka: 'Rehau', profily: ['Synego'] },
+        { znacka: 'Salamander', profily: ['greenEvolution Flex', 'greenEvolution Free'] },
+      ],
+    },
+    {
+      material: 'Hliníkové',
+      znacky: [
+        { znacka: 'Aliplast', profily: ['Econoline', 'Ecofutural', 'Genesis', 'Imperial', 'MaxLight', 'Superial', 'VS 600'] },
+        { znacka: 'Aluprof', profily: ['MB-45', 'MB-60', 'MB-79N', 'MB-86N', 'MB-104 Passive', 'MB-Ferroline'] },
+        { znacka: 'Cortizo', profily: ['COR 70'] },
+        { znacka: 'Deceuninck', profily: ['Decalu 88', 'Decalu 94 Retro', 'Decalu 110 Steel', 'Entra'] },
+        { znacka: 'Reynaers', profily: ['CS 77', 'MasterLine 8', 'MasterLine 10', 'SlimLine 38', 'SlimWall 35'] },
+      ],
+    },
   ],
 };

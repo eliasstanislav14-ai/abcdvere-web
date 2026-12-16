@@ -83,6 +83,28 @@ const DOPYT = { 'data-otvor-dopyt': '', 'data-model': 'Plastové okná', 'data-d
         }
       </ul>
       <p class="poznamka">{viazat('Uw je vo W/(m²K) podľa údajov výrobcov a mení sa so sklom a veľkosťou okna. Pri bluEvolution platí pre trojsklo s Ug 0,5, pri Streamline pre sklo s Ug 0,7.')}</p>
+
+      <div class="dalsie">
+        <div>
+          <h3>Ďalšie profily na požiadanie</h3>
+          <p>{viazat('Okná vám nacenime aj z týchto profilov. Názov stačí napísať do dopytu.')}</p>
+        </div>
+        {
+          okna.naPoziadanie.map((skupina) => (
+            <section>
+              <h4>{skupina.material}</h4>
+              <dl>
+                {skupina.znacky.map(({ znacka, profily }) => (
+                  <div>
+                    <dt>{znacka}</dt>
+                    <dd>{profily.map((nazov, i) => <><span>{nazov}</span>{i < profily.length - 1 && ', '}</>)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ))
+        }
+      </div>
     </div>
   </section>
 
@@ -209,6 +231,33 @@ const DOPYT = { 'data-otvor-dopyt': '', 'data-model': 'Plastové okná', 'data-d
     font-size: var(--text-maly);
   }
 
+  /* --- Profily na požiadanie --------------------------------------------------------- */
+  .dalsie {
+    display: grid;
+    gap: var(--r-5);
+    margin-top: var(--r-7);
+    padding-top: var(--r-5);
+    border-top: 4px solid var(--zlta);
+  }
+
+  .dalsie p {
+    max-width: 30rem;
+    margin-top: var(--r-2);
+  }
+
+  .dalsie h4 {
+    margin-bottom: var(--r-2);
+    font-size: 1.0625rem;
+  }
+
+  .dalsie dl div {
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+  }
+
+  .dalsie dl span {
+    white-space: nowrap;
+  }
+
   /* --- Čo napísať do dopytu -------------------------------------------------------------- */
   .cena {
     display: grid;
@@ -277,6 +326,11 @@ const DOPYT = { 'data-otvor-dopyt': '', 'data-model': 'Plastové okná', 'data-d
 
     .profily > li {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dalsie {
+      grid-template-columns: minmax(0, 0.9fr) repeat(2, minmax(0, 1fr));
+      gap: clamp(1.5rem, 4vw, 4rem);
     }
 
     .cena {

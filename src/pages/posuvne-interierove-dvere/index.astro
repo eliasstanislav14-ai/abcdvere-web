@@ -100,9 +100,12 @@ const suma = (cena: number) => `${Number.isInteger(cena) ? cena : cena.toFixed(2
               <h3>{c.nazov}</h3>
               <p class="ceny__zdroj">{viazat(c.zdroj)}</p>
               <ul>
-                {c.riadky.map(([nazov, cena, od]) => (
+                {c.riadky.map(([nazov, cena, od, vCene]) => (
                   <li>
-                    <span>{viazat(nazov)}</span>
+                    <span>
+                      {viazat(nazov)}
+                      {vCene && <small>{viazat(vCene)}</small>}
+                    </span>
                     <strong>{`${od ? 'od ' : ''}${suma(cena)}`}</strong>
                   </li>
                 ))}
@@ -195,6 +198,13 @@ const suma = (cena: number) => `${Number.isInteger(cena) ? cena : cena.toFixed(2
 
   .ceny h3 {
     font-size: 1.5rem;
+  }
+
+  .ceny small {
+    display: block;
+    color: #41464b;
+    font-size: var(--text-maly);
+    line-height: 1.4;
   }
 
   .ceny__zdroj {

@@ -54,7 +54,7 @@ export const doplnkovySortiment: PolozkaSortimentu[] = [
   },
   {
     nazov: 'Plastové okná a dvere',
-    popis: 'Profily Gealan a Salamander.',
+    popis: 'Profily Gealan a Salamander, ďalšie na požiadanie.',
     stranka: skupiny.okna.stranka,
   },
   {
