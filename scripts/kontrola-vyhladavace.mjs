@@ -15,6 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { firma } from '../src/data/firma.ts';
 import { presmerovania } from '../src/data/presmerovania.ts';
+import { skupiny } from '../src/data/skupiny.ts';
 import { zostavBezZazemia } from './lib/bez-zazemia.mjs';
 import { kontrolaRozlozenia } from './lib/rozlozenie.mjs';
 import { spustServer } from './lib/server-dist.mjs';
@@ -170,11 +171,11 @@ async function skontrolujRezim(rezim) {
 const weby = [];
 for (const rezim of Object.keys(REZIMY)) weby.push(await skontrolujRezim(rezim));
 
-console.log('\nVzhľad stránky 404 a riadku nad nadpisom');
+console.log('\nVzhľad stránky 404, riadku nad nadpisom a stránok skupín');
 for (const [meno, jadro] of [['Chrome', prehliadac], ['Safari', await webkit.launch()]]) {
   for (const sirka of [360, 390, 768, 1440]) {
     const kontext = await jadro.newContext({ viewport: { width: sirka, height: sirka < 700 ? 780 : 900 }, deviceScaleFactor: sirka < 700 ? 2 : 1, locale: 'sk-SK', timezoneId: 'Europe/Bratislava' });
-    for (const [cesta, nazov, koren] of [['nie-je', '404', 'main'], ['katalogy/', 'katalogy', 'main'], ['skladom/', 'skladom', '.omrvinky'], ['realizacie/', 'realizacie', 'main'], ['ochrana-osobnych-udajov/', 'ochrana', 'main'], ['bezpecnostne-dvere/', 'sofia', '.uvod'], ['', 'paticka', 'footer']]) {
+    for (const [cesta, nazov, koren] of [['nie-je', '404', 'main'], ['katalogy/', 'katalogy', 'main'], ['skladom/', 'skladom', '.omrvinky'], ['realizacie/', 'realizacie', 'main'], ['ochrana-osobnych-udajov/', 'ochrana', 'main'], ['', 'paticka', 'footer'], ...Object.entries(skupiny).map(([id, { stranka }]) => [stranka, id, 'main'])]) {
       const s = await kontext.newPage();
       const chyby = [];
       s.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && chyby.push(m.text()));
